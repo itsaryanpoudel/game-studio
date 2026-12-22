@@ -93,6 +93,8 @@ class World {
         res: { food: res.food, wood: res.wood, gold: res.gold, stone: res.stone },
         age: 1, start: { x: s.x, y: s.y }, townHall: -1, pop: 0, housing: 0, autoReseed: true,
         kills: 0, losses: 0, lostBuildings: 0, armies: Array.from({ length: CONFIG.armies }, () => []),
+        done: {}, researching: {}, promoted: {}, ageT: 0,
+        mods: { vSpeed: 1, carry: 0, gather: { wood: 1, gold: 1, stone: 1, farm: 1 }, farmFood: 0, melee: 0, ranged: 0, armor: [0, 0], bHp: 1, bArmor: 0, wallHp: 1, towerRange: 0, siegeAcc: 1, siegeRange: 0 },
       });
     });
     const animals = [];
@@ -132,13 +134,14 @@ class World {
     const def = CONFIG.buildings[type];
     const [w, h] = def.size;
     const progress = opts.progress === undefined ? 1 : opts.progress;
+    const hp = this.players[owner] ? Stats.buildingHp(this, owner, type) : def.hp;
     const e = new Entity({
-      kind: KIND.BUILDING, type, i, j, w, h, x: i + w / 2, y: j + h / 2, owner, maxHp: def.hp,
-      hp: progress >= 1 ? def.hp : Math.max(1, Math.round(def.hp * progress)), blocks: !def.walkable,
+      kind: KIND.BUILDING, type, i, j, w, h, x: i + w / 2, y: j + h / 2, owner, maxHp: hp,
+      hp: progress >= 1 ? hp : Math.max(1, Math.round(hp * progress)), blocks: !def.walkable,
       progress, workers: 0, queue: [], trainT: 0, rally: null, blockedMsg: 0,
-      garrison: [], cool: 0, repairers: 0, seen: 0, hurtAt: -1e9, debt: null,
+      garrison: [], cool: 0, repairers: 0, seen: 0, hurtAt: -1e9, debt: null, locked: false, wallLook: 0,
     });
-    if (type === 'farm') Object.assign(e, { amount: def.food, maxAmount: def.food, grow: 0, batch: 0, dry: false, farmer: -1, tended: false });
+    if (type === 'farm') { const food = this.players[owner] ? Stats.farmFood(this, owner) : def.food; Object.assign(e, { amount: food, maxAmount: food, grow: 0, batch: 0, dry: false, farmer: -1, tended: false }); }
     this.register(e);
     // stand on the lowest corner of the footprint, so the base never floats on a slope
     e.baseH = this.footprintLow(i, j, w, h);
@@ -161,8 +164,8 @@ class World {
     e.progress = 1;
     if (e.type === 'townHall' && pl.townHall < 0) pl.townHall = e.id;
     pl.housing += def.housing || 0;
-    const ch = e.type === 'townHall' ? Art.townHallInfo.chimney : e.type === 'house' ? BuildArt.get('house', pl.color).chimney : null;
-    if (ch) this.emitters.push({ x: e.sx + ch[0], y: e.sy + ch[1], acc: hash2(e.i, e.j, 1), rate: e.type === 'townHall' ? 6 : 2.2, owner: e.owner, bid: e.id });
+    const ch = e.type === 'townHall' ? Art.townHallInfo.chimney : e.type === 'house' || e.type === 'blacksmith' ? BuildArt.get(e.type, pl.color).chimney : null;
+    if (ch) this.emitters.push({ x: e.sx + ch[0], y: e.sy + ch[1], acc: hash2(e.i, e.j, 1), rate: e.type === 'townHall' ? 6 : e.type === 'blacksmith' ? 4 : 2.2, owner: e.owner, bid: e.id });
   }
   popCap(p) { return Math.min(this.players[p].housing, this.setup.popLimit); }
 }

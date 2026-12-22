@@ -45,12 +45,15 @@
     <button class="btn" id="stopBtn" data-tip="stop" aria-label="Stop"><i class="ico" data-icon="stop"></i></button>
     <button class="btn" id="returnBtn" data-tip="return" aria-label="Return resources"><i class="ico" data-icon="return"></i></button>
     <button class="btn" id="deleteBtn" data-tip="delete" aria-label="Delete"><i class="ico" data-icon="delete"></i></button>
+    <button class="btn" id="lockBtn" data-tip="lock" aria-label="Lock gate"><i class="ico" data-icon="lock"></i><span class="tag">OPEN</span></button>
+    <button class="btn" id="pageBtn" data-tip="page" aria-label="More buildings"><i class="ico" data-icon="more"></i><span class="tag">ARMY</span></button>
     <button class="btn" id="backBtn" data-tip="back" aria-label="Back"><i class="ico" data-icon="back"></i></button>
   </div>
   <div id="placeBar" class="stone" hidden>
     <div id="placeText"></div>
     <div class="row">
       <button class="btn big" id="placeNo" aria-label="Cancel"><i class="ico" data-icon="cancel"></i>Cancel</button>
+      <button class="btn big" id="placeTurn" aria-label="Turn" hidden><i class="ico" data-icon="turn"></i>Turn</button>
       <button class="btn gold big" id="placeYes" aria-label="Build here"><i class="ico" data-icon="confirm"></i>Build here</button>
     </div>
   </div>
@@ -76,6 +79,7 @@
   </div>
 
   <div id="messages"></div>
+  <div id="ageBanner" hidden><div class="ab-in"><canvas id="ageCrest" width="160" height="160"></canvas><div><small>You have reached the</small><b id="ageName">Banner Age</b><span id="ageNew"></span></div></div></div>
   <div id="fps" hidden></div>
 
   <div id="pauseBanner" class="parch" hidden>

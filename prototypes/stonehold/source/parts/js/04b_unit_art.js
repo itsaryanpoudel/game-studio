@@ -223,6 +223,16 @@ function drawTool(R, tool, grip, dir, opt = {}) {
       R.seg(at(8.2), at(9.3), 0.6, '#e4e8ee', metalFar, 0.13);
       break;
     }
+    case 'pike':
+      R.seg(at(-9), at(23), 0.95, wood, woodFar, 0.1);
+      R.poly([at(22.8), v3.add(at(24.2), v3.mul(side, 0.8)), at(26.8), v3.add(at(24.2), v3.mul(side, -0.8))], metal, metalFar, 0.12);
+      R.seg(at(20.6), at(21.4), 1.3, '#5a3a22', '#3e2816', 0.11);
+      break;
+    case 'lance':
+      R.seg(at(-6), at(20), 1.15, '#d8cfb8', '#a89e86', 0.1);
+      R.seg(at(-1.2), at(0.8), 2.2, '#8a8f97', '#5e636b', 0.11);
+      R.poly([at(19.8), v3.add(at(21), v3.mul(side, 0.8)), at(23.2), v3.add(at(21), v3.mul(side, -0.8))], metal, metalFar, 0.12);
+      break;
     case 'longspear':
       R.seg(at(-7.5), at(16.5), 0.9, wood, woodFar, 0.1);
       R.poly([at(16.3), v3.add(at(17.6), v3.mul(side, 0.9)), at(19.8), v3.add(at(17.6), v3.mul(side, -0.9))], metal, metalFar, 0.12);
@@ -234,8 +244,9 @@ function drawTool(R, tool, grip, dir, opt = {}) {
     case 'bow': {
       // a longbow held at the middle: tips bend back towards the archer; the string runs to the drawing hand
       const F = v3.norm(opt.fwd || [1, 0, 0]), pts = [];
-      for (let q = 0; q <= 8; q++) { const t = q / 4 - 1; pts.push(v3.add(v3.add(grip, v3.mul(D, 7.6 * t)), v3.mul(F, -2.3 * t * t))); }
-      for (let q = 0; q < 8; q++) R.seg(pts[q], pts[q + 1], q === 3 || q === 4 ? 1.55 : 1.15, '#9a6a36', '#6a4424', 0.14);
+      const L = opt.long ? 9.6 : opt.short ? 5.2 : 7.6, bend = opt.short ? 2.6 : 2.3;
+      for (let q = 0; q <= 8; q++) { const t = q / 4 - 1; pts.push(v3.add(v3.add(grip, v3.mul(D, L * t)), v3.mul(F, -bend * t * t))); }
+      for (let q = 0; q < 8; q++) R.seg(pts[q], pts[q + 1], q === 3 || q === 4 ? 1.55 : 1.15, opt.short ? '#6a4424' : '#9a6a36', opt.short ? '#4a2e18' : '#6a4424', 0.14);
       const top = pts[8], bot = pts[0], pull = opt.pull;
       if (pull) {
         R.thin(top, pull, 0.32, 'rgba(240,236,220,0.9)', 0.15); R.thin(bot, pull, 0.32, 'rgba(240,236,220,0.9)', 0.15);
@@ -293,11 +304,16 @@ function drawLoad(R, kind, P) {
 /* ---------- people ---------- */
 const HUMAN_ANIMS = { idle: 4, walk: 8, chop: 8, mine: 8, forage: 8, butcher: 8, fish: 8, throw: 6, death: 6, build: 8, till: 8, harvest: 8, attack: 6 };
 /** The soldier's kit for each type of foot soldier (villagers have none). */
-const KITS = { militia: 'militia', spearman: 'spearman', archer: 'archer', skirmisher: 'skirmisher' };
+const KITS = { militia: 'militia', spearman: 'spearman', archer: 'archer', skirmisher: 'skirmisher', swordsman: 'swordsman', pikeman: 'pikeman', longbowman: 'longbowman', eliteSkirmisher: 'eliteSkirmisher' };
+/** Promoted soldiers move like the soldier they grew from. */
+const POSE_OF = { swordsman: 'militia', pikeman: 'spearman', longbowman: 'archer', eliteSkirmisher: 'skirmisher' };
+/** How each rider looks: helmet, armour, weapon and horse. */
+const RIDER_KITS = { scout: 'scout', lightRider: 'light', knight: 'knight', paladin: 'paladin', horseArcher: 'horseArcher' };
 const WORK_TOOL = { chop: 'axe', mine: 'pick', forage: 'basket', butcher: 'knife', fish: 'rod', throw: 'spear', build: 'hammer', till: 'hoe', harvest: 'sickle' };
 const blend8 = [0.42, 0.08, 0.0, 0.35, 1.0, 0.9, 0.74, 0.58];
 
-function humanPose(o) {
+function humanPose(o0) {
+  const o = o0.kit && POSE_OF[o0.kit] ? Object.assign({}, o0, { kit: POSE_OF[o0.kit] }) : o0;
   const n = HUMAN_ANIMS[o.anim] || 4, t = (o.frame % n) / n, ph = t * TAU;
   const P = {
     hip: 14.2, lean: 0.03, footL: [0.3, -2.1, 0], footR: [0.3, 2.1, 0], handL: [0.5, -4.5, 13.2], handR: [0.5, 4.5, 13.2],
@@ -596,9 +612,9 @@ function drawHuman(g, ax, ay, o) {
   R.centre = R.P(hipC)[2];
   const [kL, fL] = ik(hipL, P.footL, 7.3, 7.3, P.kneePole), [kR, fR] = ik(hipR, P.footR, 7.3, 7.3, P.kneePole);
   const [eL, hL] = ik(shL, P.handL, 5.4, 5.3, [-0.5, -0.6, -0.6]), [eR, hR] = ik(shR, P.handR, 5.4, 5.3, [-0.5, 0.6, -0.6]);
-  const kit = o.kit || '';
+  const kit = o.kit || '', base = POSE_OF[kit] || kit;
   const coat = kit ? pal.team : pal.cloth, coatFar = kit ? pal.teamDark : pal.clothFar;
-  const sleeve = kit === 'spearman' ? '#8d939b' : kit === 'militia' ? '#7a5a3a' : kit ? hexMix(pal.team, '#5a4a32', 0.5) : pal.cloth;
+  const sleeve = kit === 'swordsman' || base === 'spearman' ? '#8d939b' : kit === 'longbowman' ? '#5e6a3c' : base === 'militia' ? '#7a5a3a' : kit ? hexMix(pal.team, '#5a4a32', 0.5) : pal.cloth;
   const sleeveFar = kit ? hexMix(sleeve, '#000000', 0.25) : pal.clothFar;
   // legs
   R.seg(hipL, kL, 2.7, pal.trousers, pal.trousersFar);
@@ -628,17 +644,22 @@ function drawHuman(g, ax, ay, o) {
     const lo = Math.max(2, hip - 5.2);
     R.poly([v3.add(hipL, [0.9, 0.3, 0.2]), v3.add(hipR, [0.9, -0.3, 0.2]), [1.5 + Math.sin(lean) * 1.2, 1.5, lo], [1.5 + Math.sin(lean) * 1.2, -1.5, lo]], coat, coatFar, 0.25);
     R.poly([v3.add(hipL, [-0.9, 0.3, 0.2]), v3.add(hipR, [-0.9, -0.3, 0.2]), [-1.6, 1.5, lo], [-1.6, -1.5, lo]], coatFar, coatFar, -0.25);
-    if (kit === 'spearman') R.seg(v3.add(sh, [0.25, 0, -1.2]), v3.add(sh, [0.25, 0, 0.5]), 4.8, '#9aa0a8', '#70757c', 0.08, false);
+    if (base === 'spearman') R.seg(v3.add(sh, [0.25, 0, -1.2]), v3.add(sh, [0.25, 0, 0.5]), 4.8, '#9aa0a8', '#70757c', 0.08, false);
+    if (kit === 'swordsman' || kit === 'pikeman') {
+      // a mail skirt showing under the tabard, and a gold-trimmed collar
+      R.poly([v3.add(hipL, [1.1, -0.4, -1.0]), v3.add(hipR, [1.1, 0.4, -1.0]), [1.7, 2.3, lo - 0.8], [1.7, -2.3, lo - 0.8]], '#8d939b', '#62676e', 0.2);
+      R.seg(v3.add(sh, [0.3, -2.6, -0.3]), v3.add(sh, [0.3, 2.6, -0.3]), 1.0, '#d4ad4a', '#8a6a2a', 0.09, false);
+    }
   }
   R.seg(v3.add(hipL, [0.3, -0.4, 0.8]), v3.add(hipR, [0.3, 0.4, 0.8]), 1.1, '#4a3420', '#3a2818', 0.3, false);
   // a quiver or a bundle of javelins on the back, or the spearman's shield
-  if (kit === 'archer') {
+  if (base === 'archer') {
     const q0 = v3.add(hipC, [-2.4, -1.4, 3.2]), q1 = v3.add(sh, [-2.6, -0.4, 1.8]);
     R.seg(q0, q1, 2.4, '#6a4424', '#4a2e18', -0.3);
     for (let q = 0; q < 3; q++) R.seg(v3.add(q1, [0.1, -0.5 + q * 0.5, -0.2]), v3.add(q1, [-0.3, -0.6 + q * 0.6, 1.6]), 0.7, q === 1 ? '#c8382a' : '#efe6d2', '#a89e8a', -0.25, false);
-  } else if (kit === 'skirmisher') {
-    for (let q = 0; q < 3; q++) R.seg(v3.add(hipC, [-2.2, -1.2 + q * 0.5, 1.5]), v3.add(sh, [-2.4, -2.4 + q * 0.6, 4.6]), 0.6, '#8a6a42', '#5e4228', -0.3);
-  } else if (kit === 'spearman') shieldDisc(R, v3.add(sh, [-2.7, 0, -3.2]), [-1, 0, 0.12], 3.3, pal, -0.2);
+  } else if (base === 'skirmisher') {
+    for (let q = 0; q < (kit === 'eliteSkirmisher' ? 4 : 3); q++) R.seg(v3.add(hipC, [-2.2, -1.2 + q * 0.5, 1.5]), v3.add(sh, [-2.4, -2.4 + q * 0.6, 4.6]), 0.6, '#8a6a42', '#5e4228', -0.3);
+  } else if (base === 'spearman') shieldDisc(R, v3.add(sh, [-2.7, 0, -3.2]), [-1, 0, 0.12], kit === 'pikeman' ? 3.7 : 3.3, pal, -0.2);
   // arms
   R.seg(shL, eL, 2.1, sleeve, sleeveFar);
   R.seg(shR, eR, 2.1, sleeve, sleeveFar);
@@ -649,7 +670,25 @@ function drawHuman(g, ax, ay, o) {
   // neck, head and face
   R.seg(v3.add(sh, [0, 0, 0.4]), v3.add(head, [0.1, 0, -2.2]), 1.9, pal.skin, pal.skinFar, -0.1);
   drawHead(R, head, pal, o, 0.02, kit === 'skirmisher' ? [-0.5, 2.5, 2.4, '#5a3a22'] : !kit && !o.sex && o.look % 3 === 0 ? [-0.5, 2.55, 2.3, '#6a4a2a'] : null);
-  if (kit === 'militia' || kit === 'spearman') {
+  if (kit === 'swordsman' || kit === 'pikeman') {
+    // a broad-brimmed steel kettle hat; the pikeman's has a crest in the team colour
+    R.ball(v3.add(head, [-0.45, 0, 1.6]), 3.0, '#b4bac2', '#7c828a', 0.03);
+    const brim = [];
+    for (let q = 0; q < 10; q++) { const a = (q / 10) * TAU; brim.push(v3.add(head, [Math.cos(a) * 4.5 - 0.4, Math.sin(a) * 4.5, 1.25])); }
+    R.poly(brim, '#a2a8b0', '#6c7178', 0.034, true);
+    if (kit === 'pikeman') R.seg(v3.add(head, [-2.4, 0, 4.4]), v3.add(head, [1.4, 0, 4.6]), 1.1, pal.team, pal.teamDark, 0.037);
+    else R.ball(v3.add(head, [-0.45, 0, 4.4]), 0.8, '#d4ad4a', '#8a6a2a', 0.037);
+  } else if (kit === 'longbowman') {
+    // a wide felt hat with a long feather
+    R.ball(v3.add(head, [-0.5, 0, 1.6]), 3.0, '#4e5a30', '#363f20', 0.03);
+    const brim = [];
+    for (let q = 0; q < 10; q++) { const a = (q / 10) * TAU; brim.push(v3.add(head, [Math.cos(a) * 4.2 - 0.3, Math.sin(a) * 4.2, 1.5])); }
+    R.poly(brim, '#5a6838', '#3a4422', 0.034, true);
+    R.seg(v3.add(head, [-1.2, 2.2, 3.4]), v3.add(head, [-4.8, 2.9, 6.4]), 0.8, pal.teamLight, pal.team, 0.036);
+  } else if (kit === 'eliteSkirmisher') {
+    R.ball(v3.add(head, [-0.45, 0, 1.5]), 3.05, '#a4aab2', '#767c84', 0.03);
+    R.seg(v3.add(head, [-0.2, -2.9, 0.75]), v3.add(head, [-0.2, 2.9, 0.75]), 0.9, pal.team, pal.teamDark, 0.035, false);
+  } else if (kit === 'militia' || kit === 'spearman') {
     // an iron cap; the spearman's is pointed, with a nose guard
     R.ball(v3.add(head, [-0.45, 0, 1.5]), 3.05, '#a4aab2', '#767c84', 0.03);
     R.seg(v3.add(head, [-0.2, -2.9, 0.75]), v3.add(head, [-0.2, 2.9, 0.75]), 0.9, '#7c828a', '#5e636a', 0.035, false);
@@ -665,10 +704,11 @@ function drawHuman(g, ax, ay, o) {
   // shield on the left arm
   if (P.shield) {
     const n = v3.norm([0.75, -0.66, 0.05]);
-    shieldDisc(R, v3.add(hL, v3.mul(n, 0.9)), n, P.shield === 2 ? 2.3 : 3.5, pal, 0.2);
+    shieldDisc(R, v3.add(hL, v3.mul(n, 0.9)), n, P.shield === 2 ? (kit === 'eliteSkirmisher' ? 2.9 : 2.3) : kit === 'swordsman' ? 4.1 : 3.5, pal, 0.2);
   }
   // tool and load
-  if (P.tool) drawTool(R, P.tool, P.grip, P.dir || [0, 0, 1], { blade: P.blade, line: P.line, full: P.full, fwd: P.fwd, pull: P.pull, nocked: P.nocked });
+  const tool = kit === 'pikeman' && P.tool === 'longspear' ? 'pike' : P.tool;
+  if (tool) drawTool(R, tool, P.grip, P.dir || [0, 0, 1], { blade: P.blade, line: P.line, full: P.full, fwd: P.fwd, pull: P.pull, nocked: P.nocked, long: kit === 'longbowman' });
   if (o.carry && (o.anim === 'walk' || o.anim === 'idle')) drawLoad(R, o.carry, { handL: hL, handR: hR });
   R.end(g);
 }
@@ -708,7 +748,9 @@ function drawRider(g, ax, ay, o) {
   }
   const bob = o.anim === 'walk' ? Math.sin(ph * 2) * 0.7 : 0;
   const body = (p) => [p[0], p[1], p[2] + bob];
-  const bay = '#7a4a2a', bayFar = '#5a3420', dark = '#2a1a10';
+  const kit = o.kit || 'scout', heavy = kit === 'knight' || kit === 'paladin';
+  const coatC = { scout: '#7a4a2a', light: '#9a7a4a', knight: '#8c8a86', paladin: '#dcd6cc', horseArcher: '#8a5030' }[kit] || '#7a4a2a';
+  const bay = coatC, bayFar = hexMix(coatC, '#000000', 0.28), dark = kit === 'paladin' ? '#8a8478' : '#2a1a10';
   R.centre = R.P([0, 0, 12])[2];
   // legs: [shoulder f, side], gait phase
   const legs = [[4.4, -1.6, 0], [4.4, 1.6, 0.12], [-4.6, -1.6, 0.55], [-4.6, 1.6, 0.67]];
@@ -734,10 +776,19 @@ function drawRider(g, ax, ay, o) {
   R.seg(body([8.3, 0.7, 23 + headUp]), body([8.0, 0.8, 24.6 + headUp]), 0.8, bay, bayFar, 0.25);
   const swish = Math.sin(ph) * 1.2;
   R.seg(body([-6.2, 0, 15.6]), body([-8.6, swish, 9.2]), 1.8, dark, dark, -0.1);
-  // saddle cloth in team colour
-  R.poly([body([-2.8, -3.6, 15.4]), body([2.2, -3.6, 15.4]), body([2.2, 3.6, 15.4]), body([-2.8, 3.6, 15.4])], pal.team, pal.teamDark, 0.4);
-  R.poly([body([-2.8, 3.7, 15.4]), body([2.2, 3.7, 15.4]), body([2, 3.8, 11.8]), body([-2.6, 3.8, 11.8])], pal.team, pal.teamDark, 0.3);
-  R.poly([body([-2.8, -3.7, 15.4]), body([2.2, -3.7, 15.4]), body([2, -3.8, 11.8]), body([-2.6, -3.8, 11.8])], pal.team, pal.teamDark, 0.3);
+  if (heavy) {
+    // a long caparison in the team colour, with a light hem; the paladin's horse wears a steel face plate
+    for (const s of [-1, 1]) R.poly([body([-6.4, s * 3.9, 16.4]), body([5.4, s * 3.9, 16.6]), body([5.2, s * 4.2, 9.6]), body([-6.2, s * 4.2, 9.4])], pal.team, pal.teamDark, s > 0 ? 0.32 : 0.28);
+    for (const s of [-1, 1]) R.seg(body([-6.2, s * 4.25, 9.6]), body([5.2, s * 4.25, 9.8]), 0.9, kit === 'paladin' ? '#e2c05a' : pal.teamLight, pal.team, s > 0 ? 0.33 : 0.29, false);
+    R.poly([body([-6.4, -3.9, 16.4]), body([5.4, -3.9, 16.6]), body([5.4, 3.9, 16.6]), body([-6.4, 3.9, 16.4])], pal.team, pal.teamDark, 0.4);
+    if (kit === 'paladin') R.seg(body([8.8, 0, 21.4 + headUp]), body([11.4, 0, 18.9 + headUp]), 2.9, '#c4c8cf', '#8d929b', 0.33);
+  } else {
+    // saddle cloth in team colour
+    R.poly([body([-2.8, -3.6, 15.4]), body([2.2, -3.6, 15.4]), body([2.2, 3.6, 15.4]), body([-2.8, 3.6, 15.4])], pal.team, pal.teamDark, 0.4);
+    R.poly([body([-2.8, 3.7, 15.4]), body([2.2, 3.7, 15.4]), body([2, 3.8, 11.8]), body([-2.6, 3.8, 11.8])], pal.team, pal.teamDark, 0.3);
+    R.poly([body([-2.8, -3.7, 15.4]), body([2.2, -3.7, 15.4]), body([2, -3.8, 11.8]), body([-2.6, -3.8, 11.8])], pal.team, pal.teamDark, 0.3);
+  }
+  const torso = heavy ? '#8d939b' : kit === 'light' || kit === 'horseArcher' ? '#7a5a36' : pal.cloth, torsoFar = hexMix(torso, '#000000', 0.25);
   // rider
   const hip = body([-0.6, 0, 18.2]), sh = body([0.2, 0, 25.6]), head = body([0.5, 0, 29.6]);
   for (const s of [-1, 1]) {
@@ -746,25 +797,172 @@ function drawRider(g, ax, ay, o) {
     R.seg(knee, foot, 2.0, pal.boots, pal.boots, 0.5);
   }
   R.poly([body([0, -4, 25.2]), body([0, 4, 25.2]), body([-3.6, 3.2, 17.6]), body([-3.6, -3.2, 17.6])], pal.team, pal.teamDark, 0.35);
-  R.seg(hip, sh, 4.8, pal.cloth, pal.clothFar, 0.6);
+  R.seg(hip, sh, 4.8, torso, torsoFar, 0.6);
+  if (heavy) R.poly([body([0.9, -2.6, 25]), body([0.9, 2.6, 25]), body([1.1, 2.2, 17.6]), body([1.1, -2.2, 17.6])], pal.team, pal.teamDark, 0.61);
   const shL = v3.add(sh, [0, -3.8, 0]), shR = v3.add(sh, [0, 3.8, 0]);
-  let handR = body([1.2, 3.4, 22]), sdir = [0.35, 0, 0.94];
-  if (o.anim === 'attack') {
-    const k = [0, 0.3, 1, 0.85, 0.5, 0.2][o.frame % 6];
+  let handR = body([1.2, 3.4, 22]), sdir = [0.35, 0, 0.94], handL = body([3.8, -1.2, 20.6]), bowPull = null, f6 = o.frame % 6;
+  const archer = kit === 'horseArcher';
+  if (archer) {
+    // the bow held up in the left hand; the right hand draws and looses
+    handL = body([5.6, -1.6, 25.4]);
+    if (o.anim === 'attack') {
+      const pull = [0.0, 0.45, 0.85, 1.0, 0.0, 0.0][f6];
+      handR = f6 === 4 ? body([-0.4, 3.2, 26]) : f6 === 5 ? body([1.8, 3.6, 22]) : v3.lerp(body([5.2, -1.2, 25.4]), body([0.6, 1.6, 26.2]), pull);
+      if (f6 <= 3) bowPull = handR;
+    } else handR = body([1.4, 3.4, 21.6]);
+  } else if (o.anim === 'attack') {
+    const k = [0, 0.3, 1, 0.85, 0.5, 0.2][f6];
     handR = v3.lerp(body([-0.6, 3.6, 24]), body([7.4, 2.2, 20]), k);
     sdir = v3.norm(v3.lerp([0.95, 0, 0.3], [0.97, -0.1, -0.2], k));
-  }
-  const handL = body([3.8, -1.2, 20.6]);
+  } else if (heavy) { handR = body([1.6, 3.6, 21]); sdir = v3.norm([0.55, 0, 0.84]); }
   const [eL, hL] = ik(shL, handL, 4.8, 4.6, [-0.4, -0.6, -0.6]), [eR, hR] = ik(shR, handR, 4.8, 4.6, [-0.4, 0.6, -0.6]);
-  R.seg(shL, eL, 2, pal.cloth, pal.clothFar, 0.6); R.seg(eL, hL, 1.7, pal.skin, pal.skinFar, 0.6);
-  R.seg(shR, eR, 2, pal.cloth, pal.clothFar, 0.6); R.seg(eR, hR, 1.7, pal.skin, pal.skinFar, 0.6);
-  R.thin(hL, body([10.4, 0, 19.6 + headUp]), 0.5, '#3a2616', 0.4);
+  const arm = heavy ? '#8d939b' : torso, armFar = hexMix(arm, '#000000', 0.25), hand = heavy ? '#6a6f77' : pal.skin, handFar = heavy ? '#4a4e55' : pal.skinFar;
+  R.seg(shL, eL, 2, arm, armFar, 0.6); R.seg(eL, hL, 1.7, hand, handFar, 0.6);
+  R.seg(shR, eR, 2, arm, armFar, 0.6); R.seg(eR, hR, 1.7, hand, handFar, 0.6);
+  if (!archer) R.thin(hL, body([10.4, 0, 19.6 + headUp]), 0.5, '#3a2616', 0.4);
   drawHead(R, head, pal, { sex: 0, look: o.look }, 0.62);
-  // an iron helmet with a nose guard
-  R.ball(v3.add(head, [-0.45, 0, 1.5]), 3.05, '#a4aab2', '#767c84', 0.63);
-  R.seg(v3.add(head, [-0.2, -2.9, 0.75]), v3.add(head, [-0.2, 2.9, 0.75]), 0.9, '#7c828a', '#5e636a', 0.635, false);
-  R.seg(v3.add(head, [2.75, 0, 1.3]), v3.add(head, [3.05, 0, -0.2]), 0.7, '#80868e', '#80868e', 0.64);
-  if (fall < 0.6) drawTool(R, 'spear', hR, sdir);
+  if (heavy) {
+    // a flat-topped great helm with an eye slit; the paladin's has a gold crest and plume
+    R.seg(v3.add(head, [-0.5, 0, -1.4]), v3.add(head, [-0.5, 0, 2.9]), 6.2, kit === 'paladin' ? '#d0d4da' : '#a4aab2', '#70757c', 0.63);
+    R.seg(v3.add(head, [2.3, -1.9, 0.9]), v3.add(head, [2.3, 1.9, 0.9]), 0.55, '#1a1a1e', '#1a1a1e', 0.64, false);
+    if (kit === 'paladin') {
+      R.seg(v3.add(head, [-0.5, -2.8, 2.9]), v3.add(head, [-0.5, 2.8, 2.9]), 0.9, '#e2c05a', '#9a7a2a', 0.645, false);
+      R.seg(v3.add(head, [-0.8, 0, 3.4]), v3.add(head, [-4.6, 0, 6.6]), 1.6, pal.teamLight, pal.team, 0.646);
+    } else R.ball(v3.add(head, [-0.6, 0, 3.6]), 0.9, pal.team, pal.teamDark, 0.645);
+  } else if (kit === 'light' || archer) {
+    // a leather cap with fur trim
+    R.ball(v3.add(head, [-0.5, 0, 1.6]), 3.0, '#6a4a2a', '#4a321c', 0.63);
+    R.seg(v3.add(head, [-0.3, -3.0, 0.8]), v3.add(head, [-0.3, 3.0, 0.8]), 1.3, '#a08060', '#7a5e40', 0.635, false);
+    if (archer) R.seg(v3.add(head, [-1.4, 0, 3.6]), v3.add(head, [-4.2, 1.2, 5.4]), 0.7, pal.teamLight, pal.team, 0.64);
+  } else {
+    // an iron helmet with a nose guard
+    R.ball(v3.add(head, [-0.45, 0, 1.5]), 3.05, '#a4aab2', '#767c84', 0.63);
+    R.seg(v3.add(head, [-0.2, -2.9, 0.75]), v3.add(head, [-0.2, 2.9, 0.75]), 0.9, '#7c828a', '#5e636a', 0.635, false);
+    R.seg(v3.add(head, [2.75, 0, 1.3]), v3.add(head, [3.05, 0, -0.2]), 0.7, '#80868e', '#80868e', 0.64);
+  }
+  if (archer) {
+    // a quiver at the hip
+    R.seg(body([-2.6, 2.6, 15.4]), body([-3.6, 3.0, 20.6]), 2.0, '#6a4424', '#4a2e18', 0.58);
+    for (let q = 0; q < 3; q++) R.seg(body([-3.6, 2.6 + q * 0.4, 20.4]), body([-4.0, 2.6 + q * 0.5, 22.2]), 0.6, q === 1 ? '#c8382a' : '#efe6d2', '#a89e8a', 0.585, false);
+  }
+  if (fall < 0.6) {
+    if (archer) drawTool(R, 'bow', hL, [0, 0, 1], { fwd: [1, 0, 0], pull: bowPull, nocked: !!bowPull, short: true });
+    else drawTool(R, heavy ? 'lance' : 'spear', hR, sdir);
+  }
+  R.end(g);
+}
+
+/* ---------- siege engines: battering ram, catapult, trebuchet ---------- */
+const SIEGE_ANIMS = { idle: 1, walk: 6, attack: 6, death: 6, pack: 6 };
+/** A spoked wheel standing in the f-z plane at side r. */
+function siegeWheel(R, f, r, z, rad, turn, bias) {
+  const rim = [], hub = [f, r, z];
+  for (let q = 0; q < 12; q++) { const a = (q / 12) * TAU; rim.push([f + Math.cos(a) * rad, r, z + Math.sin(a) * rad]); }
+  R.poly(rim, '#5a3a20', '#3e2814', bias);
+  const inner = rim.map((p) => [f + (p[0] - f) * 0.72, r + (r > 0 ? 0.15 : -0.15), z + (p[2] - z) * 0.72]);
+  R.poly(inner, '#8a6440', '#6a4a2c', bias + 0.01, false);
+  for (let q = 0; q < 3; q++) { const a = turn + (q / 3) * Math.PI; R.thin([f + Math.cos(a) * rad * 0.7, r + (r > 0 ? 0.2 : -0.2), z + Math.sin(a) * rad * 0.7], [f - Math.cos(a) * rad * 0.7, r + (r > 0 ? 0.2 : -0.2), z - Math.sin(a) * rad * 0.7], 0.7, '#4a301a', bias + 0.02); }
+  R.ball([hub[0], hub[1] + (r > 0 ? 0.3 : -0.3), hub[2]], 0.8, '#7a8088', '#5a6068', bias + 0.03, false);
+}
+/** Siege engines are drawn larger than people: a ram or catapult is about a tile long, a trebuchet towers over a house. */
+const SIEGE_SCALE = { batteringRam: 1.4, catapult: 1.4, trebuchet: 1.7 };
+function drawSiege(g, ax, ay, o) {
+  const SC = SIEGE_SCALE[o.type] || 1;
+  g.save(); g.translate(ax, ay); g.scale(SC, SC);
+  drawSiegeAt(g, o);
+  g.restore();
+}
+function drawSiegeAt(g, o) {
+  const R = Rig, pal = palette(o.color, 0, 0), n = SIEGE_ANIMS[o.anim] || 1, f = o.frame % Math.max(1, n);
+  R.begin(0, 0, (o.dir * Math.PI) / 4);
+  let fall = 0;
+  if (o.anim === 'death') {
+    fall = smoothstep(Math.min(1, f / 4)) * 0.9;
+    const c = Math.cos(fall), s = Math.sin(fall);
+    R.xf = (F, r, z) => [F, r * c + z * s, Math.max(0.3, -r * s + z * c)];
+  }
+  const wood = '#8a6440', woodFar = '#5e4228', dark = '#4a301a', iron = '#7a8088', ironFar = '#555b63';
+  const turn = o.anim === 'walk' ? (f / 6) * Math.PI : 0;
+  const beam = (a, b, w = 1.8, bias = 0) => R.seg(a, b, w, wood, woodFar, bias);
+  if (o.type === 'batteringRam') {
+    R.centre = R.P([0, 0, 8])[2];
+    for (const fw of [-6.5, 6.5]) for (const s of [-1, 1]) siegeWheel(R, fw, s * 5.6, 3, 3, turn, s > 0 ? 0.1 : -0.1);
+    for (const s of [-1, 1]) beam([-10, s * 4.6, 4.2], [10, s * 4.6, 4.2], 2.2);
+    beam([-9, -4.6, 4.2], [-9, 4.6, 4.2], 1.8); beam([9, -4.6, 4.2], [9, 4.6, 4.2], 1.8);
+    // the ram log, swinging on ropes under the roof
+    const sw = o.anim === 'attack' ? [0, -1.6, -2.6, 2.8, 4.2, 1.4][f] : 0;
+    R.seg([-11 + sw, 0, 8.4], [9.5 + sw, 0, 8.4], 3.2, '#7a5634', '#5a3e22', 0.05);
+    R.poly([[9.5 + sw, -1.9, 10.4], [9.5 + sw, 1.9, 10.4], [9.5 + sw, 1.9, 6.4], [9.5 + sw, -1.9, 6.4]], iron, ironFar, 0.06);
+    R.seg([9.5 + sw, 0, 8.4], [12.2 + sw, 0, 8.4], 2.6, iron, ironFar, 0.07);
+    for (const rf of [-4, 4]) R.thin([rf + sw * 0.5, 0, 8.4], [rf, 0, 15], 0.5, '#c9b48a', 0.04);
+    // a sloped roof of planks under wet hides, with the team colour painted along it
+    for (const s of [-1, 1]) {
+      R.poly([[-10.5, s * 5.6, 5.4], [10.5, s * 5.6, 5.4], [10.5, 0, 16.4], [-10.5, 0, 16.4]], s > 0 ? '#7a5a3a' : '#6a4a2e', '#4a321e', s > 0 ? 0.2 : -0.2);
+      R.poly([[-10.5, s * 3.3, 11.2], [10.5, s * 3.3, 11.2], [10.5, s * 2.4, 13.2], [-10.5, s * 2.4, 13.2]], pal.team, pal.teamDark, s > 0 ? 0.21 : -0.19, false);
+      for (const ff of [-7, -2, 3, 8]) R.thin([ff, s * 5.5, 5.6], [ff, s * 0.2, 16.2], 0.5, 'rgba(40,24,10,0.7)', s > 0 ? 0.22 : -0.18);
+    }
+    R.poly([[10.5, -5.6, 5.4], [10.5, 5.6, 5.4], [10.5, 0, 16.4]], '#6a4a2e', '#4a321e', 0.15);
+    R.poly([[-10.5, -5.6, 5.4], [-10.5, 5.6, 5.4], [-10.5, 0, 16.4]], '#5e4228', '#4a321e', -0.15);
+    R.seg([-10.6, 0, 16.6], [10.6, 0, 16.6], 1.2, dark, dark, 0.3);
+  } else if (o.type === 'catapult') {
+    R.centre = R.P([0, 0, 7])[2];
+    for (const fw of [-6, 6]) for (const s of [-1, 1]) siegeWheel(R, fw, s * 5, 2.6, 2.6, turn, s > 0 ? 0.1 : -0.1);
+    for (const s of [-1, 1]) beam([-9, s * 4, 3.8], [9, s * 4, 3.8], 2.2);
+    beam([-8, -4, 3.8], [-8, 4, 3.8]); beam([8, -4, 3.8], [8, 4, 3.8]);
+    // uprights and the padded crossbar the arm strikes
+    for (const s of [-1, 1]) { beam([3, s * 4, 3.8], [5.2, s * 3.4, 15.4], 1.8, s * 0.05); beam([9, s * 4, 3.8], [5.2, s * 3.4, 15.4], 1.4, s * 0.05); }
+    R.seg([5.2, -3.8, 15.4], [5.2, 3.8, 15.4], 2.4, '#6a4a2c', '#4a321e', 0.1);
+    R.seg([4.6, -2.6, 15.6], [4.6, 2.6, 15.6], 2.0, pal.team, pal.teamDark, 0.12);
+    // the twisted-rope skein the arm comes out of
+    R.seg([-3, -4.2, 5.2], [-3, 4.2, 5.2], 3, '#b09a6a', '#86744c', 0.08);
+    // the arm: lying back when cocked, swinging up to the crossbar when it throws
+    const k = o.anim === 'attack' ? [0, 0.15, 0.7, 1, 1, 0.6][f] : o.loaded === false ? 1 : 0;
+    const a = lerp(Math.PI * 0.94, Math.PI * 0.42, k), tip = [-3 + Math.cos(a) * 14, 0, 5.2 + Math.sin(a) * 14];
+    beam([-3, 0, 5.2], tip, 2, 0.15);
+    R.ball(tip, 2.0, '#6a4a2c', '#4a321e', 0.16);
+    if (k < 0.6) R.ball(v3.add(tip, [0, 0, 1.2]), 1.5, '#9d9586', '#6e685e', 0.17);
+    R.seg([-8.6, 0, 3.8], [-6, 0, 6], 1.2, dark, dark, 0.05);
+  } else {
+    // trebuchet: packed on its wagon, or set up with its tall frame and long arm
+    const st = o.anim === 'pack' ? (o.packing ? 1 - f / 5 : f / 5) : o.packed ? 0 : 1;
+    R.centre = R.P([0, 0, 10])[2];
+    if (st < 0.5) {
+      for (const fw of [-8, 0, 8]) for (const s of [-1, 1]) siegeWheel(R, fw, s * 4.8, 2.6, 2.6, turn, s > 0 ? 0.1 : -0.1);
+      for (const s of [-1, 1]) beam([-12, s * 3.8, 3.8], [12, s * 3.8, 3.8], 2.2);
+      for (const ff of [-11, 0, 11]) beam([ff, -3.8, 3.8], [ff, 3.8, 3.8]);
+      // the frame timbers and the long arm lashed along the wagon
+      const rise = st * 2 * 8;
+      for (const s of [-1, 1]) beam([-10, s * 2.4, 5.8 + rise * 0.3], [10, s * 2.4, 5.8 + rise], 1.6, 0.05);
+      R.seg([-14, 0, 7.8], [15, 0, 7.8 + rise * 0.6], 2.4, '#7a5634', '#5a3e22', 0.1);
+      R.poly([[-9.5, -3.4, 5], [-4.5, -3.4, 5], [-4.5, 3.4, 5], [-9.5, 3.4, 5], [-9.5, -3.4, 5]].map((p) => p), '#6a4a2c', '#4a321e', 0.06);
+      R.poly([[-9.5, 3.4, 5], [-4.5, 3.4, 5], [-4.5, 3.4, 9], [-9.5, 3.4, 9]], '#5e4228', '#4a321e', 0.12);
+      R.poly([[-9.5, -3.4, 9], [-4.5, -3.4, 9], [-4.5, 3.4, 9], [-9.5, 3.4, 9]], '#7a5a3a', '#5a3e22', 0.13);
+      R.thin([-12, 0, 8.4], [14, 0, 8.4 + rise * 0.6], 0.6, pal.team, 0.14);
+    } else {
+      const H = 10 + 22 * Math.min(1, (st - 0.5) * 2);
+      // a broad base like a cross, with braces up to the axle
+      for (const s of [-1, 1]) beam([-12, s * 5, 1.6], [12, s * 5, 1.6], 2.4);
+      beam([0, -9, 1.6], [0, 9, 1.6], 2.4);
+      for (const s of [-1, 1]) { beam([-8, s * 5, 1.6], [0, s * 4.2, H], 2, s * 0.05); beam([8, s * 5, 1.6], [0, s * 4.2, H], 2, s * 0.05); beam([0, s * 9, 1.6], [0, s * 4.2, H], 1.4, s * 0.05); }
+      R.seg([0, -4.8, H], [0, 4.8, H], 1.6, iron, ironFar, 0.1);
+      // the arm: short end with the counterweight box, long end with the sling
+      const k = o.anim === 'attack' ? [0, 0.2, 0.65, 1, 0.9, 0.5][f] : 0;
+      const a = lerp(-Math.PI * 0.82, Math.PI * 0.38, k) * Math.min(1, (st - 0.5) * 2) + (1 - Math.min(1, (st - 0.5) * 2)) * -Math.PI * 0.98;
+      const long = 26, short = 8, piv = [0, 0, H];
+      const end = [Math.cos(a) * long, 0, H + Math.sin(a) * long], back = [-Math.cos(a) * short, 0, H - Math.sin(a) * short];
+      R.seg(back, end, 2.4, '#7a5634', '#5a3e22', 0.2);
+      const cw = [back[0], 0, back[2] - 4];
+      R.poly([[cw[0] - 3, -3.2, cw[2] - 3.6], [cw[0] + 3, -3.2, cw[2] - 3.6], [cw[0] + 3, -3.2, cw[2] + 3], [cw[0] - 3, -3.2, cw[2] + 3]], '#6a4a2c', '#4a321e', 0.25);
+      R.poly([[cw[0] - 3, 3.2, cw[2] - 3.6], [cw[0] + 3, 3.2, cw[2] - 3.6], [cw[0] + 3, 3.2, cw[2] + 3], [cw[0] - 3, 3.2, cw[2] + 3]], '#5e4228', '#3e2814', 0.26);
+      R.poly([[cw[0] - 3, -3.2, cw[2] + 3], [cw[0] + 3, -3.2, cw[2] + 3], [cw[0] + 3, 3.2, cw[2] + 3], [cw[0] - 3, 3.2, cw[2] + 3]], '#8a6440', '#5e4228', 0.27);
+      R.thin(back, [cw[0], 0, cw[2] + 3], 0.7, dark, 0.26);
+      const sling = k > 0.6 ? v3.add(end, [3, 0, 2]) : v3.add(end, [1.5, 0, -4.5]);
+      R.thin(end, sling, 0.45, '#c9b48a', 0.21);
+      if (k < 0.7) R.ball(sling, 1.8, '#9d9586', '#6e685e', 0.22);
+      R.seg([0, -4.6, H + 1.4], [0, -4.6, H + 6], 0.6, dark, dark, 0.3);
+      R.poly([[0, -4.6, H + 6], [4.2, -4.6, H + 5.2], [0, -4.6, H + 4.2]], pal.team, pal.teamDark, 0.31, false);
+    }
+  }
   R.end(g);
 }
 
@@ -839,9 +1037,10 @@ function drawAnimal(g, ax, ay, o) {
 const UnitArt = {
   clock: 0,
   init() {
-    if (this.human) { this.human.clear(); this.horse.clear(); this.beast.clear(); this.sil.clear(); }
+    if (this.human) { this.human.clear(); this.horse.clear(); this.beast.clear(); this.sil.clear(); this.siege.clear(); }
     this.human = new SpriteAtlas(48, 48, 24, 41, 9);
-    this.horse = new SpriteAtlas(60, 56, 30, 47, 3);
+    this.horse = new SpriteAtlas(64, 60, 32, 50, 4);
+    this.siege = new SpriteAtlas(130, 128, 65, 100, 4);
     this.beast = new SpriteAtlas(44, 40, 22, 32, 3);
     this.sil = new SpriteAtlas(60, 56, 30, 47, 2);
     this.shadow = makeShadowBlob(10, 4.2, 0.36, 3);
@@ -859,12 +1058,22 @@ const UnitArt = {
       const key = `${u.type}|${owned ? col : ''}|${u.variant % 2}|${a}|${u.dir}|${f}`;
       return this.keep(u, this.beast.get(key, (g, ax, ay) => drawAnimal(g, ax, ay, { type: u.type, anim: a, frame: f, dir: u.dir, variant: u.variant, owned, team: owned ? world.players[u.owner].color.main : '' }), this.clock, this.last(u, key)));
     }
-    if (u.type === 'scout') {
+    const def = CONFIG.units[u.type];
+    if (def && def.siege) {
+      const a = anim === 'attack' || anim === 'death' || anim === 'walk' || anim === 'pack' ? anim : 'idle';
+      const n = SIEGE_ANIMS[a], fps = a === 'walk' ? 8 : a === 'attack' ? 8 : a === 'pack' ? 6 / (def.packSeconds || 1) * 0.9 : 5;
+      const f = a === 'death' ? (u.corpse > 0 ? n - 1 : Math.min(n - 1, Math.floor(u.at * fps))) : a === 'attack' || a === 'pack' ? Math.min(n - 1, Math.floor(u.at * fps)) : Math.floor(u.at * fps) % n;
+      const packed = u.packed !== false, packing = a === 'pack' && !packed, loaded = !(a === 'idle' && u.cool > 0.5 && u.state === 'strike');
+      const key = `g|${u.type}|${col}|${packed ? 1 : 0}${packing ? 1 : 0}${loaded ? 1 : 0}|${a}|${u.dir}|${f}`;
+      return this.keep(u, this.siege.get(key, (g, ax, ay) => drawSiege(g, ax, ay, { type: u.type, color: col, anim: a, frame: f, dir: u.dir, packed, packing, loaded }), this.clock, this.last(u, key)));
+    }
+    if (def && def.cavalry) {
       const a = anim === 'attack' || anim === 'death' || anim === 'walk' ? anim : 'idle';
-      const n = HORSE_ANIMS[a], fps = a === 'walk' ? 12 : a === 'idle' ? 2 : a === 'attack' ? 6 : 5;
-      const f = a === 'death' ? (u.corpse > 0 ? n - 1 : Math.min(n - 1, Math.floor(u.at * fps))) : Math.floor(u.at * fps) % n;
-      const key = `s|${col}|${u.look % 4}|${a}|${u.dir}|${f}`;
-      return this.keep(u, this.horse.get(key, (g, ax, ay) => drawRider(g, ax, ay, { color: col, look: u.look % 4, anim: a, frame: f, dir: u.dir }), this.clock, this.last(u, key)));
+      const n = HORSE_ANIMS[a], fps = a === 'walk' ? 12 : a === 'idle' ? 2 : a === 'attack' ? (u.type === 'horseArcher' ? 10 : 6) : 5;
+      const f = a === 'death' ? (u.corpse > 0 ? n - 1 : Math.min(n - 1, Math.floor(u.at * fps))) : a === 'attack' && u.type === 'horseArcher' ? Math.min(n - 1, Math.floor(u.at * fps)) : Math.floor(u.at * fps) % n;
+      const kit = RIDER_KITS[u.type] || 'scout';
+      const key = `s|${kit}|${col}|${u.look % 4}|${a}|${u.dir}|${f}`;
+      return this.keep(u, this.horse.get(key, (g, ax, ay) => drawRider(g, ax, ay, { color: col, look: u.look % 4, anim: a, frame: f, dir: u.dir, kit }), this.clock, this.last(u, key)));
     }
     const a = HUMAN_ANIMS[anim] ? anim : 'idle', n = HUMAN_ANIMS[a];
     const fps = a === 'walk' ? 11 : a === 'idle' ? 2 : a === 'fish' ? 3 : a === 'forage' || a === 'harvest' ? 6 : a === 'till' ? 7 : a === 'throw' || a === 'attack' ? 10 : a === 'death' ? 5 : 8;
@@ -886,9 +1095,9 @@ const UnitArt = {
   },
   keep(u, cell) { if (cell.key !== null) { u.cell = cell; u.cellKey = cell.key; } return cell; },
   /** Called once per screen refresh: how many new frames each sheet may draw. */
-  refresh() { this.human.budget = 10; this.horse.budget = 6; this.beast.budget = 6; this.sil.budget = 4; },
-  unlimited() { this.human.budget = this.horse.budget = this.beast.budget = this.sil.budget = Infinity; },
-  atlasOf(u) { return u.animal ? this.beast : u.type === 'scout' ? this.horse : this.human; },
+  refresh() { this.human.budget = 10; this.horse.budget = 6; this.beast.budget = 6; this.sil.budget = 4; this.siege.budget = 4; },
+  unlimited() { this.human.budget = this.horse.budget = this.beast.budget = this.sil.budget = this.siege.budget = Infinity; },
+  atlasOf(u) { const d = CONFIG.units[u.type]; return u.animal ? this.beast : d && d.siege ? this.siege : d && d.cavalry ? this.horse : this.human; },
   /** A flat team-coloured copy of a frame, shown when the unit is behind a building. */
   silhouette(cell, atlas, color) {
     const key = `${cell.key}|${color}`, sil = this.sil;
@@ -907,10 +1116,14 @@ const UnitArt = {
       g.setTransform(k, 0, 0, k, 0, 0);
       const owned = u.type === 'sheep' && u.owner >= 0 && !u.carcass;
       drawAnimal(g, W / k / 2 - 1, H / k * 0.72, { type: u.type, anim: u.carcass ? 'dead' : 'idle', frame: 1, dir: 1, variant: u.variant, owned, team: owned ? world.players[u.owner].color.main : '' });
-    } else if (u.type === 'scout') {
+    } else if (CONFIG.units[u.type] && CONFIG.units[u.type].siege) {
+      const k = W / (u.type === 'trebuchet' && u.packed === false ? 62 : 52) / SIEGE_SCALE[u.type];
+      g.setTransform(k, 0, 0, k, 0, 0);
+      drawSiege(g, W / k / 2, H / k * (u.type === 'trebuchet' && u.packed === false ? 0.92 : 0.8), { type: u.type, color: col, anim: 'idle', frame: 0, dir: 2, packed: u.packed !== false, loaded: true });
+    } else if (CONFIG.units[u.type] && CONFIG.units[u.type].cavalry) {
       const k = W / 44;
       g.setTransform(k, 0, 0, k, 0, 0);
-      drawRider(g, W / k / 2, H / k * 0.9, { color: col, look: u.look % 4, anim: 'idle', frame: 0, dir: 1 });
+      drawRider(g, W / k / 2, H / k * 0.9, { color: col, look: u.look % 4, anim: 'idle', frame: 0, dir: 2, kit: RIDER_KITS[u.type] || 'scout' });
     } else {
       const k = H / 40;
       g.setTransform(k, 0, 0, k, 0, 0);

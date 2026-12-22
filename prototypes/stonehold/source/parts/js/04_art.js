@@ -456,18 +456,65 @@ function makeDecor(kind, v) {
   return { c, ax, ay };
 }
 
+/* ---------- the look of each age ----------
+   Buildings are drawn from the same shapes in every age; the walls and roofs change:
+   Hearth: timber frame and thatch. Banner: whitewashed plaster and red clay tiles.
+   Keep: dressed grey stone and blue slate. Crown: pale ornate stone, dark slate, gold trim. */
+const BSTYLE = { age: 1, col: null };
+const AGE_LOOK = {
+  1: { stone: '#a39a89', roof: null },
+  2: { stone: '#a39a89', roof: { base: '#a8532e', pal: ['#c4693a', '#a8532e', '#8a4224', '#73361d'], rows: 11 } },
+  3: { stone: '#9c968c', roof: { base: '#5a6474', pal: ['#6e7888', '#5a6474', '#4a5262', '#3c4352'], rows: 12 } },
+  4: { stone: '#d2c3a2', roof: { base: '#3e4a60', pal: ['#52607a', '#3e4a60', '#323c50', '#283042'], rows: 12, trim: '#d8b04a' } },
+};
+/** Rows of overlapping tiles or slates on a roof face (drawn instead of thatch from the Banner Age on). */
+function tileRoof(g, pts, dx, dy, f, rng, look) {
+  const base = look.base;
+  g.fillStyle = shade(base, f); polyPath(g, pts); g.fill();
+  g.save(); polyPath(g, pts); g.clip();
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  // courses run across the slope (perpendicular to the way water runs off)
+  const px = -dy, py = dx, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.hypot(x1 - x0, y1 - y0) / 2 + 2 * SS;
+  const step = 3.2 * SS, n = Math.ceil((2 * R) / step), tw = 4.2 * SS;
+  for (let r = 0; r <= n; r++) {
+    const off = -R + r * step, ox = cx + dx * off, oy = cy + dy * off;
+    // the shadowed lower edge of the course above
+    g.strokeStyle = shade(look.pal[3], f, 0.85); g.lineWidth = 1.1 * SS;
+    line(g, ox - px * R, oy - py * R, ox + px * R, oy + py * R);
+    const m = Math.ceil((2 * R) / tw);
+    for (let q = 0; q < m; q++) {
+      const s0 = -R + (q + (r % 2) * 0.5) * tw, ax = ox + px * s0, ay = oy + py * s0;
+      g.fillStyle = shade(look.pal[Math.floor(rng.next() * 3)], f, 0.55 + rng.next() * 0.25);
+      g.beginPath(); g.moveTo(ax + px * 0.3 * SS, ay + py * 0.3 * SS);
+      g.lineTo(ax + px * (tw - 0.3 * SS), ay + py * (tw - 0.3 * SS));
+      g.lineTo(ax + px * (tw - 0.3 * SS) + dx * (step - 1.1 * SS), ay + py * (tw - 0.3 * SS) + dy * (step - 1.1 * SS));
+      g.lineTo(ax + px * 0.3 * SS + dx * (step - 1.1 * SS), ay + py * 0.3 * SS + dy * (step - 1.1 * SS));
+      g.closePath(); g.fill();
+    }
+  }
+  const lg = g.createLinearGradient(pts[0][0], pts[0][1], pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  lg.addColorStop(0, 'rgba(0,0,0,0.16)'); lg.addColorStop(1, 'rgba(255,240,220,0.08)');
+  g.fillStyle = lg; polyPath(g, pts); g.fill();
+  g.restore();
+  // a neat eave board along the first edge, gilded in the Crown Age
+  g.strokeStyle = look.trim || shade(look.pal[3], f * 0.8); g.lineWidth = (look.trim ? 1.6 : 1.2) * SS;
+  line(g, pts[0][0], pts[0][1], pts[1][0], pts[1][1]);
+}
+
 /* ---------- Town Hall (Hearth Age: timber, plaster and thatch) ---------- */
 function stoneFace(g, P, O, U, Vv, f, rng) {
   const F = (s, t) => P(O[0] + U[0] * s + Vv[0] * t, O[1] + U[1] * s + Vv[1] * t, O[2] + U[2] * s + Vv[2] * t);
   const pts = [F(0, 0), F(1, 0), F(1, 1), F(0, 1)];
-  g.fillStyle = shade('#a39a89', f); polyPath(g, pts); g.fill();
+  const stoneC = AGE_LOOK[BSTYLE.age].stone;
+  g.fillStyle = shade(stoneC, f); polyPath(g, pts); g.fill();
   g.save(); polyPath(g, pts); g.clip();
   const len = Math.hypot(U[0], U[1]) * 1.6, rows = Math.max(2, Math.round(Math.abs(Vv[2]) / 5));
   for (let r = 0; r < rows; r++) {
     const t0 = r / rows, t1 = (r + 1) / rows, n = Math.max(2, Math.round(len * 2.2)), off = (r % 2) * 0.5;
     for (let q = -1; q < n; q++) {
       const s0 = (q + off) / n, s1 = (q + off + 1) / n, v = 0.86 + rng.next() * 0.22;
-      g.fillStyle = shade('#a39a89', f * v);
+      g.fillStyle = shade(stoneC, f * v);
       polyPath(g, [F(s0 + 0.01, t0 + 0.06), F(s1 - 0.01, t0 + 0.06), F(s1 - 0.01, t1 - 0.04), F(s0 + 0.01, t1 - 0.04)]); g.fill();
     }
   }
@@ -476,7 +523,10 @@ function stoneFace(g, P, O, U, Vv, f, rng) {
 function timberWall(g, P, O, U, Vv, f, rng, opts) {
   const F = (s, t) => P(O[0] + U[0] * s + Vv[0] * t, O[1] + U[1] * s + Vv[1] * t, O[2] + U[2] * s + Vv[2] * t);
   const quad = (s0, t0, s1, t1) => polyPath(g, [F(s0, t0), F(s1, t0), F(s1, t1), F(s0, t1)]);
-  quad(0, 0, 1, 1); g.fillStyle = shade('#e8dcbf', f); g.fill();
+  if (BSTYLE.age >= 3) { masonWall(g, P, O, U, Vv, f, rng, opts, F, quad); return; }
+  const banner = BSTYLE.age === 2;
+  if (banner) opts = Object.assign({}, opts, { posts: [0, 1], braces: [] });
+  quad(0, 0, 1, 1); g.fillStyle = shade(banner ? '#f1ead8' : '#e8dcbf', f); g.fill();
   g.save(); quad(0, 0, 1, 1); g.clip();
   for (let n = 0; n < 900; n++) {
     const p = F(rng.next(), rng.next());
@@ -521,8 +571,59 @@ function timberWall(g, P, O, U, Vv, f, rng, opts) {
     const r = F(sc + rs * 0.45, 0.35); g.strokeStyle = '#c9a24a'; g.lineWidth = 0.8 * SS; circle(g, r[0], r[1], 1.4 * SS); g.stroke();
   }
 }
+/** Stone walls (Keep and Crown Ages): coursed masonry, stone-framed windows, an arched door. */
+function masonWall(g, P, O, U, Vv, f, rng, opts, F, quad) {
+  stoneFace(g, P, O, U, Vv, f, rng);
+  const crown = BSTYLE.age >= 4;
+  const frameC = crown ? '#efe4c8' : '#c9c1b0';
+  for (const o of opts.windows || []) {
+    const top = o[3] + (o[3] - o[2]) * 0.25, sc = (o[0] + o[1]) / 2, rs = (o[1] - o[0]) / 2 + 0.035;
+    const pts = [F(o[0] - 0.035, o[2] - 0.05)];
+    for (let a = Math.PI; a >= 0; a -= Math.PI / 8) pts.push(F(sc + Math.cos(a) * rs, o[3] + Math.sin(a) * (top - o[3] + 0.04)));
+    pts.push(F(o[1] + 0.035, o[2] - 0.05));
+    g.fillStyle = shade(frameC, f); polyPath(g, pts); g.fill();
+    const inner = [F(o[0], o[2])];
+    for (let a = Math.PI; a >= 0; a -= Math.PI / 8) inner.push(F(sc + Math.cos(a) * (rs - 0.035), o[3] + Math.sin(a) * (top - o[3])));
+    inner.push(F(o[1], o[2]));
+    g.fillStyle = shade('#1e1812', f); polyPath(g, inner); g.fill();
+    const glow = F(sc, (o[2] + o[3]) / 2);
+    g.fillStyle = 'rgba(255,190,90,0.22)'; circle(g, glow[0], glow[1], 3 * SS); g.fill();
+    g.strokeStyle = shade('#3a3026', f); g.lineWidth = 0.9 * SS;
+    { const a = F(sc, o[2]), b = F(sc, top - 0.02); line(g, a[0], a[1], b[0], b[1]); }
+  }
+  // a string course near the top; in the Crown Age a band in the team colour with gold edges
+  if (crown && BSTYLE.col) {
+    quad(0, 0.86, 1, 0.95); g.fillStyle = shade(BSTYLE.col.main, f); g.fill();
+    g.strokeStyle = shade('#d8b04a', f); g.lineWidth = 1 * SS;
+    for (const t of [0.86, 0.95]) { const a = F(0, t), b = F(1, t); line(g, a[0], a[1], b[0], b[1]); }
+  } else {
+    quad(0, 0.9, 1, 0.95); g.fillStyle = shade(frameC, f * 0.95); g.fill();
+  }
+  quad(0, 0, 1, 0.06); g.fillStyle = shade('#6e675c', f); g.fill();
+  if (opts.door) {
+    const [d0, d1, dt] = opts.door, sc = (d0 + d1) / 2, rs = (d1 - d0) / 2;
+    const arch = (pad) => { const pts = [F(d0 - pad, 0), F(d0 - pad, dt * 0.7)]; for (let a = Math.PI; a >= 0; a -= Math.PI / 10) pts.push(F(sc + Math.cos(a) * (rs + pad), dt * 0.7 + Math.sin(a) * (dt * 0.3 + pad))); pts.push(F(d1 + pad, 0)); return pts; };
+    g.fillStyle = shade(frameC, f); polyPath(g, arch(0.04)); g.fill();
+    const fr = arch(0);
+    const dg = g.createLinearGradient(...F(d0, 0.3), ...F(d1, 0.3)); dg.addColorStop(0, shade('#6a4426', f)); dg.addColorStop(1, shade('#3e2614', f));
+    g.fillStyle = dg; polyPath(g, fr); g.fill();
+    g.save(); polyPath(g, fr); g.clip();
+    g.strokeStyle = 'rgba(20,10,4,0.6)'; g.lineWidth = 0.8 * SS;
+    for (let q = 1; q < 5; q++) { const a = F(d0 + ((d1 - d0) * q) / 5, 0), b = F(d0 + ((d1 - d0) * q) / 5, dt); line(g, a[0], a[1], b[0], b[1]); }
+    g.strokeStyle = '#2a2622'; g.lineWidth = 1.1 * SS;
+    for (const tt of [0.25, 0.55]) { const a = F(d0, tt), b = F(d1, tt); line(g, a[0], a[1], b[0], b[1]); }
+    g.restore();
+  }
+}
 function thatchFace(g, P, pts3, down3, f, rng, opts = {}) {
   const pts = pts3.map((p) => P(p[0], p[1], p[2]));
+  const look = AGE_LOOK[BSTYLE.age].roof;
+  if (look && !opts.keepThatch) {
+    const o = P(pts3[0][0], pts3[0][1], pts3[0][2]), dd = P(pts3[0][0] + down3[0], pts3[0][1] + down3[1], pts3[0][2] + down3[2]);
+    let dx = dd[0] - o[0], dy = dd[1] - o[1]; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    tileRoof(g, pts, dx, dy, f, rng, look);
+    return;
+  }
   const base = opts.colour || '#c29a4c';
   g.fillStyle = shade(base, f); polyPath(g, pts); g.fill();
   g.save(); polyPath(g, pts); g.clip();
@@ -948,18 +1049,34 @@ const Art = {
     for (const n of ['food', 'wood', 'gold', 'stone', 'pop', 'age', 'pause', 'play', 'menu', 'townhall', 'deselect', 'box', 'idle', 'army', 'stop', 'return', 'delete']) this.icons[n] = makeIcon(n);
     UnitArt.init();
     BuildArt.init();
-    for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel', 'amove', 'patrol', 'stance', 'formation', 'garrison', 'ungarrison']) this.icons[n] = makeCmdIcon(n).toDataURL();
+    for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel', 'amove', 'patrol', 'stance', 'formation', 'garrison', 'ungarrison', 'lock', 'unlock', 'more', 'turn']) this.icons[n] = makeCmdIcon(n).toDataURL();
+    this.rIcons = {}; this.crests = {};
     this.materials = { wood: makeMaterial('wood'), stone: makeMaterial('stone'), parch: makeMaterial('parch') };
     this.ready = true;
     progress(1);
   },
-  getTownHall(col) {
-    if (!this.townHall[col.id]) {
-      this.townHall[col.id] = makeTownHall(col);
-      this.banners[col.id] = { hang: makeBanner(col, 'hang'), pennant: makeBanner(col, 'pennant') };
-      if (!this.townHallInfo) this.townHallInfo = { chimney: this.townHall[col.id].chimney, banners: this.townHall[col.id].banners };
+  /** The Town Hall in a team's colour, in the style of an age (1 = Hearth). */
+  getTownHall(col, age = 1) {
+    const key = age > 1 ? `${col.id}|${age}` : col.id;
+    if (!this.townHall[key]) {
+      const keep = BSTYLE.age, keepC = BSTYLE.col;
+      BSTYLE.age = age; BSTYLE.col = col;
+      try { this.townHall[key] = makeTownHall(col); } finally { BSTYLE.age = keep; BSTYLE.col = keepC; }
+      if (!this.banners[col.id]) this.banners[col.id] = { hang: makeBanner(col, 'hang'), pennant: makeBanner(col, 'pennant') };
+      if (!this.townHallInfo) this.townHallInfo = { chimney: this.townHall[key].chimney, banners: this.townHall[key].banners };
     }
-    return this.townHall[col.id];
+    return this.townHall[key];
+  },
+  /** The picture on a research button (cached data URL). */
+  researchIcon(name) {
+    if (!this.rIcons[name]) this.rIcons[name] = makeResearchIcon(name).toDataURL();
+    return this.rIcons[name];
+  },
+  /** The crest shown on the banner when an age begins. */
+  ageCrest(age, col) {
+    const key = `${age}|${col.id}`;
+    if (!this.crests[key]) this.crests[key] = makeAgeCrest(age, col);
+    return this.crests[key];
   },
   spriteFor(e, world) {
     switch (e.kind) {

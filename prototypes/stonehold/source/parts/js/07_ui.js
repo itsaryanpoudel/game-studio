@@ -54,7 +54,21 @@ const TIPS = {
   gold: () => ({ title: 'Gold', text: 'Pays for strong soldiers, upgrades and later ages. Villagers mine it from gold mines.' }),
   stone: () => ({ title: 'Stone', text: 'Pays for town halls, towers, castles and stone walls. Villagers mine it from stone mines.' }),
   pop: () => ({ title: 'Population', text: `People you have / room you have for them. Your Town Hall and each house give room for 5 more. Most this game allows: ${Game.world ? Game.world.setup.popLimit : CONFIG.population.defaultLimit}.` }),
-  age: () => ({ title: CONFIG.ages[0].name, text: 'The first of four ages: Hearth, Banner, Keep and Crown. Each new age unlocks buildings, soldiers and upgrades.' }),
+  age: () => {
+    const w = Game.world, pl = w ? w.players[0] : null, a = pl ? pl.age : 1, next = CONFIG.research[`age${a + 1}`];
+    const busy = pl && next && pl.researching[`age${a + 1}`] !== undefined;
+    return { title: CONFIG.ages[a - 1].name, text: `Age ${a} of 4: Hearth, Banner, Keep and Crown. Each new age unlocks buildings, soldiers and upgrades, and makes your buildings grander.`,
+      hint: !next ? 'You are in the last age.' : busy ? `Advancing to the ${CONFIG.ages[a].name} at your Town Hall.` : `Next: ${CONFIG.ages[a].name}. Select your Town Hall to advance.` };
+  },
+  lock: () => {
+    const b = UI.selBuilding();
+    return { title: b && b.locked ? 'Unlock gate' : 'Lock gate', text: b && b.locked ? 'The gate is locked: nobody can pass. Tap to unlock it, so it opens for your people again.' : 'The gate opens for your people and stays shut to enemies. Tap to lock it shut for everyone.' };
+  },
+  page: () => {
+    const n = (UI.buildPage + 1) % CONFIG.buildPages.length;
+    return { title: `${CONFIG.buildPages[n].name} buildings`, text: `Show the ${CONFIG.buildPages[n].name.toLowerCase()} buildings: ${CONFIG.buildPages[n].list.map((t) => CONFIG.buildings[t].name).join(', ')}.` };
+  },
+  turn: () => ({ title: 'Turn', text: 'Turn the gate the other way round, to fit your wall.' }),
   clock: () => ({ title: 'Game time', text: 'How long this game has run. It stops while the game is paused.' }),
   pause: () => ({ title: Game.isPaused() ? 'Resume' : 'Pause', text: 'Stops the game. You can still look around the map while paused.' }),
   speed: () => ({ title: 'Game speed', text: 'Tap to switch between 1x, 1.5x and 2x speed.' }),
@@ -80,7 +94,7 @@ const TIPS = {
     const u = UI.selMilitary()[0], f = u ? u.formation : 'line';
     return { title: `Formation: ${CONFIG.formationNames[f]}`, text: 'How a group lines up when you move it. Line: wide, fighters in front, archers behind. Box: a tight square. Spread: loose, with gaps. Tap to switch.' };
   },
-  garrison: () => ({ title: 'Garrison', text: 'Tap this, then tap a Town Hall to send the selected people inside. They are safe there, heal slowly, and each 3 inside add an arrow. Or tap Nearest.' }),
+  garrison: () => ({ title: 'Garrison', text: 'Tap this, then tap a Town Hall, Watch Tower or Castle to send the selected people inside. They are safe there, heal slowly, and each 3 inside add an arrow. Or tap Nearest.' }),
   ungarrison: () => {
     const b = UI.selBuilding();
     return { title: 'Let everyone out', text: `Everyone inside comes out and goes to the rally point, if there is one.${b ? ` Inside now: ${b.garrison.length} of ${Combat.capacity(b)}.` : ''}` };
@@ -98,7 +112,18 @@ function costParts(cost, pl) { return Object.entries(cost).map(([r, v]) => ({ te
 for (const type of CONFIG.buildMenu) {
   TIPS[`b_${type}`] = () => {
     const def = CONFIG.buildings[type], w = Game.world, lock = Build.locked(w, 0, type);
-    return { title: def.name, costs: costParts(def.cost, w.players[0]), text: def.desc, hint: lock || `${def.size[0]}x${def.size[1]} tiles. One builder takes ${def.buildSeconds} seconds.` };
+    const size = def.wall ? `Each piece is 1 tile and costs ${Build.costText(def.cost)}.` : `${def.size[0]}x${def.size[1]} tiles.`;
+    return { title: def.name, costs: costParts(def.cost, w.players[0]), text: def.desc, hint: lock || `${size} One builder takes ${def.buildSeconds} seconds${def.wall ? ' a piece' : ''}.` };
+  };
+}
+// every kind of person a building can train, including promoted soldiers
+const TRAIN_TYPES = [...new Set(['villager', ...Object.values(CONFIG.buildings).flatMap((d) => d.trains || []),
+  ...Object.values(CONFIG.research).flatMap((r) => (r.promote ? Object.values(r.promote) : []))])];
+for (const id of Object.keys(CONFIG.research)) {
+  TIPS[`r_${id}`] = () => {
+    const r = CONFIG.research[id], w = Game.world, pl = w.players[0], why = Research.why(w, 0, id);
+    const busy = pl.researching[id] !== undefined;
+    return { title: r.name, costs: costParts(r.cost, pl), text: r.desc, hint: busy ? 'Being researched now. Tap it in the line below to cancel and get the cost back.' : why || `Takes ${r.seconds} seconds.` };
   };
 }
 const RES_NAME = { food: 'food', wood: 'wood', gold: 'gold', stone: 'stone' };
@@ -109,30 +134,63 @@ const UNIT_INFO = {
   archer: 'Shoots arrows from a distance. Strong against foot soldiers; keep it behind them.',
   skirmisher: 'Throws javelins. Hard to hurt with arrows and strong against archers.',
   scout: 'A fast rider for exploring. Can hunt animals and lead an angry boar to your villagers.',
+  swordsman: 'A tough foot soldier in mail with a broad sword. Strong against other foot soldiers.',
+  pikeman: 'Carries a long pike. Tougher than a spearman and deadly against riders.',
+  longbowman: 'Shoots a tall bow further and harder than an archer.',
+  eliteSkirmisher: 'A tougher skirmisher with a helmet. Strong against archers.',
+  lightRider: 'A quicker, tougher scout in leather armour.',
+  knight: 'A heavily armoured rider with a lance. Strong and fast; good for raids.',
+  paladin: 'The strongest rider, in full plate on an armoured horse.',
+  horseArcher: 'Shoots arrows from horseback, and is quick to get away.',
+  batteringRam: 'A roofed ram on wheels. Smashes buildings and gates; arrows barely hurt it. It cannot fight people.',
+  catapult: 'Hurls stones over walls. Hurts everyone where the stone lands and is strong against buildings. Cannot shoot what is right next to it.',
+  trebuchet: 'A huge siege engine. Must set up before it shoots and pack up before it moves. Wrecks buildings from very far; never shoots at people.',
 };
+const PROMOTED_FROM = {};
+for (const r of Object.values(CONFIG.research)) if (r.promote) for (const k in r.promote) PROMOTED_FROM[r.promote[k]] = k;
 for (let n = 1; n <= CONFIG.armies; n++) {
   TIPS[`army${n}`] = () => {
     const k = Game.world ? Game.armyUnits(n - 1).length : 0;
     return { title: `Army ${n}${k ? ` (${k})` : ''}`, text: 'Hold this button to keep the people you have selected as an army. Tap it to select them again; tap twice quickly to look at them.' };
   };
 }
-for (const type of ['villager', 'militia', 'spearman', 'archer', 'skirmisher', 'scout']) {
+for (const type of TRAIN_TYPES) {
   TIPS[`t_${type}`] = () => {
     const w = Game.world, b = UI.selBuilding(), q = b ? b.queue.length : 0, def = CONFIG.units[type];
-    const stats = def.range ? `Range ${def.range}, attack ${def.attack}.` : `Attack ${def.attack}, ${def.hp} hit points.`;
+    const atk = Stats.attack(w, { kind: KIND.UNIT, type, owner: 0 }), rng = Stats.range(w, { kind: KIND.UNIT, type, owner: 0 });
+    const stats = def.range ? `Range ${rng}, attack ${atk}.` : `Attack ${atk}, ${def.hp} hit points.`;
     return { title: `Train ${def.name.toLowerCase()}`, costs: costParts(def.cost, w.players[0]), text: `${UNIT_INFO[type]} ${stats}`, hint: `Takes ${def.trainSeconds} seconds. Up to ${CONFIG.production.queueMax} can wait in line${q ? ` (${q} now)` : ''}. Needs room: ${w.players[0].pop}/${w.popCap(0)}.` };
   };
 }
 /** A small picture of a unit type in a team colour, for buttons and the training line. */
+/** The cost under a button's picture: each resource icon with its amount. Long costs stack on two lines
+    (and the picture shrinks a little) so they never spill into the next button. */
+function costLabel(cost, btn) {
+  const c = document.createElement('span'); c.className = 'c';
+  const list = Object.entries(cost), digits = list.reduce((n, [, v]) => n + String(v).length, 0);
+  for (const [r, v] of list) {
+    const pair = document.createElement('b'), ri = document.createElement('i');
+    ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`;
+    pair.appendChild(ri); pair.appendChild(document.createTextNode(String(v))); c.appendChild(pair);
+  }
+  if (list.length >= 3 || digits >= 5) { c.classList.add('stack'); if (btn) btn.classList.add('tight'); }
+  return c;
+}
 const UnitIcons = {
-  cache: {},
+  cache: {}, canvases: {},
   get(type, col, size = 64) {
     const key = `${type}|${col}|${size}`;
-    if (this.cache[key]) return this.cache[key];
+    return this.cache[key] || (this.cache[key] = this.canvas(type, col, size).toDataURL());
+  },
+  canvas(type, col, size = 64) {
+    const key = `${type}|${col}|${size}`;
+    if (this.canvases[key]) return this.canvases[key];
     const c = mkCanvas(size, size), g = c.getContext('2d');
-    if (type === 'scout') { const k = size / 44; g.setTransform(k, 0, 0, k, 0, 0); drawRider(g, size / k / 2, size / k * 0.92, { color: col, look: 1, anim: 'idle', frame: 0, dir: 1 }); }
+    const def = CONFIG.units[type];
+    if (def && def.siege) { const k = size / (type === 'trebuchet' ? 37 : 30) / SIEGE_SCALE[type]; g.setTransform(k, 0, 0, k, 0, 0); drawSiege(g, size / k / 2, size / k * 0.8, { type, color: col, anim: 'idle', frame: 0, dir: 2, packed: true }); }
+    else if (def && def.cavalry) { const k = size / 44; g.setTransform(k, 0, 0, k, 0, 0); drawRider(g, size / k / 2, size / k * 0.94, { color: col, look: 1, anim: 'idle', frame: 0, dir: 2, kit: RIDER_KITS[type] || '' }); }
     else { const k = size / 40; g.setTransform(k, 0, 0, k, 0, 0); drawHuman(g, size / k / 2, size / k * 0.93, { color: col, sex: 0, look: 1, anim: 'idle', frame: 0, dir: 1, tool: '', carry: '', kit: KITS[type] || '' }); }
-    return (this.cache[key] = c.toDataURL());
+    return (this.canvases[key] = c);
   },
 };
 
@@ -186,7 +244,7 @@ const Tooltip = {
 };
 
 const UI = {
-  last: {}, nextUpdate: 0, screenStack: [], cmdMode: '', bbKey: '',
+  last: {}, nextUpdate: 0, screenStack: [], cmdMode: '', bbKey: '', buildPage: 0,
   init() {
     // Chips are not buttons: a tap or a hold shows what they mean.
     for (const chip of document.querySelectorAll('#topbar .chip:not(.tap)')) {
@@ -215,7 +273,10 @@ const UI = {
     onTap($('stopBtn'), () => Game.stopSelected());
     onTap($('returnBtn'), () => Game.returnSelected());
     onTap($('deleteBtn'), () => Game.deleteSelected());
-    onTap($('buildBtn'), () => { this.cmdMode = 'build'; this.showInfo(true); Tutorial.event('buildMenu'); });
+    onTap($('buildBtn'), () => { this.cmdMode = 'build'; this.buildPage = 0; this.showInfo(true); Tutorial.event('buildMenu'); });
+    onTap($('pageBtn'), () => { this.buildPage = (this.buildPage + 1) % CONFIG.buildPages.length; Sound.play('tick'); this.showInfo(true); });
+    onTap($('lockBtn'), () => Game.toggleGate(this.selBuilding()));
+    onTap($('placeTurn'), () => Game.turnPlacement());
     onTap($('backBtn'), () => { this.cmdMode = ''; this.showInfo(true); });
     onTap($('rallyBtn'), () => { const b = this.selBuilding(); if (b) Game.startRally(b); });
     onTap($('ungarrisonBtn'), () => { const b = this.selBuilding(); if (b) Game.ungarrison(b); });
@@ -303,6 +364,10 @@ const UI = {
     }
     const pop = $('cPop');
     pop.classList.toggle('warn', pl.pop >= w.popCap(0));
+    // the age, and how far an advance has got
+    const nextId = `age${pl.age + 1}`, at = pl.researching[nextId] !== undefined ? w.entities[pl.researching[nextId]] : null;
+    const ageText = at && at.queue[0] === nextId ? `${CONFIG.ages[pl.age - 1].name} → ${Math.floor((100 * at.trainT) / CONFIG.research[nextId].seconds)}%` : CONFIG.ages[pl.age - 1].name;
+    this.setText($('ageChip').lastElementChild, ageText);
     if (w.selection.length) this.showInfo(false);
     const fps = $('fps');
     fps.hidden = !Game.settings.fps;
@@ -357,7 +422,9 @@ const UI = {
           house: 'Gives room for 5 more people.',
         }[e.type] || def.desc;
         sub = mine ? what : `Belongs to ${pl.name}`;
-        stats = [['Attack', def.attack], ['Range', def.range], ['Armour', def.armor ? `${def.armor.melee} / ${def.armor.pierce}` : undefined], ['Housing', def.housing ? `+${def.housing}` : undefined], ['Inside', def.garrison ? `${e.garrison.length}/${Combat.capacity(e)}` : undefined]].filter((q) => q[1] !== undefined);
+        stats = [['Attack', def.attack ? Stats.attack(w, e) : undefined], ['Range', def.range ? Stats.range(w, e) : undefined], ['Armour', def.armor ? `${Stats.armor(w, e, 'melee')} / ${Stats.armor(w, e, 'pierce')}` : undefined], ['Housing', def.housing ? `+${def.housing}` : undefined], ['Inside', def.garrison ? `${e.garrison.length}/${Combat.capacity(e)}` : undefined]].filter((q) => q[1] !== undefined);
+        if (def.gate) stats.push(['Gate', e.locked ? 'locked' : 'opens for you']);
+        if (e.queue.length && CONFIG.research[e.queue[0]] && mine) sub = `Researching ${CONFIG.research[e.queue[0]].name}.`;
         if (def.dropoff) stats.unshift(['Takes', def.dropoff.join(', ')]);
       }
     } else if (e.kind === KIND.UNIT) {
@@ -370,11 +437,12 @@ const UI = {
         if (e.animal) stats = [['Food', def.food], ['Speed', def.speed]];
         else {
           const bonus = def.bonus ? ` +${Object.entries(def.bonus).map(([k, v]) => `${v} vs ${k === 'building' ? 'buildings' : k}`).join(', ')}` : '';
-          stats = [['Attack', `${def.attack}${bonus}`], ['Range', def.range || undefined], ['Armour', `${def.armor.melee} / ${def.armor.pierce}`], ['Speed', def.speed]].filter((q) => q[1] !== undefined);
+          stats = [['Attack', `${Stats.attack(w, e)}${bonus}`], ['Range', def.range ? Stats.range(w, e) : undefined], ['Armour', `${Stats.armor(w, e, 'melee')} / ${Stats.armor(w, e, 'pierce')}`], ['Speed', +e.speed.toFixed(2)]].filter((q) => q[1] !== undefined);
+          if (def.packSeconds) stats.push(['Set up', e.packed === false ? 'yes' : 'packed']);
           if (isMilitaryType(e.type) && e.owner === 0) stats.push(['Stance', CONFIG.stanceNames[e.stance]]);
         }
         if (e.type === 'boar') stats.splice(1, 0, ['Attack', def.attack]);
-        if (e.type === 'villager') stats.push(['Carry', e.carry ? `${e.carry}/${def.carry} ${e.carryRes}` : `0/${def.carry}`]);
+        if (e.type === 'villager') { const cap = Stats.carry(w, e.owner); stats.push(['Carry', e.carry ? `${e.carry}/${cap} ${e.carryRes}` : `0/${cap}`]); }
       }
     } else {
       const res = RES_OF[e.type];
@@ -425,8 +493,8 @@ const UI = {
       if (!q.length) return;
       q.forEach((type, k) => {
         const bt = document.createElement('button');
-        bt.style.backgroundImage = `url(${this.queueThumb(type)})`;
-        bt.setAttribute('aria-label', `Cancel ${CONFIG.units[type].name} ${k + 1}`);
+        bt.style.backgroundImage = `url(${CONFIG.research[type] ? this.researchIcon(type, Game.world.players[0].color) : this.queueThumb(type)})`;
+        bt.setAttribute('aria-label', `Cancel ${CONFIG.research[type] ? CONFIG.research[type].name : CONFIG.units[type].name} ${k + 1}`);
         if (k === 0) { bt.appendChild(document.createElement('i')); bt.appendChild(document.createElement('b')); }
         onTap(bt, () => Game.cancelTrain(b, k));
         box.appendChild(bt);
@@ -434,7 +502,7 @@ const UI = {
       if (b.housed) { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Waiting for room: build a House.'; box.appendChild(n); }
     }
     if (q.length) {
-      const first = box.firstElementChild, f = b.trainT / CONFIG.units[q[0]].trainSeconds;
+      const first = box.firstElementChild, f = b.trainT / Production.seconds(q[0]);
       first.firstElementChild.style.width = `${Math.round(f * 34)}px`;
       this.setText(first.lastElementChild, `${Math.ceil(Production.left(b))}s`);
     }
@@ -517,33 +585,55 @@ const UI = {
     const w = Game.world, col = w.players[0].color, cm = $('cmds');
     if (this.tbKey === col.id) return;
     this.tbKey = col.id;
-    for (const old of cm.querySelectorAll('.tbtn')) old.remove();
-    for (const type of ['villager', 'militia', 'spearman', 'archer', 'skirmisher', 'scout']) {
+    for (const old of cm.querySelectorAll('.tbtn,.rbtn')) old.remove();
+    for (const id of Object.keys(CONFIG.research)) {
+      const r = CONFIG.research[id], b = document.createElement('button');
+      b.className = 'btn cost rbtn'; b.id = `r_${id}`; b.dataset.tip = `r_${id}`; b.setAttribute('aria-label', r.name);
+      const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${this.researchIcon(id, col)})`; b.appendChild(ic);
+      b.appendChild(costLabel(r.cost, b));
+      b.hidden = true;
+      onTap(b, () => { const s = this.selBuilding(); if (s) Game.train(s, id); });
+      cm.insertBefore(b, $('rallyBtn'));
+    }
+    for (const type of TRAIN_TYPES) {
       const def = CONFIG.units[type], b = document.createElement('button');
       b.className = 'btn cost tbtn'; b.id = `t_${type}`; b.dataset.tip = `t_${type}`; b.setAttribute('aria-label', `Train ${def.name.toLowerCase()}`);
       const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${UnitIcons.get(type, col.id)})`; b.appendChild(ic);
-      const c = document.createElement('span'); c.className = 'c';
-      for (const [r, v] of Object.entries(def.cost)) { const ri = document.createElement('i'); ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`; c.appendChild(ri); c.appendChild(document.createTextNode(String(v))); }
-      b.appendChild(c);
+      b.appendChild(costLabel(def.cost, b));
       const badge = document.createElement('em'); badge.hidden = true; b.appendChild(badge);
       b.hidden = true;
       onTap(b, () => { const s = this.selBuilding(); if (s) Game.train(s, type); });
       cm.insertBefore(b, $('rallyBtn'));
     }
   },
-  /** One button per building in the build menu, drawn in the player's colour. */
+  /** The picture on a research button: a promotion shows the new soldier with a gold chevron. */
+  researchIcon(id, col) {
+    const r = CONFIG.research[id];
+    if (!r.promote) return Art.researchIcon(r.icon || 'promote');
+    const key = `promo|${id}|${col.id}`;
+    if (this.iconCache[key]) return this.iconCache[key];
+    const to = Object.values(r.promote)[0], c = mkCanvas(64, 64), g = c.getContext('2d');
+    const img = UnitIcons.canvas(to, col.id, 64);
+    g.drawImage(img, 0, 0);
+    g.fillStyle = '#e2b84a'; g.strokeStyle = '#3a2410'; g.lineWidth = 2;
+    for (let q = 0; q < 2; q++) {
+      const y = 22 - q * 8;
+      g.beginPath(); g.moveTo(44, y + 10); g.lineTo(53, y); g.lineTo(62, y + 10); g.lineTo(62, y + 15); g.lineTo(53, y + 5); g.lineTo(44, y + 15); g.closePath(); g.fill(); g.stroke();
+    }
+    return (this.iconCache[key] = c.toDataURL());
+  },
+  iconCache: {},
+  /** One button per building in the build menu, drawn in the player's colour (and the look of your age). */
   makeBuildButtons() {
-    const w = Game.world, col = w.players[0].color, key = col.id, cm = $('cmds');
+    const w = Game.world, col = w.players[0].color, age = w.players[0].age, key = `${col.id}|${age}`, cm = $('cmds');
     if (this.bbKey === key) return;
     this.bbKey = key;
     for (const old of cm.querySelectorAll('.bbtn')) old.remove();
     for (const type of CONFIG.buildMenu) {
       const def = CONFIG.buildings[type], b = document.createElement('button');
       b.className = 'btn bbtn'; b.id = `b_${type}`; b.dataset.tip = `b_${type}`; b.setAttribute('aria-label', `Build ${def.name}`);
-      const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${BuildArt.icon(type, col)})`; b.appendChild(ic);
-      const c = document.createElement('span'); c.className = 'c';
-      for (const [r, v] of Object.entries(def.cost)) { const ri = document.createElement('i'); ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`; c.appendChild(ri); c.appendChild(document.createTextNode(String(v))); }
-      b.appendChild(c);
+      const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${BuildArt.icon(type, col, age)})`; b.appendChild(ic);
+      b.appendChild(costLabel(def.cost, b));
       b.hidden = true;
       onTap(b, () => Game.startPlacement(type));
       cm.insertBefore(b, $('backBtn'));
@@ -564,11 +654,15 @@ const UI = {
     this.makeBuildButtons();
     this.makeTrainButtons();
     const list = [];
-    if (mode === 'build') { for (const type of CONFIG.buildMenu) list.push(`b_${type}`); list.push('backBtn'); }
+    const page = CONFIG.buildPages[this.buildPage] || CONFIG.buildPages[0];
+    const trains = done && CONFIG.buildings[b.type].trains ? Research.trains(w, b) : null, studies = done ? Research.list(w, b) : [];
+    if (mode === 'build') { for (const type of page.list) list.push(`b_${type}`); list.push('pageBtn', 'backBtn'); }
     else if (mode === '') {
       if (vills.length) list.push('buildBtn');
-      const trains = done ? CONFIG.buildings[b.type].trains : null;
-      if (trains) { for (const t of trains) list.push(`t_${t}`); list.push('rallyBtn'); }
+      if (trains) for (const t of trains) list.push(`t_${t}`);
+      for (const id of studies) list.push(`r_${id}`);
+      if (trains) list.push('rallyBtn');
+      if (done && CONFIG.buildings[b.type].gate) list.push('lockBtn');
       if (done && b.garrison.length) list.push('ungarrisonBtn');
       if (done && b.type === 'farm') { if (b.dry) list.push('reseedBtn'); list.push('autoBtn'); }
       if (mil.length) list.push('amoveBtn', 'patrolBtn', 'stanceBtn', 'formationBtn');
@@ -587,18 +681,31 @@ const UI = {
     if (this.cc !== cc) { this.cc = cc; document.documentElement.style.setProperty('--cc', String(cc)); }
     // states of the buttons that are showing
     if (on.has('returnBtn')) $('returnBtn').classList.toggle('dim', !vills.some((u) => u.carry > 0));
-    if (mode === 'build') for (const type of CONFIG.buildMenu) {
-      const el = $(`b_${type}`), def = CONFIG.buildings[type], lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, def.cost);
-      el.classList.toggle('locked', lock); el.classList.toggle('short', short);
+    if (mode === 'build') {
+      for (const type of page.list) {
+        const el = $(`b_${type}`), def = CONFIG.buildings[type], lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, def.cost);
+        el.classList.toggle('locked', lock); el.classList.toggle('short', short);
+      }
+      this.setText($('pageBtn').lastElementChild, CONFIG.buildPages[(this.buildPage + 1) % CONFIG.buildPages.length].name.toUpperCase());
     }
-    if (on.has('rallyBtn')) {
-      for (const type of CONFIG.buildings[b.type].trains) {
-        const t = $(`t_${type}`), q = b.queue.filter((x) => x === type).length, badge = t.lastElementChild;
-        t.classList.toggle('short', !!Build.missing(pl, CONFIG.units[type].cost));
+    if (trains) {
+      for (const type of trains) {
+        const t = $(`t_${type}`), q = b.queue.filter((x) => x === type).length, badge = t.lastElementChild, d = CONFIG.units[type];
+        t.classList.toggle('short', !!Build.missing(pl, d.cost));
         if (badge.hidden === (q > 0)) badge.hidden = q <= 0;
         this.setText(badge, String(q));
       }
       $('rallyBtn').classList.toggle('on', !!b.rally);
+    }
+    for (const id of studies) {
+      const el = $(`r_${id}`), r = CONFIG.research[id], busy = pl.researching[id] !== undefined, why = !busy && !!Research.why(w, 0, id);
+      el.classList.toggle('busy', busy); el.classList.toggle('locked', why);
+      el.classList.toggle('short', !busy && !why && !!Build.missing(pl, r.cost));
+    }
+    if (on.has('lockBtn')) {
+      this.setIcon($('lockBtn'), b.locked ? 'lock' : 'unlock');
+      this.setText($('lockBtn').lastElementChild, b.locked ? 'SHUT' : 'OPEN');
+      $('lockBtn').classList.toggle('on', !!b.locked);
     }
     if (on.has('ungarrisonBtn')) { const badge = $('ungarrisonBtn').lastElementChild; badge.hidden = false; this.setText(badge, String(b.garrison.length)); }
     if (on.has('stanceBtn')) {
@@ -629,9 +736,19 @@ const UI = {
     const P = Game.placing;
     if (!P) return;
     const def = CONFIG.buildings[P.type], t = $('placeText');
-    this.setText(t, P.why ? `${def.name}: ${P.why}` : `${def.name}: drag it, or tap the ground, then tap Build here.`);
+    let text;
+    if (P.wall) {
+      const n = P.okTiles, cost = {};
+      for (const k in def.cost) cost[k] = def.cost[k] * n;
+      text = P.why ? `${def.name}: ${P.why}` : P.tiles.length < 2 && !P.dragged
+        ? `${def.name}: drag one finger from where the wall starts to where it ends. Use two fingers to move the map.`
+        : `${def.name}: ${n} piece${n === 1 ? '' : 's'}, total cost ${Build.costText(cost)}.${P.note ? ` Red pieces are left out: ${P.note}` : ''} Tap Build here.`;
+    } else text = P.why ? `${def.name}: ${P.why}` : `${def.name}: drag it, or tap the ground, then tap Build here.`;
+    this.setText(t, text);
     t.classList.toggle('bad', !!P.why);
     $('placeYes').classList.toggle('dim', !!P.why);
+    const turn = $('placeTurn');
+    if (turn.hidden === !!def.turn) { turn.hidden = !def.turn; Game.fitLeftbar(); }
   },
   renderGroup(ents) {
     const box = $('igroup');
@@ -694,6 +811,30 @@ const UI = {
         g.drawImage(f.c, ox + (sp.ax + b.x * sp.s - f.ax) * s, oy + (sp.ay + b.y * sp.s - f.ay) * s, f.w * s, f.h * s);
       }
     }
+  },
+  /** The big banner when you reach a new age, with what it unlocks. */
+  ageBanner(age) {
+    const box = $('ageBanner'), A = CONFIG.ages[age - 1];
+    this.setText($('ageName'), A.name);
+    const blds = CONFIG.buildMenu.filter((t) => CONFIG.buildings[t].age === age).map((t) => CONFIG.buildings[t].name);
+    const trainable = new Set();
+    for (const d of Object.values(CONFIG.buildings)) for (const t of d.trains || []) trainable.add(t);
+    const units = [...trainable].filter((t) => CONFIG.units[t].age === age).map((t) => CONFIG.units[t].name);
+    const promos = [];
+    for (const r of Object.values(CONFIG.research)) if (r.promote && r.age === age) for (const [f, t] of Object.entries(r.promote)) promos.push(`${CONFIG.units[f].name} to ${CONFIG.units[t].name}`);
+    const parts = [];
+    if (blds.length) parts.push(`New buildings: ${blds.join(', ')}.`);
+    if (units.length) parts.push(`New soldiers: ${units.join(', ')}.`);
+    if (promos.length) parts.push(`Promotions: ${promos.join(', ')}.`);
+    parts.push('New upgrades are ready in your buildings.');
+    this.setText($('ageNew'), parts.join(' '));
+    const cv = $('ageCrest'), g = cv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    g.drawImage(Art.ageCrest(age, Game.world.players[0].color), 0, 0, cv.width, cv.height);
+    box.classList.remove('out'); box.hidden = false;
+    clearTimeout(this.ageT1); clearTimeout(this.ageT2);
+    this.ageT1 = setTimeout(() => box.classList.add('out'), CONFIG.ageBanner.seconds * 1000);
+    this.ageT2 = setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, CONFIG.ageBanner.seconds * 1000 + 650);
   },
   /** A short message at the top. With onTap it can be tapped (for example to look at an attack). */
   msg(text, ms = 2600, tap) {

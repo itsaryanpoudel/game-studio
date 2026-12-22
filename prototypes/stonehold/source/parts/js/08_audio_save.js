@@ -310,6 +310,62 @@ const Sound = {
         this.hiss(t + 0.05, 0.2, 0.1, 'lowpass', 900, 200);
         this.tone('square', 1400, 1200, t + 0.12, 0.04, 0.03);
         break;
+      case 'selectSiege': // timbers creak and an axle groans
+        this.tone('sawtooth', 110, 90, t, 0.22, 0.05);
+        this.hiss(t, 0.18, 0.07, 'bandpass', 600, 400, 1.5);
+        this.tone('square', 220, 200, t + 0.12, 0.06, 0.03);
+        break;
+      case 'fanfare': { // a new age: a rising brass call over a drum roll
+        const notes = [[392, 0, 0.16], [392, 0.16, 0.1], [523, 0.28, 0.18], [659, 0.48, 0.18], [784, 0.7, 0.55]];
+        for (const [f, d, len] of notes) { this.tone('sawtooth', f, f, t + d, len, 0.07); this.tone('triangle', f * 2, f * 2, t + d, len, 0.05); this.tone('triangle', f / 2, f / 2, t + d, len, 0.06); }
+        for (let q = 0; q < 10; q++) this.hiss(t + q * 0.07, 0.06, 0.06 + q * 0.004, 'bandpass', 220, 160, 1.4);
+        this.tone('sine', 98, 82, t + 0.7, 0.6, 0.16);
+        break;
+      }
+      case 'rivalAge': // a far-off horn: a rival moved on
+        this.tone('triangle', 294, 294, t, 0.22, 0.08);
+        this.tone('triangle', 440, 440, t + 0.2, 0.4, 0.07);
+        break;
+      case 'researched': // a short bright chime
+        this.tone('triangle', 659, 659, t, 0.1, 0.12);
+        this.tone('triangle', 880, 880, t + 0.08, 0.1, 0.11);
+        this.tone('sine', 1319, 1319, t + 0.16, 0.3, 0.07);
+        break;
+      case 'siegeFire': // a creaking arm and a whump
+        this.tone('sawtooth', 120, 70, t, 0.18, 0.08);
+        this.hiss(t, 0.18, 0.12, 'lowpass', 700, 200);
+        this.hiss(t + 0.05, 0.25, 0.08, 'bandpass', 500, 300, 0.8);
+        break;
+      case 'siegeHit': // stone on stone and splinters
+        this.tone('sine', 90, 45, t, 0.35, 0.2);
+        this.hiss(t, 0.3, 0.18, 'lowpass', 1600, 300);
+        for (let q = 0; q < 4; q++) this.hiss(t + 0.05 + q * 0.05, 0.05, 0.06, 'bandpass', 2400, 1400, 3);
+        break;
+      case 'siegeThud': // a stone lands on the ground
+        this.tone('sine', 80, 50, t, 0.25, 0.14);
+        this.hiss(t, 0.22, 0.1, 'lowpass', 900, 200);
+        break;
+      case 'ram': // a heavy log against a door
+        this.tone('sine', 70, 48, t, 0.3, 0.22);
+        this.hiss(t, 0.18, 0.12, 'lowpass', 600, 150);
+        this.tone('square', 140, 90, t, 0.08, 0.05);
+        break;
+      case 'pack': // ropes and timber being moved
+        for (let q = 0; q < 3; q++) { this.tone('sawtooth', 180 - q * 20, 130 - q * 15, t + q * 0.12, 0.1, 0.04); this.hiss(t + q * 0.12, 0.08, 0.05, 'bandpass', 900, 600, 2); }
+        break;
+      case 'gateLock': // a bar dropping into place
+        this.tone('square', 220, 150, t, 0.06, 0.08);
+        this.tone('sine', 110, 80, t + 0.05, 0.25, 0.14);
+        this.hiss(t, 0.06, 0.08, 'bandpass', 2500, 1800, 3);
+        break;
+      case 'gateOpen': // hinges creak
+        this.tone('sawtooth', 300, 420, t, 0.25, 0.04);
+        this.tone('sine', 120, 90, t + 0.2, 0.2, 0.08);
+        break;
+      case 'wallPiece': // a piece of wall is ready
+        this.hiss(t, 0.08, 0.06, 'bandpass', 900, 700, 2);
+        this.tone('sine', 160, 140, t, 0.08, 0.06);
+        break;
       default:
         this.tone('square', 160, 120, t, 0.12, 0.05);
     }
@@ -364,6 +420,7 @@ const Save = {
       if (b.type === 'farm') Object.assign(o, { a: b.amount, g: +b.grow.toFixed(3), ba: b.batch, dry: b.dry ? 1 : 0, sp: 0 });
       if (b.seen) o.sn = b.seen;
       if (b.debt) o.db = b.debt;
+      if (b.locked) o.lk = 1;
       return o;
     };
     return {
@@ -372,6 +429,8 @@ const Save = {
       players: w.players.map((p) => ({
         res: Object.assign({}, p.res), age: p.age, ar: p.autoReseed ? 1 : 0, k: p.kills | 0, ls: p.losses | 0, lb: p.lostBuildings | 0,
         am: p.armies.map((list) => list.filter((id) => index.has(id)).map((id) => index.get(id))),
+        // research done, the soldiers promoted, and what all that adds up to
+        dn: Object.keys(p.done), pr: Object.assign({}, p.promoted), md: JSON.parse(JSON.stringify(p.mods)),
       })),
       // what each player has explored, and the enemy buildings remembered in the fog
       fog: Fog.w === w ? Fog.exp.map((a) => Fog.pack(a)) : null,
@@ -385,6 +444,7 @@ const Save = {
         c: u.carry, cr: u.carryRes, j: u.job, cc: u.carcass ? 1 : 0, a: u.amount, h: u.home ? [+u.home.x.toFixed(2), +u.home.y.toFixed(2)] : null,
         st: u.state === 'dying' ? 'dying' : u.state === 'flee' ? 'flee' : '', last: u.last, ord: order(u), sp: u.spot | 0,
         sn: u.stance !== 'aggressive' ? u.stance : undefined, fm: u.formation !== 'line' ? u.formation : undefined, in: u.inside >= 0 ? ref(u.inside) : undefined,
+        pk: u.type === 'trebuchet' ? (u.packed ? 1 : 0) : undefined,
       })),
     };
   },
@@ -397,6 +457,17 @@ const Save = {
       if (!pl) return;
       Object.assign(pl.res, p.res); pl.age = p.age || 1;
       if (p.ar !== undefined) pl.autoReseed = !!p.ar;
+      if (p.dn) for (const id of p.dn) if (CONFIG.research[id]) pl.done[id] = true;
+      if (p.pr) for (const from in p.pr) if (CONFIG.units[from] && CONFIG.units[p.pr[from]]) pl.promoted[from] = p.pr[from];
+      if (p.md) {
+        // keep the shape of a fresh player's numbers, take the saved values where they are numbers
+        const m = pl.mods;
+        for (const k in m) {
+          if (typeof m[k] === 'number' && typeof p.md[k] === 'number') m[k] = p.md[k];
+          else if (k === 'gather' && p.md.gather) for (const r in m.gather) { if (typeof p.md.gather[r] === 'number') m.gather[r] = p.md.gather[r]; }
+          else if (k === 'armor' && Array.isArray(p.md.armor)) m.armor = [+p.md.armor[0] || 0, +p.md.armor[1] || 0];
+        }
+      }
       pl.kills = p.k | 0; pl.losses = p.ls | 0; pl.lostBuildings = p.lb | 0;
     });
     if (d.fog) d.fog.forEach((runs, p) => { if (Fog.exp[p]) Fog.unpack(runs, Fog.exp[p]); });
@@ -442,7 +513,12 @@ const Save = {
     const resolve = (r) => (!r ? null : r.s !== undefined ? world.entities[r.s] : r.b !== undefined ? builtB[r.b] : made[r.u]);
     const restore = (b, s) => {
       if (!b || b.dead || !s || s.dead) return;
-      b.hp = s.hp; b.queue = (s.q || []).filter((t) => CONFIG.units[t]); b.trainT = s.tt || 0;
+      b.hp = Math.min(b.maxHp, s.hp); b.queue = (s.q || []).filter((t) => CONFIG.units[t] || (CONFIG.research[t] && CONFIG.research[t].at === b.type)); b.trainT = s.tt || 0;
+      // research waiting in a queue is marked as under way (each at most once)
+      const pl = world.players[b.owner];
+      b.queue = b.queue.filter((t) => { if (!CONFIG.research[t]) return true; if (pl.done[t] || pl.researching[t] !== undefined) return false; pl.researching[t] = b.id; return true; });
+      if (s.lk && CONFIG.buildings[b.type].gate) b.locked = true;
+      if (CONFIG.buildings[b.type].gate) Nav.setGate(b);
       if (s.r) { const t = resolve(s.r.t); b.rally = { x: s.r.x, y: s.r.y, target: t ? t.id : -1 }; }
       if (b.type === 'farm' && s.a !== undefined) { b.amount = s.a; b.grow = s.g || 0; b.batch = s.ba || 0; b.dry = !!s.dry; }
       if (s.sn) b.seen = s.sn;
@@ -455,6 +531,7 @@ const Save = {
       const u = made[n];
       if (s.sn && CONFIG.stances.includes(s.sn)) u.stance = s.sn;
       if (s.fm && CONFIG.formations.includes(s.fm)) u.formation = s.fm;
+      if (u.type === 'trebuchet' && s.pk !== undefined) u.packed = !!s.pk;
       if (s.in && u.alive) {
         // back inside the building they sheltered in
         const b = resolve(s.in);

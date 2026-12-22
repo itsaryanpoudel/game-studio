@@ -52,12 +52,13 @@ function stoneQuad(g, P, a, b, c, d, f, rng, base = '#a39a89') {
 /** A low stone plinth: the top and the two faces you can see. */
 function stoneBox(B, x0, y0, x1, y1, z0, z1, f = 1) {
   const { g, P, rng } = B;
-  polyPath(g, [P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)]); g.fillStyle = shade('#9d9586', f * 1.02); g.fill();
+  polyPath(g, [P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)]); g.fillStyle = shade(BSTYLE.age >= 4 ? '#cbbd9e' : '#9d9586', f * 1.02); g.fill();
   stoneFace(g, P, [x0, y1, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], 0.95 * f, rng);
   stoneFace(g, P, [x1, y1, z0], [0, y0 - y1, 0], [0, 0, z1 - z0], 0.68 * f, rng);
 }
 /** Vertical boards. */
 function plankFace(g, P, O, U, Vv, f, rng, base = '#8a6440') {
+  if (BSTYLE.age >= 3 && !plankFace.keep) { masonWall(g, P, O, U, Vv, f, rng, {}, (s, t) => P(O[0] + U[0] * s + Vv[0] * t, O[1] + U[1] * s + Vv[1] * t, O[2] + U[2] * s + Vv[2] * t), (s0, t0, s1, t1) => { const F2 = (s, t) => P(O[0] + U[0] * s + Vv[0] * t, O[1] + U[1] * s + Vv[1] * t, O[2] + U[2] * s + Vv[2] * t); polyPath(g, [F2(s0, t0), F2(s1, t0), F2(s1, t1), F2(s0, t1)]); }); return; }
   const F = (s, t) => P(O[0] + U[0] * s + Vv[0] * t, O[1] + U[1] * s + Vv[1] * t, O[2] + U[2] * s + Vv[2] * t);
   const pts = [F(0, 0), F(1, 0), F(1, 1), F(0, 1)];
   g.fillStyle = shade(base, f); polyPath(g, pts); g.fill();
@@ -302,9 +303,11 @@ function hallAlongX(B, x0, y0, x1, y1, wall, rise, opts = {}) {
   timberWall(g, P, [x0 + 0.02, y1, foot], [x1 - x0 - 0.04, 0, 0], [0, 0, wall], 0.97, rng, opts.front || { posts: [0, 0.5, 1] });
   timberWall(g, P, [x1, y1 - 0.02, foot], [0, -(y1 - y0 - 0.04), 0], [0, 0, wall], 0.7, rng, opts.side || { posts: [0, 0.5, 1] });
   // the gable end above the right wall
-  polyPath(g, [P(x1, y1, top), P(x1, y0, top), P(x1, ym, ridge - 2)]); g.fillStyle = shade('#e8dcbf', 0.66); g.fill();
-  g.strokeStyle = shade('#4a301c', 0.75); g.lineWidth = 2.4 * SS;
-  { const a = P(x1, ym, top), b = P(x1, ym, ridge - 3); line(g, a[0], a[1], b[0], b[1]); const c = P(x1, y1 - 0.15, top), d = P(x1, ym, ridge - 8), e = P(x1, y0 + 0.15, top); line(g, c[0], c[1], d[0], d[1]); line(g, e[0], e[1], d[0], d[1]); }
+  polyPath(g, [P(x1, y1, top), P(x1, y0, top), P(x1, ym, ridge - 2)]); g.fillStyle = shade(BSTYLE.age >= 3 ? AGE_LOOK[BSTYLE.age].stone : BSTYLE.age === 2 ? '#f1ead8' : '#e8dcbf', 0.66); g.fill();
+  if (BSTYLE.age < 3) {
+    g.strokeStyle = shade('#4a301c', 0.75); g.lineWidth = 2.4 * SS;
+    { const a = P(x1, ym, top), b = P(x1, ym, ridge - 3); line(g, a[0], a[1], b[0], b[1]); const c = P(x1, y1 - 0.15, top), d = P(x1, ym, ridge - 8), e = P(x1, y0 + 0.15, top); line(g, c[0], c[1], d[0], d[1]); line(g, e[0], e[1], d[0], d[1]); }
+  }
   if (opts.loft) { const a = P(x1, ym + 0.14, top + 4), b = P(x1, ym - 0.14, top + 4), c = P(x1, ym - 0.14, top + 13), d = P(x1, ym + 0.14, top + 13); polyPath(g, [a, b, c, d]); g.fillStyle = '#2a1c12'; g.fill(); g.strokeStyle = '#4a301c'; g.lineWidth = 1.6 * SS; g.stroke(); }
   const ov = 0.1, roof = opts.roof || {};
   thatchFace(g, P, [[x0 - ov, y0 - ov, top], [x1 + ov, y0 - ov, top], [x1 + ov, ym, ridge], [x0 - ov, ym, ridge]], [0, -1, -rise / ((y1 - y0) / 2)], 0.78, rng, roof);
@@ -777,6 +780,28 @@ function makeCmdIcon(name) {
       }
       break;
     }
+    case 'lock': case 'unlock': { // a padlock, shut or with its shackle swung open
+      const open = name === 'unlock';
+      g.beginPath();
+      if (open) { g.moveTo(22, 30); g.lineTo(22, 18); g.arc(32, 18, 10, Math.PI, 0); g.lineTo(42, 14); }
+      else { g.moveTo(22, 32); g.lineTo(22, 22); g.arc(32, 22, 10, Math.PI, 0); g.lineTo(42, 32); }
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 10; g.stroke(); g.strokeStyle = '#c4c8cf'; g.lineWidth = 5; g.stroke();
+      g.beginPath(); g.rect(14, 30, 36, 28); g.fillStyle = open ? '#8fe06a' : '#e2b84a'; g.fill(); outline(3);
+      g.beginPath(); g.arc(32, 41, 4, 0, TAU); g.fillStyle = '#3a2410'; g.fill(); g.fillRect(30, 42, 4, 9);
+      break;
+    }
+    case 'more': { // three pages fanned out with an arrow
+      for (let q = 0; q < 3; q++) { g.beginPath(); g.rect(8 + q * 7, 12 + q * 5, 28, 36); g.fillStyle = ['#c9b48a', '#dcc89c', '#f1e4c2'][q]; g.fill(); outline(2.5); }
+      polyPath(g, [[42, 26], [58, 38], [42, 50]]); g.fillStyle = '#ffd36a'; g.fill(); outline(2.5);
+      break;
+    }
+    case 'turn': { // a curved arrow turning a quarter round
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 11; g.beginPath(); g.arc(32, 34, 18, Math.PI * 0.9, Math.PI * 2.1); g.stroke();
+      g.strokeStyle = '#7ac8ff'; g.lineWidth = 6; g.stroke();
+      polyPath(g, [[56, 26], [52, 46], [38, 34]]); g.fillStyle = '#7ac8ff'; g.fill(); outline(2.5);
+      g.beginPath(); g.rect(24, 28, 16, 16); g.fillStyle = '#a39a89'; g.fill(); outline(2);
+      break;
+    }
     default: break;
   }
   return c;
@@ -799,14 +824,58 @@ const BuildArt = {
     this.ready = true;
   },
   /** The finished building in a team colour (drawn the first time it is needed). */
-  get(type, col) {
-    const key = `${type}|${col.id}`;
+  get(type, col, age = 1) {
+    const key = `${type}|${col.id}|${age}`;
     let sp = this.sprites[key];
     if (!sp) {
-      const make = { house: makeHouse, mill: makeMill, lumberCamp: makeLumberCamp, miningCamp: makeMiningCamp, barracks: makeBarracks, archeryRange: makeArcheryRange, stable: makeStable }[type];
-      sp = this.sprites[key] = make ? make(col) : Art.getTownHall(col);
+      const make = {
+        house: makeHouse, mill: makeMill, lumberCamp: makeLumberCamp, miningCamp: makeMiningCamp, barracks: makeBarracks, archeryRange: makeArcheryRange, stable: makeStable,
+        blacksmith: makeBlacksmith, watchTower: makeWatchTower, castle: makeCastle, siegeWorkshop: makeSiegeWorkshop, university: makeUniversity,
+        palisade: (c) => makeWallPiece('palisade', 0, c), stoneWall: (c) => makeWallPiece('stoneWall', 0, c), gate: (c) => makeGate(true, 'shut', c), gateB: (c) => makeGate(false, 'shut', c),
+      }[type];
+      // buildings of a later age are never drawn in an earlier age's style
+      const look = Math.max(age, CONFIG.buildings[type] ? CONFIG.buildings[type].age || 1 : 1);
+      const keep = BSTYLE.age, keepC = BSTYLE.col;
+      BSTYLE.age = look; BSTYLE.col = col;
+      try { sp = this.sprites[key] = make ? make(col) : Art.getTownHall(col, look); } finally { BSTYLE.age = keep; BSTYLE.col = keepC; }
     }
     return sp;
+  },
+  /** A wall piece that joins its neighbours (mask: one bit per direction), or a gate as it stands now. */
+  piece(type, col, age, mask) {
+    const key = `w|${type}|${col.id}|${age}|${mask}`;
+    let sp = this.sprites[key];
+    if (!sp) {
+      const keep = BSTYLE.age, keepC = BSTYLE.col;
+      BSTYLE.age = Math.max(age, type === 'palisade' ? 1 : 2); BSTYLE.col = col;
+      try { sp = this.sprites[key] = type === 'gate' || type === 'gateB' ? makeGate(type === 'gate', mask, col) : makeWallPiece(type, mask, col); } finally { BSTYLE.age = keep; BSTYLE.col = keepC; }
+    }
+    return sp;
+  },
+  /** Which neighbours a wall piece joins: other walls of its kind, gates and towers of the same owner. */
+  wallMask(e, world) {
+    const N = world.map.N, map = world.map;
+    let m = 0;
+    for (let q = 0; q < 8; q++) {
+      const [dx, dy] = WALL_DIRS[q], i = e.i + dx, j = e.j + dy;
+      if (i < 0 || j < 0 || i >= N || j >= N) continue;
+      const id = map.blocker[j * N + i], o = id >= 0 ? world.entities[id] : null;
+      if (!o || o.kind !== KIND.BUILDING || o.dead || o.owner !== e.owner) continue;
+      const d = CONFIG.buildings[o.type];
+      if (o.type === e.type || d.gate || o.type === 'watchTower' || (d.wall && CONFIG.buildings[e.type].wall)) m |= 1 << q;
+    }
+    // diagonal joins only where there is no straight join beside them, so corners stay neat
+    for (const q of [1, 3, 5, 7]) if (m & (1 << q) && (m & (1 << ((q + 7) % 8)) || m & (1 << ((q + 1) % 8)))) m &= ~(1 << q);
+    return m;
+  },
+  /** Is one of the owner's people close to this gate (so it stands open)? */
+  gateState(e, world) {
+    if (e.locked) return 'locked';
+    if (e.progress < 1 || !Sim.head) return 'shut';
+    const r = CONFIG.gates.openRadius;
+    let open = false;
+    Sim.near(world, e.x, e.y, r + Math.max(e.w, e.h) / 2, (u) => { if (!open && u.owner === e.owner && u.alive && rectDist(u.x, u.y, e.i, e.j, e.w, e.h) < r) open = true; });
+    return open ? 'open' : 'shut';
   },
   foundation(w, h) { const k = `f${w}x${h}`; return this.stage[k] || (this.stage[k] = makeFoundation(w, h)); },
   scaffold(w, h) { const k = `s${w}x${h}`; return this.stage[k] || (this.stage[k] = makeScaffold(w, h)); },
@@ -817,11 +886,14 @@ const BuildArt = {
   spriteFor(e, world) {
     if (e.type === 'farm') return this.farmPick;
     if (e.progress < 1) return e.progress < CONFIG.construction.stages[0] ? this.foundation(e.w, e.h) : this.scaffold(e.w, e.h);
-    return this.get(e.type, world.players[e.owner].color);
+    const pl = world.players[e.owner], def = CONFIG.buildings[e.type];
+    if (def.wall) return this.piece(e.type, pl.color, pl.age, this.wallMask(e, world));
+    if (def.gate) return this.piece(e.type, pl.color, pl.age, this.gateState(e, world));
+    return this.get(e.type, pl.color, pl.age);
   },
   /** Data-URL icons for the build menu, in the player's colour. */
-  icon(type, col) {
-    const key = `${type}|${col.id}`;
+  icon(type, col, age = 1) {
+    const key = `${type}|${col.id}|${age}`;
     if (!this.icons[key]) {
       let c;
       if (type === 'farm') {
@@ -830,14 +902,19 @@ const BuildArt = {
         for (const row of this.farm.rows[3]) g.drawImage(row.c, F.A[0] - row.ax, F.A[1] - row.ay);
         const sc = this.scarecrow(col); g.drawImage(sc.c, F.A[0] - 30 * SS - sc.ax, F.A[1] - 10 * SS - sc.ay);
         c = iconFromSprite(sprite(F.c, F.A[0], F.A[1], SS, { hitPoly: [[-96, -48], [96, -48], [96, 48], [-96, 48]] }));
-      } else c = iconFromSprite(this.get(type, col));
+      } else if (CONFIG.buildings[type].wall) c = iconFromSprite(this.piece(type, col, age, 0b10001));
+      else c = iconFromSprite(this.get(type, col, age));
       this.icons[key] = c.toDataURL();
     }
     return this.icons[key];
   },
   /** Draws the common buildings for the colours in play ahead of time. */
   prewarm(world) {
-    for (const pl of world.players) for (const t of ['house', 'mill', 'lumberCamp', 'miningCamp', 'barracks', 'archeryRange', 'stable']) this.get(t, pl.color);
+    for (const pl of world.players) {
+      for (const t of ['house', 'mill', 'lumberCamp', 'miningCamp', 'barracks', 'archeryRange', 'stable']) this.get(t, pl.color, pl.age || 1);
+      // walls and buildings already standing (after a load) are drawn now rather than mid-game
+      for (const b of world.entities) if (b && b.kind === KIND.BUILDING && !b.dead && b.owner === pl.id && b.progress >= 1) this.spriteFor(b, world);
+    }
     this.foundation(2, 2); this.scaffold(2, 2); this.foundation(3, 3);
   },
 };

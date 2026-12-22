@@ -6,7 +6,9 @@ const TPS = CONFIG.sim.ticksPerSecond, DT = 1 / TPS;
 const RES_TYPES = { tree: 1, gold: 1, stone: 1, berry: 1, fish: 1 };
 const JOB_OF = { tree: 'chop', gold: 'mine', stone: 'mine', berry: 'forage', fish: 'fish' };
 const RATE_OF = { tree: 'chop', gold: 'gold', stone: 'stone', berry: 'forage', fish: 'fish' };
-const UNIT_HIT = { villager: [-8, -27, 8, 3], militia: [-9, -28, 9, 3], spearman: [-9, -30, 9, 3], archer: [-9, -28, 9, 3], skirmisher: [-9, -28, 9, 3], scout: [-14, -38, 14, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
+const UNIT_HIT = { swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
+  lightRider: [-14, -38, 14, 4], knight: [-15, -40, 15, 4], paladin: [-15, -41, 15, 4], horseArcher: [-14, -38, 14, 4],
+  batteringRam: [-26, -30, 26, 7], catapult: [-25, -34, 25, 7], trebuchet: [-36, -58, 36, 8], villager: [-8, -27, 8, 3], militia: [-9, -28, 9, 3], spearman: [-9, -30, 9, 3], archer: [-9, -28, 9, 3], skirmisher: [-9, -28, 9, 3], scout: [-14, -38, 14, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
 
 class Unit {
   constructor(p) {
@@ -42,24 +44,44 @@ class Unit {
 }
 
 /* ------------------------------ walkable grid ------------------------------ */
+/* Gates: an open gate's tiles are walkable, but only for its owner. Nav.who says whose person is
+   moving or looking for a route right now (-1: nobody in particular, so gates count as open). */
 const Nav = {
-  N: 0, map: null, walk: null, comp: null, dirty: true, ver: 0, stack: null,
+  N: 0, map: null, walk: null, comp: null, dirty: true, ver: 0, stack: null, gate: null, who: -1,
   init(map) {
     this.map = map; const N = (this.N = map.N);
-    this.walk = new Uint8Array(N * N); this.comp = new Int32Array(N * N); this.stack = new Int32Array(N * N);
+    this.walk = new Uint8Array(N * N); this.comp = new Int32Array(N * N); this.stack = new Int32Array(N * N); this.gate = new Int8Array(N * N);
     for (let k = 0; k < N * N; k++) this.refresh(k);
     this.dirty = true; this.ver = 0;
   },
   /** Re-reads one tile after a tree, mine or building appears or goes. */
   refresh(k) {
     const t = this.map.terrain[k], prev = this.walk[k];
-    const w = t === T.DEEP || this.map.blocker[k] >= 0 ? 0 : t === T.SHALLOW ? 2 : 1;
+    const w = t === T.DEEP || (this.map.blocker[k] >= 0 && !this.gate[k]) ? 0 : t === T.SHALLOW ? 2 : 1;
     this.walk[k] = w;
     if (prev !== w) { this.dirty = true; if (!w) this.ver++; }
   },
-  ok(i, j) { return i >= 0 && j >= 0 && i < this.N && j < this.N && this.walk[j * this.N + i] > 0; },
+  ok(i, j) {
+    if (i < 0 || j < 0 || i >= this.N || j >= this.N) return false;
+    const k = j * this.N + i, g = this.gate[k];
+    return this.walk[k] > 0 && (!g || this.who === -1 || g - 1 === this.who);
+  },
   okAt(x, y) { return this.ok(Math.floor(x), Math.floor(y)); },
-  cost(k) { const w = Nav.walk[k]; return w === 0 ? Infinity : w === 2 ? CONFIG.path.shallowCost : 1; },
+  cost(k) {
+    const w = Nav.walk[k], g = Nav.gate[k];
+    if (w === 0 || (g && Nav.who !== -1 && g - 1 !== Nav.who)) return Infinity;
+    return w === 2 ? CONFIG.path.shallowCost : 1;
+  },
+  /** A finished, unlocked gate lets its owner's people through; a locked or unfinished one is a wall. */
+  setGate(b) {
+    const N = this.N, open = !b.dead && b.progress >= 1 && !b.locked;
+    for (let j = b.j; j < b.j + b.h; j++) for (let i = b.i; i < b.i + b.w; i++) {
+      const k = j * N + i;
+      this.gate[k] = open ? b.owner + 1 : 0;
+      this.refresh(k);
+    }
+    this.dirty = true;
+  },
   /** Which connected patch of walkable ground each tile belongs to (flood fill, same moves as A*). */
   components() {
     if (!this.dirty) return this.comp;
@@ -145,6 +167,10 @@ const Paths = {
     }
   },
   solve(u) {
+    Nav.who = u.owner >= 0 ? u.owner : -2;
+    try { return this.solveFor(u); } finally { Nav.who = -1; }
+  },
+  solveFor(u) {
     const N = Nav.N, comp = Nav.components(), goal = u.goal, R = u.radius;
     let sk = Math.floor(u.y) * N + Math.floor(u.x);
     if (!Nav.walk[sk]) { const n = Nav.nearest(u.x, u.y, -1, 3); if (n) sk = n.k; }
@@ -270,6 +296,11 @@ class ShotPool {
       // aim at the near side of the building, a little way in
       tx = clamp(x0, target.i + 0.3, target.i + target.w - 0.3); ty = clamp(y0, target.j + 0.3, target.j + target.h - 0.3);
     }
+    if (opt.spread) {
+      // siege stones land near the aim point, not on it
+      const a = hash2(from.id, opt.seed || 0, 71) * TAU, r = Math.sqrt(hash2(from.id, opt.seed || 0, 72)) * opt.spread;
+      tx += Math.cos(a) * r; ty += Math.sin(a) * r;
+    }
     const P = CONFIG.projectiles[kind], d = Math.hypot(tx - x0, ty - y0);
     Object.assign(s, {
       on: true, kind, x0, y0, z0: opt.z0 || 14, x: tx, y: ty, z1: target.kind === KIND.BUILDING ? 22 : 11, t: 0, dur: Math.max(0.2, d / P.speed),
@@ -294,10 +325,12 @@ const Sim = {
     const units = world.units;
     for (let q = 0; q < units.length; q++) { const u = units[q]; u.px = u.x; u.py = u.y; u.vx = u.vy = 0; u.ox = u.oy = 0; }
     this.buildGrid(world);
-    for (let q = 0; q < units.length; q++) this.think(world, units[q]);
+    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; this.think(world, u); }
+    Nav.who = -1;
     Build.step(world);
     this.separate(world);
-    for (let q = 0; q < units.length; q++) this.integrate(world, units[q]);
+    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; this.integrate(world, u); }
+    Nav.who = -1;
     this.updateShots(world);
     if (world.tick % 10 === 0) this.claimSheep(world);
     if (world.tick % CONFIG.fog.updateTicks === 0) Fog.update(world);
@@ -331,6 +364,15 @@ const Sim = {
       }
     }
   },
+  /** Gives a unit its current move-type order again, so it plans a fresh route. */
+  reissue(world, u, o) {
+    if (o.type === 'move') Orders.move(world, [u], o.x, o.y);
+    else if (o.type === 'amove') Orders.amove(world, [u], o.x, o.y);
+    else if (o.type === 'patrol') {
+      const keep = { ax: o.ax, ay: o.ay, bx: o.bx, by: o.by, leg: o.leg };
+      if (Orders.patrol(world, [u], o.leg === 1 ? o.bx : o.ax, o.leg === 1 ? o.by : o.ay) && u.order) Object.assign(u.order, keep);
+    } else if (o.type === 'garrison') { const t = world.entities[o.target]; if (t && !t.dead) Orders.garrison(world, [u], t); else Orders.reset(u); }
+  },
   /* ---------- decisions ---------- */
   think(world, u) {
     if (u.gone || u.inside >= 0) return;
@@ -355,7 +397,13 @@ const Sim = {
     if (u.animal && !u.order) { this.animalThink(world, u); return; }
     if (!u.animal && u.owner >= 0) Combat.think(world, u);
     const o = u.order;
-    if (!o) { this.idle(u); return; }
+    if (!o) { if (u.packT > 0 && !u.packed) u.packT = 0; this.idle(u); return; }
+    // a set-up trebuchet has to pack up before it can go anywhere
+    if (u.packed === false && o.type !== 'attack') {
+      if (this.packStep(world, u, false)) return;
+      // packed now: plan the way again (packing up dropped the route)
+      if (u.packed) { this.reissue(world, u, o); if (!u.order) return; }
+    }
     switch (o.type) {
       case 'move': this.doMove(world, u); break;
       case 'attack': this.doAttack(world, u); break;
@@ -443,7 +491,7 @@ const Sim = {
     if (u.state === 'toDrop') { this.doDrop(world, u, false); return; }
     const res = RES_OF[t.carcass ? 'carcass' : t.type];
     if (u.carry > 0 && u.carryRes !== res) { u.carry = 0; u.carryRes = ''; }
-    if (u.carry >= CONFIG.units.villager.carry) { this.startDrop(world, u); return; }
+    if (u.carry >= Stats.carry(world, u.owner)) { this.startDrop(world, u); return; }
     if (this.inReach(u, t, u.state === 'work' ? 0.6 : 0)) {
       if (u.state !== 'work') { u.state = 'work'; u.workAcc = 0; u.path = null; u.waiting = false; u.repaths = 0; }
       this.work(world, u, t, res);
@@ -483,10 +531,10 @@ const Sim = {
     this.setAnim(u, jobAnim);
     if (t.type === 'tree' && !t.felled) world.fellTree(t);
     this.workSound(u, jobAnim, before);
-    const rate = CONFIG.gather.rates[t.carcass ? 'butcher' : RATE_OF[t.type]];
+    const rate = Stats.rate(world, u.owner, t.carcass ? 'butcher' : RATE_OF[t.type]);
     u.workAcc += rate * DT;
     if (u.workAcc >= 1) {
-      const cap = CONFIG.units.villager.carry;
+      const cap = Stats.carry(world, u.owner);
       const take = Math.min(Math.floor(u.workAcc), t.amount, cap - u.carry);
       u.workAcc -= Math.floor(u.workAcc);
       t.amount -= take; u.carry += take; u.carryRes = res;
@@ -661,8 +709,9 @@ const Sim = {
     if (t.kind === KIND.BUILDING) { Combat.hitBuilding(world, from, t, amount, kind); return; }
     if (!t.alive || t.inside >= 0) return;
     const def = t.animal ? CONFIG.animals[t.type] : CONFIG.units[t.type];
-    let dmg = Math.max(CONFIG.combat.minDamage, amount - (def.armor ? def.armor[kind] || 0 : 0)) + Combat.bonus(from, t);
+    let dmg = Math.max(CONFIG.combat.minDamage, amount - Stats.armor(world, t, kind)) + Combat.bonus(from, t);
     if (world.map.heightAt(from.x, from.y) > world.map.heightAt(t.x, t.y) + 0.5) dmg *= 1 + CONFIG.combat.highGroundBonus;
+    if (kind === 'pierce' && def.arrowResist) dmg *= 1 - def.arrowResist;
     t.hp -= dmg; t.hurtAt = world.tick;
     if (t.animal) this.animalHit(world, t, from);
     else Combat.attacked(world, t, from);
@@ -848,6 +897,33 @@ const Sim = {
     }
     u.x = clamp(nx, 0.05, N - 0.05); u.y = clamp(ny, 0.05, N - 0.05);
   },
+  /** A catapult stone or trebuchet boulder comes down: it hurts what is where it lands. */
+  siegeLand(world, s, t) {
+    const R = CONFIG.projectiles[s.kind].hitRadius, src = CONFIG.units[s.src.type], splash = src && src.splash ? src.splash : 0;
+    let hitB = null;
+    if (t && t.kind === KIND.BUILDING && !t.dead && rectDist(s.x, s.y, t.i, t.j, t.w, t.h) <= R * 0.7) hitB = t;
+    if (!hitB) {
+      // whatever building it lands on (an enemy's) takes the blow
+      const N = world.map.N, k = clamp(Math.floor(s.y), 0, N - 1) * N + clamp(Math.floor(s.x), 0, N - 1), bi = world.map.blocker[k];
+      const b = bi >= 0 ? world.entities[bi] : null;
+      if (b && b.kind === KIND.BUILDING && !b.dead && Combat.enemies(s.src.owner, b.owner)) hitB = b;
+    }
+    if (hitB) this.damage(world, s.src, hitB, s.dmg, 'melee');
+    if (s.kind === 'stone') {
+      Sim.near(world, s.x, s.y, splash + 0.4, (v) => {
+        if (!v.alive || v.inside >= 0 || !Combat.enemies(s.src.owner, v.owner)) return;
+        const d = Math.hypot(v.x - s.x, v.y - s.y);
+        this.damage(world, s.src, v, d <= 0.45 ? s.dmg : s.dmg * 0.5, 'melee');
+      });
+    }
+    // dust where it landed
+    const P = world.particles, h = world.map.heightAt(s.x, s.y), gx = (s.x - s.y) * 32, gy = (s.x + s.y) * 16 - h * 16;
+    for (let q = 0; q < (s.kind === 'boulder' ? 9 : 6); q++) {
+      const a = hash2(s.src.id, world.tick, q) * TAU, sp = 10 + 18 * hash2(world.tick, q, 5);
+      P.spawn(gx + Math.cos(a) * 6, gy + Math.sin(a) * 3 - 4, Math.cos(a) * sp, Math.sin(a) * sp * 0.5 - 14, 1.2 + hash2(q, world.tick, 9), 14 + q * 1.5, 0);
+    }
+    Game.sfx(hitB ? 'siegeHit' : 'siegeThud', s);
+  },
   updateShots(world) {
     for (const s of world.shots.list) {
       if (!s.on) { if (s.stuck > 0) s.stuck -= DT; continue; }
@@ -857,6 +933,7 @@ const Sim = {
       if (s.t < s.dur) continue;
       s.on = false;
       const R = CONFIG.projectiles[s.kind].hitRadius;
+      if (s.kind === 'stone' || s.kind === 'boulder') { this.siegeLand(world, s, t); continue; }
       let hit = false;
       if (t && t.kind === KIND.BUILDING) hit = !t.dead && rectDist(s.x, s.y, t.i, t.j, t.w, t.h) <= 0.6;
       else if (t && t.alive) hit = s.homing || Math.hypot(t.x - s.x, t.y - s.y) <= R + t.radius;
@@ -985,7 +1062,10 @@ const Orders = {
 Object.assign(World.prototype, {
   addUnit(type, owner, x, y, props = {}) {
     const A = CONFIG.animals[type], def = A || CONFIG.units[type];
-    const u = new Unit(Object.assign({ type, owner, animal: !!A, x, y, px: x, py: y, hp: def.hp, maxHp: def.hp, speed: def.speed, radius: def.radius || 0.25 }, props));
+    const pm = !A && owner >= 0 && this.players[owner] ? this.players[owner].mods : null;
+    const speed = def.speed * (type === 'villager' && pm ? pm.vSpeed : 1);
+    const u = new Unit(Object.assign({ type, owner, animal: !!A, x, y, px: x, py: y, hp: def.hp, maxHp: def.hp, speed, radius: def.radius || 0.25 }, props));
+    if (def.packSeconds) { u.packed = true; u.packT = 0; }
     u.id = this.entities.length;
     this.entities.push(u); this.units.push(u);
     if (!A && owner >= 0) this.players[owner].pop++;

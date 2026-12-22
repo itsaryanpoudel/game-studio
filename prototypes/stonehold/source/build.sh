@@ -7,7 +7,7 @@ mkdir -p dist
 JS=$(cat parts/js/*.js)
 CSS=$(cat parts/style.css)
 BODY=$(cat parts/body.html)
-SEARCH='Stonehold is an original medieval real-time strategy game for iPad, played with touch. A seeded isometric world of rivers, fords, lakes, forests and hills under a fog of war. Villagers gather food, wood, gold and stone, build houses, mills, camps, farms, a Barracks, an Archery Range and a Stable, and repair what is damaged. Train militia, spearmen, archers, skirmishers and scouts; fight with arrows and javelins, attack-move, patrol, stances, formations and four army buttons. Buildings burn, smoke and collapse; villagers shelter in the Town Hall, which shoots arrows.'
+SEARCH='Stonehold is an original medieval real-time strategy game for iPad, played with touch. A seeded isometric world of rivers, fords, lakes, forests and hills under a fog of war. Villagers gather food, wood, gold and stone and build houses, mills, camps, farms, a Barracks, Archery Range, Stable, Blacksmith, Siege Workshop, University and a Castle. Advance through four ages that change how every building looks. Research better tools, weapons and armour, promote soldiers, drag out palisades and stone walls with gates you can lock, raise watch towers, and break enemy walls with rams, catapults and trebuchets. Knights, swordsmen and horse archers fight with arrows, javelins and stones under attack-move, patrol, stances and formations.'
 {
   printf '%s\n' '<!doctype html>' '<html lang="en">' '<head>' '<meta charset="utf-8">'
   printf '%s\n' '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">'

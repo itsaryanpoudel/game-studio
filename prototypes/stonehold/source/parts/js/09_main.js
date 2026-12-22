@@ -289,7 +289,7 @@ const Game = {
     UI.update(performance.now(), true);
     if (!ids.length || quiet) return;
     const e = w.entities[ids[0]];
-    if (e.kind === KIND.UNIT) Sound.play(e.carcass ? 'selectFood' : e.animal ? (e.type === 'sheep' ? 'bleat' : e.type === 'boar' ? 'grunt' : 'selectDeer') : e.type === 'scout' ? 'selectScout' : e.type === 'villager' ? 'selectVillager' : 'selectSoldier');
+    if (e.kind === KIND.UNIT) Sound.play(e.carcass ? 'selectFood' : e.animal ? (e.type === 'sheep' ? 'bleat' : e.type === 'boar' ? 'grunt' : 'selectDeer') : CONFIG.units[e.type] && CONFIG.units[e.type].cavalry ? 'selectScout' : CONFIG.units[e.type] && CONFIG.units[e.type].siege ? 'selectSiege' : e.type === 'villager' ? 'selectVillager' : 'selectSoldier');
     else Sound.play({ [KIND.TREE]: 'selectWood', [KIND.GOLD]: 'selectRock', [KIND.STONE]: 'selectRock', [KIND.FISH]: 'selectWater', [KIND.BUILDING]: 'selectBuilding' }[e.kind] || 'select');
     Tutorial.event('select');
     if (e.kind === KIND.UNIT && e.owner === 0 && !e.animal) Tutorial.event('selectUnit');
@@ -479,17 +479,66 @@ const Game = {
     if (lock) { UI.msg(`${def.name}: ${lock}`); Sound.play('denied'); return; }
     const miss = Build.missing(pl, def.cost);
     if (miss) { UI.msg(`Not enough ${Object.entries(miss).map(([r, v]) => `${r}: ${v} more needed`).join(', ')} for a ${def.name}.`); Sound.play('denied'); return; }
-    this.placing = { type, i: 0, j: 0, bad: new Uint8Array(def.size[0] * def.size[1]), why: '' };
-    this.movePlacement(View.w / 2, View.h * 0.45);
+    this.placing = { type, i: 0, j: 0, bad: new Uint8Array(def.size[0] * def.size[1]), why: '', wall: !!def.wall, tiles: null, okTiles: 0 };
+    if (def.wall) this.wallLine(View.w / 2, View.h * 0.45, View.w / 2, View.h * 0.45);
+    else this.movePlacement(View.w / 2, View.h * 0.45);
     UI.cmdMode = 'place';
     UI.showInfo(true);
     Sound.play('place');
     Tutorial.event('buildMenu');
   },
+  /** The tile under a screen point. */
+  tileAt(sx, sy) {
+    const map = this.world.map, wp = Camera.toWorld(sx, sy), g = pickGround(map, wp[0], wp[1]);
+    return [clamp(Math.floor(g.x), 0, map.N - 1), clamp(Math.floor(g.y), 0, map.N - 1)];
+  },
+  /** A wall is drawn as a line of pieces from where the finger went down to where it is now. */
+  wallLine(sx0, sy0, sx1, sy1) {
+    const P = this.placing;
+    if (!P || !P.wall) return;
+    const a = this.tileAt(sx0, sy0), b = this.tileAt(sx1, sy1);
+    if (P.tiles && P.a && P.a[0] === a[0] && P.a[1] === a[1] && P.b[0] === b[0] && P.b[1] === b[1]) return;
+    P.a = a; P.b = b;
+    this.checkWall();
+  },
+  checkWall() {
+    const P = this.placing, w = this.world, pl = w.players[0], def = CONFIG.buildings[P.type];
+    P.tiles = Build.lineTiles(P.a[0], P.a[1], P.b[0], P.b[1]);
+    P.bad = new Uint8Array(P.tiles.length);
+    const one = new Uint8Array(1);
+    let ok = 0, why = '';
+    const left = Object.assign({}, pl.res);
+    P.tiles.forEach(([i, j], q) => {
+      const r = Build.check(w, P.type, i, j, one, 0);
+      if (r) { P.bad[q] = 1; if (!why) why = r; return; }
+      for (const k in def.cost) if (left[k] < def.cost[k]) { P.bad[q] = 2; if (!why) why = 'Not enough stone or wood for every piece.'; return; }
+      for (const k in def.cost) left[k] -= def.cost[k];
+      ok++;
+    });
+    P.okTiles = ok;
+    P.i = P.tiles[0][0]; P.j = P.tiles[0][1];
+    P.why = ok ? '' : why || 'It cannot go there.';
+    P.note = ok && why ? why : '';
+    P.checked = true;
+    this.drawGen++;
+    UI.renderPlaceBar();
+  },
+  /** Turns a gate the other way round. */
+  turnPlacement() {
+    const P = this.placing, def = P ? CONFIG.buildings[P.type] : null;
+    if (!def || !def.turn) return;
+    const c = this.placementScreen();
+    P.type = def.turn;
+    P.bad = new Uint8Array(CONFIG.buildings[P.type].size[0] * CONFIG.buildings[P.type].size[1]);
+    P.checked = false;
+    this.movePlacement(c[0], c[1]);
+    Sound.play('tick');
+  },
   /** Puts the preview's centre under a screen point (snapped to the tiles). */
   movePlacement(sx, sy) {
     const P = this.placing;
     if (!P) return;
+    if (P.wall) { this.wallLine(sx, sy, sx, sy); return; }
     const w = this.world, map = w.map, [bw, bh] = CONFIG.buildings[P.type].size;
     const wp = Camera.toWorld(sx, sy), g = pickGround(map, wp[0], wp[1]);
     const i = clamp(Math.round(g.x - bw / 2), 0, map.N - bw), j = clamp(Math.round(g.y - bh / 2), 0, map.N - bh);
@@ -508,6 +557,7 @@ const Game = {
   confirmPlacement() {
     const P = this.placing, w = this.world;
     if (!P) return;
+    if (P.wall) { this.confirmWall(); return; }
     P.why = Build.check(w, P.type, P.i, P.j, P.bad);
     if (P.why) { UI.msg(P.why); Sound.play('denied'); this.drawGen++; return; }
     const b = Build.place(w, P.type, P.i, P.j, 0);
@@ -519,6 +569,30 @@ const Game = {
     this.mark(b, 0, 0, '#ffd36a');
     Sound.play('build');
     Tutorial.event('placed');
+    this.drawGen++;
+    UI.showInfo(true);
+  },
+  confirmWall() {
+    const P = this.placing, w = this.world;
+    this.checkWall();
+    if (!P.okTiles) { UI.msg(P.why); Sound.play('denied'); return; }
+    const tiles = P.tiles.filter((t, q) => !P.bad[q]);
+    const made = Build.placeLine(w, P.type, tiles, 0);
+    if (!made.length) { UI.msg('It cannot go there.'); Sound.play('denied'); return; }
+    this.placing = null;
+    UI.cmdMode = '';
+    // the builders start at the end nearest them and work along the line
+    const vills = this.ownUnits().filter((u) => u.type === 'villager');
+    if (vills.length) {
+      let cx = 0, cy = 0;
+      for (const u of vills) { cx += u.x; cy += u.y; }
+      cx /= vills.length; cy /= vills.length;
+      const first = Math.hypot(made[0].x - cx, made[0].y - cy) <= Math.hypot(made[made.length - 1].x - cx, made[made.length - 1].y - cy) ? made[0] : made[made.length - 1];
+      Orders.build(w, vills, first);
+    }
+    for (const b of made) this.mark(b, 0, 0, '#ffd36a');
+    UI.msg(`${made.length} ${CONFIG.buildings[made[0].type].name.toLowerCase()} piece${made.length > 1 ? 's' : ''} laid out.${vills.length ? ' Your villagers build them one after another.' : ' Select villagers and tap a piece to build it.'}`, 3200);
+    Sound.play('build');
     this.drawGen++;
     UI.showInfo(true);
   },
@@ -536,6 +610,32 @@ const Game = {
     Sound.play('queue');
     UI.showInfo(true);
     Tutorial.event('train');
+  },
+  /** A player reached a new age: fanfare and a banner for you, a message about a rival. */
+  ageUp(owner) {
+    const w = this.world, pl = w.players[owner], A = CONFIG.ages[pl.age - 1];
+    for (const b of w.buildings) if (b.owner === owner) b.firePts = null;
+    pl.ageT = w.tick;
+    if (owner !== 0) { UI.msg(`${pl.name} has reached the ${A.name}.`, 3600); Sound.play('rivalAge'); return; }
+    UI.ageBanner(pl.age);
+    Sound.play('fanfare');
+    UI.bbKey = ''; UI.tbKey = '';
+    UI.update(performance.now(), true);
+    UI.showInfo(true);
+    this.drawGen++;
+  },
+  /** Locks a gate shut for everyone, or opens it again for your people. */
+  toggleGate(b) {
+    if (!b || !CONFIG.buildings[b.type].gate || b.progress < 1) return;
+    b.locked = !b.locked;
+    Nav.setGate(b);
+    // anyone of yours standing in the gateway steps out of it
+    for (const u of this.world.units) if (u.alive && b.locked && u.x >= b.i && u.x < b.i + b.w && u.y >= b.j && u.y < b.j + b.h) {
+      const n = Nav.nearest(u.x, u.y, -1, 3); if (n) { u.x = n.x; u.y = n.y; }
+    }
+    Sound.play(b.locked ? 'gateLock' : 'gateOpen');
+    UI.msg(b.locked ? 'Gate locked: nobody can pass, not even your own people.' : 'Gate unlocked: it opens for your people and stays shut to enemies.', 2600);
+    UI.showInfo(true);
   },
   cancelTrain(b, q) {
     if (Production.cancel(this.world, b, q)) { Sound.play('cancel'); UI.showInfo(true); }

@@ -19,7 +19,33 @@ const Build = {
     const def = CONFIG.buildings[type], pl = world.players[owner];
     if (def.age > pl.age) return `Needs the ${CONFIG.ages[def.age - 1].name}.`;
     if (def.needs && !world.buildings.some((b) => !b.dead && b.owner === owner && b.type === def.needs && b.progress >= 1)) return `Needs a finished ${CONFIG.buildings[def.needs].name}.`;
+    if (def.extraNeedsAge && pl.age < def.extraNeedsAge && world.buildings.some((b) => !b.dead && b.owner === owner && b.type === type))
+      return `A second ${def.name} needs the ${CONFIG.ages[def.extraNeedsAge - 1].name}.`;
     return '';
+  },
+  /** Your own wall piece on this tile, which a gate may replace. */
+  ownWall(world, k, owner) {
+    const id = world.map.blocker[k], b = id >= 0 ? world.entities[id] : null;
+    return b && b.kind === KIND.BUILDING && !b.dead && b.owner === owner && CONFIG.buildings[b.type].wall ? b : null;
+  },
+  /** The tiles of a straight wall from one tile to another (no gaps, at most walls.maxLength long). */
+  lineTiles(i0, j0, i1, j1) {
+    const out = [], di = Math.abs(i1 - i0), dj = Math.abs(j1 - j0), si = i1 > i0 ? 1 : -1, sj = j1 > j0 ? 1 : -1;
+    let i = i0, j = j0, err = di - dj;
+    for (let n = 0; n <= CONFIG.walls.maxLength * 2; n++) {
+      out.push([i, j]);
+      if ((i === i1 && j === j1) || out.length >= CONFIG.walls.maxLength) break;
+      const e2 = 2 * err;
+      if (e2 > -dj) { err -= dj; i += si; }
+      if (e2 < di) { err += di; j += sj; }
+    }
+    return out;
+  },
+  /** Lays a whole wall line: every tile that can take a piece and can be paid for. Returns the new pieces. */
+  placeLine(world, type, tiles, owner) {
+    const out = [];
+    for (const [i, j] of tiles) { const b = this.place(world, type, i, j, owner); if (b) out.push(b); }
+    return out;
   },
   /** Can this building go with its top corner on tile (i, j)? '' if so, else the reason.
       bad[] (optional) gets 1 for every tile that is in the way, row by row. */
@@ -35,7 +61,7 @@ const Build = {
       const k = b * N + a;
       if (Fog.on && !Fog.explored(owner, k)) { flag(q, 'You have not explored this ground yet.'); continue; }
       if (map.terrain[k] <= T.SHALLOW) { flag(q, 'Buildings cannot stand in water.'); continue; }
-      if (map.blocker[k] >= 0 || world.farmAt[k] >= 0) { flag(q, 'Something is in the way.'); continue; }
+      if ((map.blocker[k] >= 0 && !(CONFIG.buildings[type].gate && this.ownWall(world, k, owner))) || world.farmAt[k] >= 0) { flag(q, 'Something is in the way.'); continue; }
       const top = Math.max(map.hv[b * V + a], map.hv[b * V + a + 1], map.hv[(b + 1) * V + a], map.hv[(b + 1) * V + a + 1]);
       if (top - lo > CONFIG.construction.maxSlope) flag(q, 'The ground is too steep here.');
     }
@@ -52,6 +78,11 @@ const Build = {
     const def = CONFIG.buildings[type], pl = world.players[owner], [w, h] = def.size;
     if (this.locked(world, owner, type) || this.missing(pl, def.cost) || this.check(world, type, i, j, null, owner)) return null;
     this.pay(pl, def.cost);
+    if (def.gate) {
+      // a gate takes the place of the wall pieces it is put on
+      const N = world.map.N;
+      for (let y = j; y < j + h; y++) for (let x = i; x < i + w; x++) { const wb = this.ownWall(world, y * N + x, owner); if (wb) world.removeBuilding(wb, false, true); }
+    }
     for (let q = world.stumps.length - 1; q >= 0; q--) {
       const s = world.stumps[q];
       if (s.i >= i && s.i < i + w && s.j >= j && s.j < j + h) { s.dead = true; world.stumps.splice(q, 1); }
@@ -89,8 +120,15 @@ const Build = {
   complete(world, b) {
     b.hp = b.maxHp;
     world.finishBuilding(b);
+    if (CONFIG.buildings[b.type].gate) Nav.setGate(b);
     if (b.type === 'farm') { world.setGround(b, T.FARM); b.grow = 0; b.batch = 0; }
-    if (b.owner === 0) {
+    const def0 = CONFIG.buildings[b.type];
+    if (b.owner === 0 && def0.wall) {
+      // one quiet knock per piece; the message only when the last piece of the line is done
+      Game.sfx('wallPiece', b);
+      if (!world.buildings.some((o) => !o.dead && o.owner === 0 && o.type === b.type && o.progress < 1)) UI.msg(`${def0.name} finished.`, 2200);
+      if (world.selection.includes(b.id)) UI.showInfo(true);
+    } else if (b.owner === 0) {
       Game.sfx('built', b);
       UI.msg(`${CONFIG.buildings[b.type].name} finished.`, 2200);
       Tutorial.event('built');
@@ -255,7 +293,7 @@ Object.assign(Sim, {
     }
   },
   doFarm(world, u) {
-    const f = world.entities[u.order.target], F = CONFIG.farm, cap = CONFIG.units.villager.carry;
+    const f = world.entities[u.order.target], F = CONFIG.farm, cap = Stats.carry(world, u.owner);
     if (!f || f.dead || f.type !== 'farm' || f.owner !== u.owner) {
       if (u.carry > 0 && u.state !== 'toDrop') this.startDrop(world, u);
       if (u.order && u.state === 'toDrop') { this.doDrop(world, u, false); return; }
@@ -314,7 +352,7 @@ Object.assign(Sim, {
     if (Math.hypot(ns[0] - u.x, ns[1] - u.y) > 0.2) this.face(u, ns[0], ns[1]);
     this.workSound(u, anim, before);
     if (!ripe) { f.tended = true; return; }
-    u.workAcc += CONFIG.gather.rates.farm * DT;
+    u.workAcc += Stats.rate(world, u.owner, 'farm') * DT;
     if (u.workAcc >= 1) {
       const take = Math.max(0, Math.min(Math.floor(u.workAcc), f.batch, f.amount, cap - u.carry));
       u.workAcc -= Math.floor(u.workAcc);
@@ -356,9 +394,14 @@ Object.assign(Orders, {
 const Production = {
   /** Pays for a unit and adds it to the building's queue. Returns '' or why not. */
   enqueue(world, b, type) {
+    if (CONFIG.research[type]) return Research.enqueue(world, b, type);
     const pl = world.players[b.owner], def = CONFIG.units[type], max = CONFIG.production.queueMax;
     if (b.dead || b.progress < 1) return 'The building is not finished yet.';
-    if (!(CONFIG.buildings[b.type].trains || []).includes(type)) return `A ${CONFIG.buildings[b.type].name} cannot train that.`;
+    if (!Research.trains(world, b).includes(type)) {
+      const base = Object.keys(pl.promoted).find((k) => pl.promoted[k] === type) || type, d0 = CONFIG.units[base];
+      if ((CONFIG.buildings[b.type].trains || []).includes(base) && d0 && def.age > pl.age) return `${def.name}: needs the ${CONFIG.ages[def.age - 1].name}.`;
+      return `A ${CONFIG.buildings[b.type].name} cannot train that.`;
+    }
     if (b.queue.length >= max) return `The queue is full: ${max} at most.`;
     const miss = Build.missing(pl, def.cost);
     if (miss) return `Not enough ${Object.entries(miss).map(([r, v]) => `${r} (${v} more needed)`).join(' or ')}.`;
@@ -370,12 +413,20 @@ const Production = {
   cancel(world, b, q) {
     if (q < 0 || q >= b.queue.length) return false;
     const type = b.queue.splice(q, 1)[0];
-    Build.refund(world.players[b.owner], CONFIG.units[type].cost);
+    if (CONFIG.research[type]) Research.cancel(world, b, type);
+    else Build.refund(world.players[b.owner], CONFIG.units[type].cost);
     if (q === 0) { b.trainT = 0; b.housed = false; }
     return true;
   },
   step(world, b) {
     const pl = world.players[b.owner], type = b.queue[0], def = CONFIG.units[type];
+    const R = CONFIG.research[type];
+    if (R) {
+      b.housed = false;
+      b.trainT += DT;
+      if (b.trainT >= R.seconds) { b.trainT = 0; b.queue.shift(); Research.complete(world, b.owner, type); }
+      return;
+    }
     if (pl.pop >= world.popCap(b.owner)) {
       if (!b.housed && b.owner === 0) Game.housed(b);
       b.housed = true;
@@ -420,7 +471,9 @@ const Production = {
     Orders.move(world, [u], r.x, r.y);
   },
   /** Seconds left for the unit being trained. */
-  left(b) { return b.queue.length ? Math.max(0, CONFIG.units[b.queue[0]].trainSeconds - b.trainT) : 0; },
+  left(b) { return b.queue.length ? Math.max(0, this.seconds(b.queue[0]) - b.trainT) : 0; },
+  /** How long one thing in a queue takes: a unit's training or a research. */
+  seconds(type) { return CONFIG.research[type] ? CONFIG.research[type].seconds : CONFIG.units[type].trainSeconds; },
 };
 
 /* ---------- the world's side of buildings ---------- */
@@ -443,7 +496,7 @@ Object.assign(World.prototype, {
     Game.terrainChanged(b);
   },
   /** Tears a building down: frees its ground, pays back its queue, leaves rubble that fades. */
-  removeBuilding(b, collapse = false) {
+  removeBuilding(b, collapse = false, quiet = false) {
     if (b.dead) return;
     Combat.ungarrison(this, b);
     const N = this.map.N, def = CONFIG.buildings[b.type], pl = this.players[b.owner];
@@ -454,11 +507,13 @@ Object.assign(World.prototype, {
     }
     b.dead = true; b.blocks = false;
     if (b.progress >= 1) pl.housing -= def.housing || 0;
-    for (const t of b.queue) Build.refund(pl, CONFIG.units[t].cost);
+    for (const t of b.queue) { if (CONFIG.research[t]) Research.cancel(this, b, t); else Build.refund(pl, CONFIG.units[t].cost); }
     b.queue.length = 0;
+    if (CONFIG.buildings[b.type].gate) Nav.setGate(b);
     this.emitters = this.emitters.filter((em) => em.bid !== b.id);
     if (pl.townHall === b.id) { const next = this.buildings.find((o) => !o.dead && o.owner === b.owner && o.type === 'townHall' && o.progress >= 1); pl.townHall = next ? next.id : -1; }
     if (b.type === 'farm') this.setGround(b, T.DIRT);
+    else if (quiet) { Game.dropFromSelection(b.id); return; }
     else if (b.progress > 0) this.rubble.push({ i: b.i, j: b.j, w: b.w, h: b.h, sx: b.sx, sy: b.sy, t: CONFIG.construction.rubbleSeconds });
     if (b.progress > 0 && b.type !== 'farm') {
       const big = (b.w + b.h) / 4;

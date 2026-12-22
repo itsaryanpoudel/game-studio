@@ -23,22 +23,25 @@ const Combat = {
   enemies(a, b) { return a >= 0 && b >= 0 && a !== b; },
   isRanged(u) { const d = CONFIG.units[u.type]; return !!d && d.range > 0; },
   canAttack(u) { const d = CONFIG.units[u.type]; return !u.animal && !!d && d.attack > 0; },
+  /** Rams and trebuchets only ever attack buildings. */
+  onlyBuildings(u) { const d = CONFIG.units[u.type]; return !!d && !!d.buildingsOnly; },
   sight(e) {
     const d = this.def(e);
     if (e.kind === KIND.BUILDING) return e.progress < 1 ? 2 : d.sight !== undefined ? d.sight : 4;
     return (d && d.sight) || 4;
   },
   /** How close a unit has to be to strike (or shoot) the target. */
-  reach(u, t) {
+  reach(u, t, world = Game.world) {
     const d = CONFIG.units[u.type];
-    if (d.range > 0) return d.range + (t.kind === KIND.UNIT ? t.radius : 0) + 0.1;
+    if (d.range > 0) return Stats.range(world, u) + (t.kind === KIND.UNIT ? t.radius : 0) + 0.1;
     return t.kind === KIND.UNIT ? u.radius + t.radius + 0.35 : u.radius + 0.45;
   },
   dist(u, t) { return t.kind === KIND.BUILDING ? rectDist(u.x, u.y, t.i, t.j, t.w, t.h) : Math.hypot(t.x - u.x, t.y - u.y); },
   /** Is t still something u can go on fighting? */
   valid(world, u, t) {
     if (!t || t.gone) return false;
-    if (t.kind === KIND.BUILDING) return !t.dead && t.owner !== u.owner;
+    if (t.kind === KIND.BUILDING) return !t.dead && t.owner !== u.owner && t.owner >= 0;
+    if (this.onlyBuildings(u)) return false;
     if (!t.alive || t.inside >= 0) return false;
     if (t.animal) return t.owner !== u.owner || t.type !== 'sheep';
     if (!this.enemies(u.owner, t.owner)) return false;
@@ -47,7 +50,8 @@ const Combat = {
   /** The best enemy within r tiles: soldiers first, then villagers, then (if allowed) buildings. */
   scan(world, u, r, buildings) {
     let best = null, bestS = Infinity;
-    Sim.near(world, u.x, u.y, r, (v) => {
+    if (this.onlyBuildings(u)) buildings = true;
+    else Sim.near(world, u.x, u.y, r, (v) => {
       if (v.animal || !v.alive || v.inside >= 0 || !this.enemies(u.owner, v.owner)) return;
       const s = Math.hypot(v.x - u.x, v.y - u.y) + (v.type === 'villager' ? 2 : 0);
       if (s < bestS) { bestS = s; best = v; }
@@ -70,7 +74,7 @@ const Combat = {
     const o = u.order, def = CONFIG.units[u.type];
     if (!o) {
       if (u.stance === 'passive') return;
-      const r = u.stance === 'stand' ? (def.range > 0 ? def.range + 0.3 : u.radius + 0.9) : def.sight;
+      const r = u.stance === 'stand' ? (def.range > 0 ? Stats.range(world, u) + 0.3 : u.radius + 0.9) : Math.max(def.sight, def.siege ? Stats.range(world, u) : 0);
       const t = this.scan(world, u, r, false);
       if (t) this.engage(u, t, null);
       return;
@@ -126,7 +130,7 @@ const Combat = {
   hitBuilding(world, from, b, amount, kind) {
     if (b.dead) return;
     const def = CONFIG.buildings[b.type];
-    let dmg = Math.max(CONFIG.combat.minDamage, amount - (def.armor ? def.armor[kind] || 0 : 0)) + this.bonus(from, b);
+    let dmg = Math.max(CONFIG.combat.minDamage, amount - Stats.armor(world, b, kind)) + this.bonus(from, b);
     if (world.map.heightAt(from.x, from.y) > b.baseH + 0.5) dmg *= 1 + CONFIG.combat.highGroundBonus;
     b.hp -= dmg; b.hurtAt = world.tick;
     if (b.owner === 0 && this.enemies(from.owner, 0)) Game.underAttack(b, from);
@@ -148,19 +152,20 @@ const Combat = {
     const def = CONFIG.buildings[b.type];
     if (!def.attack || b.progress < 1) return;
     if ((b.cool -= DT) > 0) return;
-    const r = def.range + Math.max(b.w, b.h) / 2;
+    const range = Stats.range(world, b), r = range + Math.max(b.w, b.h) / 2;
     let best = null, bestD = Infinity;
     Sim.near(world, b.x, b.y, r + 0.5, (v) => {
       if (v.animal || !v.alive || v.inside >= 0 || !this.enemies(b.owner, v.owner)) return;
       const d = rectDist(v.x, v.y, b.i, b.j, b.w, b.h);
-      if (d <= def.range && d < bestD) { bestD = d; best = v; }
+      if (d <= range && d < bestD) { bestD = d; best = v; }
     });
     if (!best) { b.cool = 0.3; return; }
     b.cool = def.reload;
+    const atk = Stats.attack(world, b), z = b.type === 'watchTower' ? 62 : b.type === 'castle' ? 70 : 44;
     const extra = Math.min(5, Math.floor((b.garrison ? b.garrison.length : 0) / CONFIG.combat.arrowsPerGarrison));
     for (let q = 0; q <= extra; q++) {
       const a = (q / (extra + 1)) * TAU + hash2(b.id, world.tick, q) * 1.3, rr = Math.min(b.w, b.h) * 0.3;
-      world.shots.fire(b, best, def.attack, 'arrow', { x: b.x + Math.cos(a) * rr, y: b.y + Math.sin(a) * rr, z0: 44 + (q % 3) * 8 });
+      world.shots.fire(b, best, atk, 'arrow', { x: b.x + Math.cos(a) * rr, y: b.y + Math.sin(a) * rr, z0: z + (q % 3) * 8 });
     }
     Game.sfx('bow', b);
   },
@@ -256,7 +261,20 @@ Object.assign(Sim, {
     const def = CONFIG.units[u.type];
     // a defensive soldier does not chase too far from where they were standing
     if (o.auto && o.home && u.stance === 'defensive' && Math.hypot(u.x - o.home.x, u.y - o.home.y) > CONFIG.combat.leash) { this.goBack(world, u, o.home); return; }
-    const reach = Combat.reach(u, t), d = Combat.dist(u, t);
+    const reach = Combat.reach(u, t, world), d = Combat.dist(u, t);
+    // catapults and trebuchets cannot hit what is right next to them: back off a little first
+    if (def.minRange && d < def.minRange) {
+      if (def.packSeconds && this.packStep(world, u, false)) return;
+      if (u.state !== 'backoff') {
+        if ((o.backed = (o.backed || 0) + 1) > 3) { this.attackDone(world, u); return; }
+        this.backOff(world, u, t, def.minRange + 0.6);
+      }
+      const r = this.follow(world, u);
+      if (r === 'done' || r === 'stuck') u.state = 'idle';
+      return;
+    }
+    if (u.state === 'backoff') u.state = 'idle';
+    if (def.packSeconds && this.packStep(world, u, d <= reach + (u.state === 'strike' ? 0.25 : 0))) return;
     const fx = t.kind === KIND.BUILDING ? clamp(u.x, t.i, t.i + t.w) : t.x, fy = t.kind === KIND.BUILDING ? clamp(u.y, t.j, t.j + t.h) : t.y;
     const inReach = d <= reach + (u.state === 'strike' ? 0.25 : 0);
     if (inReach) {
@@ -269,12 +287,17 @@ Object.assign(Sim, {
       }
       if (u.striking === t.id && u.anim === 'attack' && u.at >= u.strikeAt) {
         u.striking = -1;
-        if (def.range > 0) {
-          world.shots.fire(u, t, def.attack, def.shot || 'arrow', { z0: def.shot === 'javelin' ? 20 : 17 });
+        const atk = Stats.attack(world, u);
+        if (def.siege && def.range > 0) {
+          const m = Stats.mods(world, u.owner), spread = (t.kind === KIND.BUILDING ? 0.45 : 0.85) * (m ? m.siegeAcc : 1);
+          world.shots.fire(u, t, atk, def.shot, { z0: def.shot === 'boulder' ? 34 : 22, spread, seed: world.tick });
+          Game.sfx('siegeFire', u);
+        } else if (def.range > 0) {
+          world.shots.fire(u, t, atk, def.shot || 'arrow', { z0: def.shot === 'javelin' ? 20 : def.cavalry ? 26 : 17 });
           Game.sfx(def.shot === 'javelin' ? 'throw' : 'bow', u);
         } else {
-          this.damage(world, u, t, def.attack, 'melee');
-          Game.sfx(t.kind === KIND.BUILDING ? 'hitWood' : u.type === 'militia' ? 'sword' : u.type === 'spearman' ? 'spear' : 'hit', u);
+          this.damage(world, u, t, atk, 'melee');
+          Game.sfx(u.type === 'batteringRam' ? 'ram' : t.kind === KIND.BUILDING ? 'hitWood' : u.type === 'militia' || u.type === 'swordsman' ? 'sword' : u.type === 'spearman' || u.type === 'pikeman' ? 'spear' : 'hit', u);
         }
       }
       if (u.anim === 'attack' && u.at > 0.62) this.setAnim(u, 'idle');
@@ -298,6 +321,24 @@ Object.assign(Sim, {
       u.repaths++;
       Paths.request(u, this.attackGoal(u, t, reach));
     }
+  },
+  /** Trebuchets: set up (unpack) to shoot, pack up to move. Returns true while busy changing. */
+  packStep(world, u, wantShoot) {
+    const def = CONFIG.units[u.type];
+    if (u.packed === undefined) u.packed = true;
+    if (wantShoot !== u.packed) { u.packT = 0; return false; }   // already as needed
+    if (u.packT === 0 || u.anim !== 'pack') { Paths.cancel(u); this.setAnim(u, 'pack'); Game.sfx('pack', u); }
+    u.packT += DT;
+    u.state = 'pack';
+    if (u.packT >= def.packSeconds) { u.packed = !u.packed; u.packT = 0; this.setAnim(u, 'idle'); u.state = 'idle'; return false; }
+    return true;
+  },
+  /** Steps away from a target that is too close to shoot. */
+  backOff(world, u, t, want) {
+    const dx = u.x - t.x, dy = u.y - t.y, d = Math.hypot(dx, dy) || 1, far = want + (t.kind === KIND.BUILDING ? Math.max(t.w, t.h) / 2 : 0);
+    const n = Nav.nearest(t.x + (dx / d) * far, t.y + (dy / d) * far, -1, 4);
+    u.state = 'backoff';
+    if (n) Paths.request(u, { kind: 'pt', x: n.x, y: n.y }); else { u.path = null; u.waiting = false; }
   },
   attackGoal(u, t, reach) {
     if (t.kind === KIND.UNIT) return { kind: 'near', x: t.x, y: t.y, r: Math.max(0.5, reach - 0.25) };

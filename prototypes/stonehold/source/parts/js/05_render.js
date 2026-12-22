@@ -592,10 +592,10 @@ const Renderer = {
     ctx.fillStyle = f > 0.5 ? '#6ad84e' : f > 0.25 ? '#e8c43a' : '#e0452c';
     ctx.fillRect(x - w / 2, y, w * f, h);
   },
-  unitRing(u) { return u.type === 'scout' ? 14 : u.type === 'boar' ? 12 : u.type === 'deer' ? 11 : 9.5; },
+  unitRing(u) { const d = CONFIG.units[u.type]; return d && d.siege ? (u.type === 'trebuchet' ? 34 : 26) : d && d.cavalry ? 14 : u.type === 'boar' ? 12 : u.type === 'deer' ? 11 : 9.5; },
   drawUnit(ctx, u, world, alpha) {
     const sx = u.sx, sy = u.sy, sel = this.sel.has(u.id);
-    const sh = UnitArt.shadow, big = u.type === 'scout' ? 1.45 : u.type === 'boar' || u.type === 'deer' ? 1.15 : 1;
+    const ud = CONFIG.units[u.type], sh = UnitArt.shadow, big = ud && ud.siege ? (u.type === 'trebuchet' ? 3.6 : 3.1) : ud && ud.cavalry ? 1.45 : u.type === 'boar' || u.type === 'deer' ? 1.15 : 1;
     const wading = !u.carcass && Nav.walk[Math.floor(u.y) * Nav.N + Math.floor(u.x)] === 2;
     if (!wading && u.state !== 'corpse') { ctx.globalAlpha = u.state === 'dying' ? 0.6 : 1; ctx.drawImage(sh.c, sx - sh.ox * big + 2, sy - sh.oy * big + 1, sh.c.width * big, sh.c.height * big); ctx.globalAlpha = 1; }
     if (sel) {
@@ -650,6 +650,19 @@ const Renderer = {
     for (const s of world.shots.list) {
       if (!s.on && s.stuck <= 0) continue;
       if (fogOn && !Fog.sees(0, s.x0, s.y0) && !Fog.sees(0, s.x, s.y)) continue;
+      if (s.kind === 'stone' || s.kind === 'boulder') {
+        if (!s.on) continue;
+        const t = clamp((s.t + alpha * DT) / s.dur, 0, 1), x = lerp(s.x0, s.x, t), y = lerp(s.y0, s.y, t), gz = map.heightAt(x, y) * 16;
+        const gx = (x - y) * 32, gy = (x + y) * 16 - gz, z = lerp(s.z0, s.z1, t) + s.arc * 4 * t * (1 - t), r = s.kind === 'boulder' ? 6.2 : 4.6;
+        // its shadow on the ground, then the stone up in the air with a little spin
+        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(gx, gy, r * 1.2, r * 0.55, 0, 0, TAU); ctx.fill();
+        const sy = gy - z, rot = (s.t + alpha * DT) * 9;
+        ctx.fillStyle = '#3a342c'; ctx.beginPath(); ctx.arc(gx, sy, r + 0.8, 0, TAU); ctx.fill();
+        ctx.fillStyle = s.kind === 'boulder' ? '#8d8576' : '#9d9586'; ctx.beginPath(); ctx.arc(gx, sy, r, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,250,235,0.35)'; ctx.beginPath(); ctx.arc(gx - r * 0.3, sy - r * 0.35, r * 0.4, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(40,34,28,0.6)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(gx + Math.cos(rot) * r * 0.7, sy + Math.sin(rot) * r * 0.7); ctx.lineTo(gx - Math.cos(rot) * r * 0.2, sy - Math.sin(rot) * r * 0.2); ctx.stroke();
+        continue;
+      }
       const len = s.kind === 'javelin' ? 9 : s.kind === 'arrow' ? 6.5 : 7;
       if (!s.on) {
         // stuck in the ground, leaning back the way it came
@@ -888,6 +901,7 @@ const Renderer = {
   },
   /** The building you are placing: green or red tiles under it, and a see-through picture on top. */
   drawPlacement(ctx, world, time, top) {
+    if (Game.placing.wall) { this.drawWallPlacement(ctx, world, time, top); return; }
     const P = Game.placing, def = CONFIG.buildings[P.type], [w, h] = def.size, map = world.map, V = map.N + 1;
     const lo = world.footprintLow(clamp(P.i, 0, map.N - w), clamp(P.j, 0, map.N - h), w, h);
     if (!top) {
@@ -903,7 +917,7 @@ const Renderer = {
       return;
     }
     const p = isoProject(P.i + w / 2, P.j + h / 2, lo);
-    const sp = P.type === 'farm' ? BuildArt.farm.rows[3] : BuildArt.get(P.type, world.players[0].color);
+    const sp = P.type === 'farm' ? BuildArt.farm.rows[3] : def.gate ? BuildArt.piece(P.type, world.players[0].color, world.players[0].age, 'shut') : BuildArt.get(P.type, world.players[0].color, world.players[0].age);
     ctx.globalAlpha = P.why ? 0.45 : 0.62;
     if (P.type === 'farm') { const so = BuildArt.farm.soil; ctx.drawImage(so.c, p[0] - so.ax / SS, p[1] - so.ay / SS, so.w / SS, so.h / SS); for (const r of sp) ctx.drawImage(r.c, p[0] - r.ax / SS, p[1] - r.ay / SS, r.w / SS, r.h / SS); }
     else ctx.drawImage(sp.c, p[0] - sp.ax / SS, p[1] - sp.ay / SS, sp.w / SS, sp.h / SS);
@@ -913,6 +927,48 @@ const Renderer = {
     ctx.beginPath(); ctx.ellipse(p[0], p[1], R, R * 0.5, 0, 0, TAU);
     ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 4 / Camera.zoom; ctx.stroke();
     ctx.strokeStyle = P.why ? `rgba(255,140,110,${0.6 + 0.4 * pulse})` : `rgba(200,255,170,${0.6 + 0.4 * pulse})`; ctx.lineWidth = 2 / Camera.zoom; ctx.stroke();
+  },
+  /** A wall being dragged out: a tile under each piece (green, red where it cannot go, orange where you
+      cannot pay for it) and the pieces themselves joined up, see-through, on top. */
+  drawWallPlacement(ctx, world, time, top) {
+    const P = Game.placing, map = world.map, V = map.N + 1, tiles = P.tiles || [], pl = world.players[0];
+    if (!top) {
+      tiles.forEach(([i, j], q) => {
+        if (!map.inside(i, j)) return;
+        const bad = P.bad[q];
+        const pts = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([x, y]) => isoProject(x, y, map.hv[Math.min(map.N, y) * V + Math.min(map.N, x)]));
+        polyPath(ctx, pts);
+        ctx.fillStyle = bad === 1 ? 'rgba(230,60,40,0.42)' : bad === 2 ? 'rgba(240,160,40,0.42)' : 'rgba(110,230,90,0.36)'; ctx.fill();
+        ctx.strokeStyle = bad === 1 ? 'rgba(255,120,100,0.9)' : bad === 2 ? 'rgba(255,200,110,0.9)' : 'rgba(190,255,170,0.85)'; ctx.lineWidth = 1.2 / Camera.zoom; ctx.stroke();
+      });
+      return;
+    }
+    const good = new Set();
+    tiles.forEach(([i, j], q) => { if (!P.bad[q]) good.add(j * map.N + i); });
+    const order = tiles.map((t, q) => [t[0], t[1], q]).filter((t) => !P.bad[t[2]]).sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+    ctx.globalAlpha = 0.66;
+    for (const [i, j] of order) {
+      let m = 0;
+      for (let q = 0; q < 8; q++) {
+        const [dx, dy] = WALL_DIRS[q], ni = i + dx, nj = j + dy;
+        if (!map.inside(ni, nj)) continue;
+        if (good.has(nj * map.N + ni)) { m |= 1 << q; continue; }
+        const id = map.blocker[nj * map.N + ni], o = id >= 0 ? world.entities[id] : null;
+        if (o && o.kind === KIND.BUILDING && !o.dead && o.owner === 0 && (CONFIG.buildings[o.type].wall || CONFIG.buildings[o.type].gate || o.type === 'watchTower')) m |= 1 << q;
+      }
+      for (const q of [1, 3, 5, 7]) if (m & (1 << q) && (m & (1 << ((q + 7) % 8)) || m & (1 << ((q + 1) % 8)))) m &= ~(1 << q);
+      const sp = BuildArt.piece(P.type, pl.color, pl.age, m), p = isoProject(i + 0.5, j + 0.5, map.heightAt(i + 0.5, j + 0.5));
+      ctx.drawImage(sp.c, p[0] - sp.ax / SS, p[1] - sp.ay / SS, sp.w / SS, sp.h / SS);
+    }
+    ctx.globalAlpha = 1;
+    // rings at the two ends so it is clear what the finger is dragging
+    const pulse = 0.5 + 0.5 * Math.sin(time * 4);
+    for (const t of tiles.length > 1 ? [tiles[0], tiles[tiles.length - 1]] : tiles.slice(0, 1)) {
+      const p = isoProject(t[0] + 0.5, t[1] + 0.5, map.heightAt(t[0] + 0.5, t[1] + 0.5));
+      ctx.beginPath(); ctx.ellipse(p[0], p[1], 30, 15, 0, 0, TAU);
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 4 / Camera.zoom; ctx.stroke();
+      ctx.strokeStyle = P.why ? `rgba(255,140,110,${0.6 + 0.4 * pulse})` : `rgba(200,255,170,${0.6 + 0.4 * pulse})`; ctx.lineWidth = 2 / Camera.zoom; ctx.stroke();
+    }
   },
   drawParticles(ctx, pool, reduced) {
     const puff = Art.fx.puff, smoke = Art.fx.smoke;

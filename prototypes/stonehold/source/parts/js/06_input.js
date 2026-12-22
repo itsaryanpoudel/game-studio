@@ -64,6 +64,8 @@ const Input = {
     if (this.ptrs.size === 1) {
       this.mode = 'press';
       Camera.vx = Camera.vy = 0;
+      // walls: one finger draws the line from where it touches to where it lifts (two fingers still move the map)
+      if (Game.placing && Game.placing.wall) { this.mode = 'wallPress'; return; }
       if (Game.placing) {
         const c = Game.placementScreen(), [bw, bh] = CONFIG.buildings[Game.placing.type].size;
         const R = Math.max(54, (bw + bh) * 18 * Camera.zoom);
@@ -84,6 +86,11 @@ const Input = {
     if (!p) return;
     p.x = e.clientX; p.y = e.clientY;
     if (this.mode === 'place') { if (this.ptrs.size === 1) Game.movePlacement(p.x + p.ox, p.y + p.oy); p.lx = p.x; p.ly = p.y; return; }
+    if (this.mode === 'wallPress' && this.ptrs.size === 1 && Math.hypot(p.x - p.sx, p.y - p.sy) > CONFIG.touch.tapSlop) { this.mode = 'wall'; Sound.play('tick'); }
+    if (this.mode === 'wall') {
+      if (this.ptrs.size === 1 && Game.placing) { Game.placing.dragged = true; Game.wallLine(p.sx, p.sy, p.x, p.y); }
+      p.lx = p.x; p.ly = p.y; return;
+    }
     if (this.mode === 'press' || this.mode === 'hold') {
       if (Math.hypot(p.x - p.sx, p.y - p.sy) > CONFIG.touch.tapSlop) {
         clearTimeout(this.longTimer); clearTimeout(this.infoTimer);
@@ -115,6 +122,7 @@ const Input = {
     this.ptrs.delete(e.pointerId);
     clearTimeout(this.longTimer); clearTimeout(this.infoTimer);
     if (this.mode === 'press' && !cancelled) this.tap(p.x, p.y);
+    else if (this.mode === 'wallPress' && !cancelled && Game.placing) { Game.wallLine(p.x, p.y, p.x, p.y); Sound.play('tick'); }
     else if (this.mode === 'hold') { Tooltip.hide(); this.hideBox(); }
     else if (this.mode === 'box') { this.hideBox(); if (!cancelled) Game.boxSelect(p.sx, p.sy, p.x, p.y); }
     else if (this.mode === 'pan' && !cancelled) this.fling();
