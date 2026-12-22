@@ -1,0 +1,198 @@
+<canvas id="game"></canvas>
+
+<div id="hud" hidden>
+  <div id="topbar" class="wood">
+    <div class="grp" id="resGrp">
+      <div class="chip" id="cFood" data-tip="food"><i class="ico" data-icon="food"></i><b>0</b></div>
+      <div class="chip" id="cWood" data-tip="wood"><i class="ico" data-icon="wood"></i><b>0</b></div>
+      <div class="chip" id="cGold" data-tip="gold"><i class="ico" data-icon="gold"></i><b>0</b></div>
+      <div class="chip" id="cStone" data-tip="stone"><i class="ico" data-icon="stone"></i><b>0</b></div>
+      <div class="chip" id="cPop" data-tip="pop"><i class="ico" data-icon="pop"></i><b>0/0</b></div>
+      <button class="chip tap" id="cIdle" data-tip="idleChip" aria-label="Idle villagers"><i class="ico" data-icon="idle"></i><b>0</b></button>
+    </div>
+    <div class="grp" id="ctlGrp">
+      <div class="chip" id="ageChip" data-tip="age"><i class="ico" data-icon="age"></i><span>Hearth Age</span></div>
+      <div class="chip" id="clock" data-tip="clock"><b>00:00</b></div>
+      <button class="btn" id="pauseBtn" data-tip="pause" aria-label="Pause"><i class="ico" data-icon="pause"></i></button>
+      <button class="btn" id="speedBtn" data-tip="speed" aria-label="Game speed">1x</button>
+      <button class="btn" id="menuBtn" data-tip="menu" aria-label="Menu"><i class="ico" data-icon="menu"></i></button>
+    </div>
+  </div>
+
+  <div id="leftbar">
+    <button class="btn" id="selModeBtn" data-tip="selmode" aria-label="Select Mode" aria-pressed="false"><i class="ico" data-icon="box"></i></button>
+    <button class="btn" id="idleBtn" data-tip="idle" aria-label="Next idle villager"><i class="ico" data-icon="idle"></i></button>
+    <button class="btn" id="homeBtn" data-tip="home" aria-label="Town Hall"><i class="ico" data-icon="townhall"></i></button>
+    <button class="btn" id="armyBtn" data-tip="army" aria-label="All military"><i class="ico" data-icon="army"></i></button>
+    <button class="btn dim" id="deselBtn" data-tip="deselect" aria-label="Deselect"><i class="ico" data-icon="deselect"></i></button>
+  </div>
+
+  <div id="cmds" class="stone" hidden>
+    <button class="btn" id="buildBtn" data-tip="build" aria-label="Build"><i class="ico" data-icon="build"></i></button>
+    <button class="btn cost" id="trainBtn" data-tip="train" aria-label="Train villager"><i class="ico" data-icon="train"></i><span class="c"><i class="ico" data-icon="food"></i>50</span><em hidden></em></button>
+    <button class="btn" id="rallyBtn" data-tip="rally" aria-label="Set rally point"><i class="ico" data-icon="rally"></i></button>
+    <button class="btn cost" id="reseedBtn" data-tip="reseed" aria-label="Reseed farm"><i class="ico" data-icon="reseed"></i><span class="c"><i class="ico" data-icon="wood"></i>60</span></button>
+    <button class="btn" id="autoBtn" data-tip="auto" aria-label="Auto-reseed" aria-pressed="true"><i class="ico" data-icon="reseed"></i><span class="tag">AUTO</span></button>
+    <button class="btn" id="stopBtn" data-tip="stop" aria-label="Stop"><i class="ico" data-icon="stop"></i></button>
+    <button class="btn" id="returnBtn" data-tip="return" aria-label="Return resources"><i class="ico" data-icon="return"></i></button>
+    <button class="btn" id="deleteBtn" data-tip="delete" aria-label="Delete"><i class="ico" data-icon="delete"></i></button>
+    <button class="btn" id="backBtn" data-tip="back" aria-label="Back"><i class="ico" data-icon="back"></i></button>
+  </div>
+  <div id="placeBar" class="stone" hidden>
+    <div id="placeText"></div>
+    <div class="row">
+      <button class="btn big" id="placeNo" aria-label="Cancel"><i class="ico" data-icon="cancel"></i>Cancel</button>
+      <button class="btn gold big" id="placeYes" aria-label="Build here"><i class="ico" data-icon="confirm"></i>Build here</button>
+    </div>
+  </div>
+  <div id="rallyBar" class="stone" hidden>
+    <div>Tap where new villagers should go.</div>
+    <button class="btn big" id="rallyNo" aria-label="Cancel"><i class="ico" data-icon="cancel"></i>Cancel</button>
+  </div>
+  <div id="selBox" hidden></div>
+
+  <div id="mmBox" class="stone"><canvas id="minimap"></canvas></div>
+
+  <div id="info" class="wood" hidden>
+    <canvas id="portrait" width="176" height="176"></canvas>
+    <div class="txt">
+      <div id="iname"></div>
+      <div id="isub"></div>
+      <div class="hp" id="ihp"><i></i><span></span></div>
+      <div id="istats"></div>
+      <div id="iqueue" hidden></div>
+      <div id="igroup" hidden></div>
+    </div>
+  </div>
+
+  <div id="messages"></div>
+  <div id="fps" hidden></div>
+
+  <div id="pauseBanner" class="parch" hidden>
+    <h2>Paused</h2>
+    <p id="pauseWhy">The game is paused.</p>
+    <button class="btn gold big" id="resumeBtn">Resume</button>
+  </div>
+
+  <div id="tutorial" class="parch" hidden>
+    <h3 id="tutTitle"></h3>
+    <p id="tutText"></p>
+    <div class="row">
+      <div id="tutDots"></div>
+      <button class="btn" id="tutSkip">Skip tutorial</button>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip" class="parch" hidden></div>
+
+<div id="mainMenu" class="screen" hidden>
+  <div class="stack">
+    <h1 id="title">STONEHOLD</h1>
+    <p id="subtitle">Build a realm. Hold the land.</p>
+    <button class="btn gold mbtn" id="mContinue" hidden>Continue</button>
+    <button class="btn mbtn" id="mNew">New Game</button>
+    <button class="btn mbtn" id="mSettings">Settings</button>
+    <button class="btn mbtn" id="mHowto">How to Play</button>
+  </div>
+</div>
+
+<div id="setup" class="screen" hidden>
+  <div class="panel parch" style="width:min(760px,100%)">
+    <h2>New Game</h2>
+    <div class="opts">
+      <div><h4>Map size</h4><div class="seg" id="optSize"></div></div>
+      <div><h4>Map type</h4><div class="seg" id="optType"></div></div>
+      <div><h4>Opponents</h4><div class="seg" id="optOpp"></div></div>
+      <div><h4>Your colour</h4><div class="seg" id="optColor"></div></div>
+      <div><h4>Starting resources</h4><div class="seg" id="optRes"></div></div>
+      <div><h4>Population limit</h4><div class="seg" id="optPop"></div></div>
+    </div>
+    <h4>Map seed</h4>
+    <div class="seedrow"><output id="seedOut">0</output><button class="btn" id="seedBtn">New seed</button><button class="btn" id="seedSameBtn" hidden>Last map</button></div>
+    <div class="foot">
+      <button class="btn big" id="setupBack">Back</button>
+      <button class="btn gold big" id="setupStart">Start</button>
+    </div>
+  </div>
+</div>
+
+<div id="settings" class="screen" hidden>
+  <div class="panel parch" style="width:min(520px,100%)">
+    <h2>Settings</h2>
+    <div class="toggle"><span>Battery Saver<br><small>30 frames a second, fewer effects</small></span><button class="btn" id="sSaver">Off</button></div>
+    <div class="toggle"><span>Show frame rate</span><button class="btn" id="sFps">Off</button></div>
+    <div class="toggle" id="sFullRow" hidden><span>Full screen</span><button class="btn" id="sFull">Off</button></div>
+    <h4>Sound effects volume: <span id="sVolOut">70</span></h4>
+    <input class="range" type="range" id="sVol" min="0" max="100" step="5" value="70">
+    <div class="toggle"><span>Touch tutorial</span><button class="btn" id="sTut">Show again</button></div>
+    <div class="foot"><button class="btn gold big" id="settingsClose">Done</button></div>
+  </div>
+</div>
+
+<div id="howto" class="screen" hidden>
+  <div class="panel parch howto">
+    <h2>How to Play</h2>
+    <h4>Looking around</h4>
+    <ul>
+      <li><b>Drag one finger</b> on the map to move the camera. Let go while moving and it glides.</li>
+      <li><b>Pinch with two fingers</b> to zoom in and out. Move both fingers together to pan.</li>
+      <li><b>Tap or drag on the minimap</b> (bottom left) to jump anywhere.</li>
+      <li>The <b>Town Hall button</b> on the left edge brings you home.</li>
+    </ul>
+    <h4>Inspecting</h4>
+    <ul>
+      <li><b>Tap</b> a tree, bush, mine, fish or Town Hall to see what it holds. You don't have to be exact.</li>
+      <li>The <b>X button</b> on the left clears your selection. Tapping empty ground does too.</li>
+      <li><b>Press and hold</b> any button or resource icon to read what it does.</li>
+    </ul>
+    <h4>Building and training</h4>
+    <ul>
+      <li>Select villagers and tap the <b>hammer</b> button, then pick a building. Drag the see-through building to a green spot (or tap the ground), then tap <b>Build here</b>.</li>
+      <li>Tap a building site with villagers selected to send them to help. More builders finish sooner.</li>
+      <li><b>Houses</b> give room for 5 more people. A <b>Mill</b>, <b>Lumber Camp</b> or <b>Mining Camp</b> near the work saves long walks. A Mill unlocks <b>Farms</b>.</li>
+      <li>Select the Town Hall and tap the <b>villager</b> button to train one (50 food). Tap a waiting villager in the queue to cancel it and get the food back.</li>
+      <li>The <b>flag</b> button sets where new villagers go. Point it at a tree, mine, bush or farm and they start work there.</li>
+    </ul>
+    <h4>Time</h4>
+    <ul>
+      <li>The top bar has <b>Pause</b> and <b>Speed</b> (1x, 1.5x, 2x).</li>
+      <li>The game pauses and saves by itself when you leave the app, and saves every minute. Use <b>Continue</b> on the main menu to carry on.</li>
+      <li>Turn the iPad sideways (landscape) to play.</li>
+    </ul>
+    <div class="foot"><button class="btn gold big" id="howtoClose">Got it</button></div>
+  </div>
+</div>
+
+<div id="gameMenu" class="screen" hidden>
+  <div class="panel parch" style="width:min(380px,100%)">
+    <h2>Menu</h2>
+    <div class="stack" style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn gold big" id="gmResume">Resume</button>
+      <button class="btn big" id="gmSettings">Settings</button>
+      <button class="btn big" id="gmHowto">How to Play</button>
+      <button class="btn big" id="gmRestart">Restart this map</button>
+      <button class="btn big" id="gmQuit">Save and quit</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirm" class="screen" hidden>
+  <div class="panel parch">
+    <h2 id="cfTitle">Are you sure?</h2>
+    <p id="cfText"></p>
+    <div class="foot"><button class="btn big" id="cfNo">Cancel</button><button class="btn red big" id="cfYes">Yes</button></div>
+  </div>
+</div>
+
+<div id="loading" class="screen solid" hidden>
+  <div class="panel wood"><h2 id="loadTitle">Preparing the land…</h2><div class="loadbar"><i id="loadBar"></i></div></div>
+</div>
+
+<div id="rotate" class="screen solid" hidden>
+  <div class="panel parch notice"><div class="ipad"></div><h2>Please rotate your iPad</h2><p>Stonehold is played in landscape. The game is paused until you turn it sideways.</p></div>
+</div>
+
+<div id="small" class="screen solid" hidden>
+  <div class="panel parch notice"><h2>Make the window bigger</h2><p>This window is too small to play in. Drag the Split View divider to give Stonehold more room. The game is paused until then.</p></div>
+</div>

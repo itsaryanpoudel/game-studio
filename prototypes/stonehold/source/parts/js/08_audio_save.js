@@ -1,0 +1,390 @@
+/* ================================= AUDIO ================================= */
+/* All sounds are made with Web Audio when they play. iPad Safari only allows sound
+   after a tap, so the audio system starts on the first touch, and is resumed after
+   a phone call, Siri or locking the screen interrupts it. */
+const Sound = {
+  ctx: null, master: null, noise: null, vol: 0.7,
+  unlock() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!this.ctx) {
+      try { this.ctx = new AC(); } catch (err) { return; }
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.vol;
+      this.master.connect(this.ctx.destination);
+      const len = Math.floor(this.ctx.sampleRate * 0.6), buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      this.noise = buf;
+      const silent = this.ctx.createBufferSource();
+      silent.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+      silent.connect(this.ctx.destination); silent.start(0);
+    }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+  },
+  setVolume(v) { this.vol = clamp(v, 0, 1) * 0.9; if (this.master) this.master.gain.value = this.vol; },
+  ready() { return this.ctx && this.ctx.state === 'running' && this.vol > 0.001; },
+  tone(type, f0, f1, t0, dur, peak, dest) {
+    peak *= this.k;
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + Math.min(0.012, dur / 4));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(dest || this.master);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  hiss(t0, dur, peak, type, f0, f1, q = 1) {
+    peak *= this.k;
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise;
+    f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t0);
+    if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + Math.min(0.02, dur / 3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(this.master);
+    s.start(t0, Math.random() * 0.3); s.stop(t0 + dur + 0.02);
+  },
+  k: 1,
+  play(name, vol = 1) {
+    if (!this.ready()) return;
+    const t = this.ctx.currentTime + 0.005;
+    this.k = clamp(vol, 0.05, 1);
+    switch (name) {
+      case 'selectVillager': // a short, friendly two-note call
+        this.tone('triangle', 392, 392, t, 0.12, 0.16);
+        this.tone('triangle', 523, 523, t + 0.08, 0.16, 0.14);
+        this.hiss(t, 0.05, 0.03, 'bandpass', 1800, 1800, 3);
+        break;
+      case 'selectScout': // hoof clops and a snort
+        for (let q = 0; q < 3; q++) { this.tone('square', 210, 120, t + q * 0.075, 0.05, 0.06); this.hiss(t + q * 0.075, 0.04, 0.1, 'bandpass', 1400, 900, 2); }
+        this.hiss(t + 0.24, 0.16, 0.09, 'bandpass', 900, 500, 1.2);
+        break;
+      case 'selectDeer':
+        this.hiss(t, 0.12, 0.08, 'bandpass', 2200, 1400, 2);
+        this.tone('sine', 880, 700, t + 0.04, 0.1, 0.05);
+        break;
+      case 'selectFood':
+        this.tone('triangle', 330, 260, t, 0.1, 0.18);
+        this.hiss(t, 0.07, 0.07, 'lowpass', 1200, 500);
+        break;
+      case 'bleat': { // a wobbling nasal note
+        const c = this.ctx, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain(), f = c.createBiquadFilter();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(440, t + 0.42);
+        lfo.frequency.value = 16; lg.gain.value = 26; lfo.connect(lg); lg.connect(o.frequency);
+        f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 2.5;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 * this.k, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+        o.connect(f); f.connect(g); g.connect(this.master);
+        o.start(t); lfo.start(t); o.stop(t + 0.47); lfo.stop(t + 0.47);
+        break;
+      }
+      case 'grunt':
+        this.tone('sawtooth', 120, 70, t, 0.22, 0.12);
+        this.hiss(t, 0.2, 0.1, 'lowpass', 700, 260, 1.5);
+        break;
+      case 'move': // two quick, rising wooden notes
+        this.tone('triangle', 440, 440, t, 0.07, 0.2);
+        this.tone('triangle', 660, 660, t + 0.06, 0.09, 0.18);
+        break;
+      case 'stop':
+        this.tone('triangle', 520, 300, t, 0.12, 0.2);
+        break;
+      case 'hunt':
+        this.hiss(t, 0.14, 0.12, 'bandpass', 900, 2400, 1.5);
+        this.tone('triangle', 494, 494, t + 0.05, 0.1, 0.16);
+        break;
+      case 'gatherWood':
+        this.tone('triangle', 260, 170, t, 0.09, 0.3);
+        this.tone('triangle', 420, 420, t + 0.07, 0.1, 0.14);
+        break;
+      case 'gatherRock':
+        this.hiss(t, 0.06, 0.18, 'bandpass', 3600, 3000, 4);
+        this.tone('triangle', 520, 520, t + 0.06, 0.1, 0.14);
+        break;
+      case 'gatherFood':
+        this.hiss(t, 0.12, 0.07, 'highpass', 2500, 4000, 1);
+        this.tone('triangle', 440, 440, t + 0.05, 0.1, 0.15);
+        break;
+      case 'gatherWater':
+        this.tone('sine', 300, 720, t, 0.14, 0.15);
+        this.tone('triangle', 494, 494, t + 0.08, 0.1, 0.12);
+        break;
+      case 'chop': // an axe biting into wood
+        this.tone('triangle', 210, 95, t, 0.09, 0.32);
+        this.hiss(t, 0.06, 0.2, 'bandpass', 1500, 700, 2.2);
+        break;
+      case 'mine': // a pick on stone
+        this.tone('square', 1350, 1150, t, 0.05, 0.05);
+        this.hiss(t, 0.07, 0.22, 'bandpass', 4200, 3200, 5);
+        break;
+      case 'mineGold':
+        this.tone('sine', 1760, 1700, t, 0.18, 0.07);
+        this.hiss(t, 0.06, 0.2, 'bandpass', 4600, 3600, 5);
+        break;
+      case 'forage':
+        this.hiss(t, 0.16, 0.08, 'highpass', 3000, 5000, 0.8);
+        break;
+      case 'butcher':
+        this.hiss(t, 0.07, 0.12, 'bandpass', 1100, 600, 1.5);
+        this.tone('sine', 160, 110, t, 0.06, 0.12);
+        break;
+      case 'throw':
+        this.hiss(t, 0.18, 0.13, 'bandpass', 600, 2600, 2);
+        break;
+      case 'hit':
+        this.tone('triangle', 180, 90, t, 0.07, 0.24);
+        this.hiss(t, 0.05, 0.12, 'lowpass', 1500, 400);
+        break;
+      case 'gore':
+        this.tone('sawtooth', 150, 80, t, 0.14, 0.1);
+        this.hiss(t, 0.08, 0.16, 'lowpass', 1600, 400);
+        break;
+      case 'thud':
+        this.tone('sine', 120, 55, t, 0.22, 0.32);
+        this.hiss(t, 0.14, 0.12, 'lowpass', 600, 150);
+        break;
+      case 'die':
+        this.tone('triangle', 330, 196, t, 0.35, 0.16);
+        this.tone('triangle', 262, 147, t + 0.12, 0.45, 0.12);
+        break;
+      case 'drop': // goods set down at the Town Hall
+        this.tone('triangle', 180, 120, t, 0.08, 0.22);
+        this.tone('sine', 988, 988, t + 0.05, 0.16, 0.06);
+        this.tone('sine', 1319, 1319, t + 0.1, 0.2, 0.05);
+        break;
+      case 'delete':
+        this.tone('sawtooth', 220, 80, t, 0.3, 0.08);
+        this.hiss(t, 0.3, 0.14, 'lowpass', 1800, 200);
+        break;
+      case 'tap': // a small wooden knock
+        this.tone('triangle', 520, 190, t, 0.07, 0.35);
+        this.hiss(t, 0.03, 0.12, 'bandpass', 2400, 1800, 2);
+        break;
+      case 'tick':
+        this.tone('sine', 1250, 1100, t, 0.05, 0.12);
+        break;
+      case 'select':
+        this.tone('sine', 660, 660, t, 0.22, 0.16);
+        this.tone('sine', 990, 990, t + 0.04, 0.22, 0.09);
+        break;
+      case 'selectWood':
+        this.tone('triangle', 300, 220, t, 0.12, 0.26);
+        this.hiss(t, 0.09, 0.08, 'lowpass', 1600, 700);
+        break;
+      case 'selectRock':
+        this.tone('square', 180, 150, t, 0.06, 0.05);
+        this.hiss(t, 0.08, 0.16, 'bandpass', 3200, 2600, 3);
+        break;
+      case 'selectWater':
+        this.tone('sine', 380, 760, t, 0.16, 0.14);
+        this.tone('sine', 520, 900, t + 0.07, 0.12, 0.08);
+        break;
+      case 'selectBuilding': // a low bell
+        this.tone('sine', 196, 196, t, 0.9, 0.22);
+        this.tone('sine', 392, 392, t, 0.6, 0.1);
+        this.tone('sine', 588, 588, t, 0.4, 0.05);
+        break;
+      case 'deselect':
+        this.tone('sine', 520, 330, t, 0.11, 0.12);
+        break;
+      case 'jump':
+        this.hiss(t, 0.22, 0.12, 'bandpass', 500, 2600, 1.4);
+        break;
+      case 'open':
+        this.tone('triangle', 330, 330, t, 0.08, 0.25);
+        this.tone('triangle', 495, 495, t + 0.06, 0.1, 0.22);
+        break;
+      case 'step':
+        this.tone('sine', 523, 523, t, 0.18, 0.14);
+        this.tone('sine', 784, 784, t + 0.09, 0.3, 0.14);
+        break;
+      case 'start':
+        [392, 523, 659, 784].forEach((f, k) => this.tone('triangle', f, f, t + k * 0.11, 0.5, 0.15));
+        break;
+      case 'place': // picking a building to place: a light wooden knock
+        this.tone('triangle', 300, 240, t, 0.07, 0.22);
+        this.tone('triangle', 450, 450, t + 0.06, 0.08, 0.12);
+        break;
+      case 'build': // a foundation laid: two hammer taps
+        for (let q = 0; q < 2; q++) { this.tone('triangle', 240, 120, t + q * 0.13, 0.07, 0.28); this.hiss(t + q * 0.13, 0.05, 0.14, 'bandpass', 2400, 1400, 3); }
+        break;
+      case 'buildCmd': // villagers sent to build: one tap and a rising note
+        this.tone('triangle', 240, 120, t, 0.07, 0.26);
+        this.hiss(t, 0.05, 0.12, 'bandpass', 2400, 1400, 3);
+        this.tone('sine', 523, 659, t + 0.08, 0.14, 0.1);
+        break;
+      case 'built': // a building finished: a short horn call
+        [392, 523, 659].forEach((f, k) => this.tone('sawtooth', f, f, t + k * 0.12, k === 2 ? 0.45 : 0.16, 0.06));
+        [392, 523, 659].forEach((f, k) => this.tone('triangle', f, f, t + k * 0.12, k === 2 ? 0.5 : 0.18, 0.12));
+        break;
+      case 'ready': // a villager trained
+        this.tone('triangle', 523, 523, t, 0.12, 0.16);
+        this.tone('triangle', 784, 784, t + 0.1, 0.22, 0.15);
+        break;
+      case 'queue':
+        this.tone('sine', 700, 880, t, 0.09, 0.14);
+        this.hiss(t, 0.04, 0.05, 'bandpass', 2600, 2600, 3);
+        break;
+      case 'cancel':
+        this.tone('sine', 620, 420, t, 0.12, 0.13);
+        break;
+      case 'denied': // can't do that: two low buzzes
+        this.tone('square', 196, 180, t, 0.09, 0.07);
+        this.tone('square', 165, 150, t + 0.11, 0.12, 0.07);
+        break;
+      case 'housing': // a warning bell
+        this.tone('sine', 880, 860, t, 0.5, 0.12);
+        this.tone('sine', 1320, 1300, t, 0.35, 0.05);
+        this.tone('sine', 880, 860, t + 0.32, 0.5, 0.1);
+        break;
+      case 'rally': // a flag planted
+        this.hiss(t, 0.12, 0.1, 'bandpass', 900, 1800, 1.5);
+        this.tone('triangle', 330, 494, t + 0.04, 0.16, 0.14);
+        break;
+      case 'reseed': // seed scattered on soil
+        for (let q = 0; q < 4; q++) this.hiss(t + q * 0.05, 0.06, 0.07, 'highpass', 3500, 4500, 0.8);
+        this.tone('sine', 440, 550, t + 0.05, 0.14, 0.06);
+        break;
+      default:
+        this.tone('square', 160, 120, t, 0.12, 0.05);
+    }
+  },
+};
+
+/* ================================== SAVE ================================== */
+/** Local storage that never throws (private browsing or blocked storage just keeps it in memory). */
+const Store = {
+  mem: {},
+  get(k, d) {
+    if (k in this.mem) return this.mem[k];
+    try { const v = localStorage.getItem(`stonehold.${k}`); if (v != null) return (this.mem[k] = JSON.parse(v)); } catch (err) { /* storage unavailable */ }
+    return d;
+  },
+  set(k, v) { this.mem[k] = v; try { localStorage.setItem(`stonehold.${k}`, JSON.stringify(v)); } catch (err) { /* storage unavailable */ } },
+  del(k) { delete this.mem[k]; try { localStorage.removeItem(`stonehold.${k}`); } catch (err) { /* storage unavailable */ } },
+};
+
+/** The map is rebuilt from its seed, so a save only needs the setup and what changed:
+    resources that were used up, and every unit with what it was doing. */
+const Save = {
+  data() {
+    const w = Game.world;
+    if (!w || !Game.inGame) return null;
+    const units = w.units.filter((u) => !u.gone && u.state !== 'corpse' && !(u.dead && !u.animal));
+    const index = new Map(units.map((u, n) => [u.id, n]));
+    const res = [];
+    for (let id = 0; id < w.staticCount; id++) {
+      const e = w.entities[id];
+      if (e.kind === KIND.BUILDING || (e.amount === e.maxAmount && !e.dead && !e.felled)) continue;
+      res.push([id, e.amount, (e.felled ? 1 : 0) | (e.dead ? 2 : 0), e.stumpT | 0]);
+    }
+    const built = w.buildings.filter((b) => b.id >= w.staticCount && !b.dead);
+    const bindex = new Map(built.map((b, n) => [b.id, n]));
+    const ref = (id) => (id < 0 ? null : id < w.staticCount ? { s: id } : index.has(id) ? { u: index.get(id) } : bindex.has(id) ? { b: bindex.get(id) } : null);
+    const order = (u) => {
+      const o = u.order;
+      if (!o) return null;
+      if (o.type === 'move') return { m: [+o.x.toFixed(2), +o.y.toFixed(2)] };
+      if (o.type === 'gather' || o.type === 'hunt' || o.type === 'farm') { const r = ref(o.target); return r ? Object.assign({ t: o.type }, r) : null; }
+      if (o.type === 'build') { const r = ref(o.target); return r ? Object.assign({ t: 'build', rs: o.resume ? { t: o.resume.type, r: ref(o.resume.target) } : null }, r) : null; }
+      if (o.type === 'drop') return { t: 'drop', r: o.resume ? ref(o.resume.target) : null };
+      return null;
+    };
+    const bstate = (b) => {
+      const o = { hp: Math.round(b.hp), q: b.queue.slice(), tt: +b.trainT.toFixed(2), r: b.rally ? { x: +b.rally.x.toFixed(2), y: +b.rally.y.toFixed(2), t: ref(b.rally.target) } : null };
+      if (b.type === 'farm') Object.assign(o, { a: b.amount, g: +b.grow.toFixed(3), ba: b.batch, dry: b.dry ? 1 : 0, sp: 0 });
+      return o;
+    };
+    return {
+      v: CONFIG.saveVersion, savedAt: Date.now(), setup: w.setup, tick: w.tick, speedIdx: Game.speedIdx,
+      cam: { x: Camera.x, y: Camera.y, zoom: Camera.zoom },
+      players: w.players.map((p) => ({ res: Object.assign({}, p.res), age: p.age, ar: p.autoReseed ? 1 : 0 })),
+      res,
+      // the buildings the map started with (Town Halls), then the ones put up since
+      start: w.buildings.filter((b) => b.id < w.staticCount).map((b) => (b.dead ? { dead: 1 } : bstate(b))),
+      built: built.map((b) => Object.assign({ t: b.type, o: b.owner, i: b.i, j: b.j, p: +b.progress.toFixed(4) }, bstate(b))),
+      units: units.map((u) => ({
+        t: u.type, o: u.owner, x: +u.x.toFixed(3), y: +u.y.toFixed(3), d: u.dir, hp: +u.hp.toFixed(2), s: u.sex, l: u.look, v: u.variant,
+        c: u.carry, cr: u.carryRes, j: u.job, cc: u.carcass ? 1 : 0, a: u.amount, h: u.home ? [+u.home.x.toFixed(2), +u.home.y.toFixed(2)] : null,
+        st: u.state === 'dying' ? 'dying' : u.state === 'flee' ? 'flee' : '', last: u.last, ord: order(u), sp: u.spot | 0,
+      })),
+    };
+  },
+  write() { const d = this.data(); if (d) Store.set('save', d); return !!d; },
+  load() { const d = Store.get('save', null); return d && d.v >= 1 && d.v <= CONFIG.saveVersion && d.setup ? d : null; },
+  apply(world, d) {
+    world.tick = d.tick | 0;
+    d.players.forEach((p, i) => { if (world.players[i]) { Object.assign(world.players[i].res, p.res); world.players[i].age = p.age || 1; if (p.ar !== undefined) world.players[i].autoReseed = !!p.ar; } });
+    for (const [id, amount, flags, stumpT] of d.res || []) {
+      const e = world.entities[id];
+      if (!e || e.kind === KIND.BUILDING || e.kind === KIND.UNIT) continue;
+      e.amount = amount;
+      if (flags & 1) e.felled = true;
+      if (amount <= 0 || flags & 2) {
+        world.depleted(e);
+        if (e.type === 'tree') { if (flags & 2) { e.dead = true; world.stumps = world.stumps.filter((q) => q !== e); } else e.stumpT = stumpT || 1; }
+      }
+    }
+    // buildings: the starting ones keep their state; the rest are put back up
+    const startB = world.buildings.filter((b) => b.id < world.staticCount);
+    const builtB = [];
+    for (const s of d.built || []) {
+      const b = world.addBuilding(s.t, s.i, s.j, s.o, { progress: s.p });
+      const N = world.map.N;
+      for (let y = b.j; y < b.j + b.h; y++) for (let x = b.i; x < b.i + b.w; x++) Nav.refresh(y * N + x);
+      world.setGround(b, s.t === 'farm' && s.p >= 1 ? T.FARM : T.DIRT);
+      builtB.push(b);
+    }
+    (d.start || []).forEach((s, n) => { const b = startB[n]; if (b && s.dead) world.removeBuilding(b); });
+    if (!d.units) return;     // a save from before units existed keeps the fresh start
+    for (const u of world.units) { u.gone = true; if (!u.animal && u.owner >= 0) world.players[u.owner].pop--; }
+    world.units = [];
+    Paths.reset();
+    const made = d.units.map((s) => {
+      const u = world.addUnit(s.t, s.o, s.x, s.y, { dir: s.d | 0, sex: s.s | 0, look: s.l | 0, variant: s.v | 0, carry: s.c | 0, carryRes: s.cr || '', job: s.j || '', last: s.last || null });
+      u.hp = s.hp;
+      if (s.h) u.home = { x: s.h[0], y: s.h[1] };
+      if (s.cc) { u.carcass = true; u.state = 'carcass'; u.anim = 'dead'; u.amount = s.a; u.maxAmount = CONFIG.animals[u.type].food; u.owner = -1; }
+      else if (s.st === 'dying' || u.hp <= 0) { u.hp = Math.max(0.01, u.hp); Sim.kill(world, u); }
+      return u;
+    });
+    const resolve = (r) => (!r ? null : r.s !== undefined ? world.entities[r.s] : r.b !== undefined ? builtB[r.b] : made[r.u]);
+    const restore = (b, s) => {
+      if (!b || b.dead || !s || s.dead) return;
+      b.hp = s.hp; b.queue = (s.q || []).filter((t) => CONFIG.units[t]); b.trainT = s.tt || 0;
+      if (s.r) { const t = resolve(s.r.t); b.rally = { x: s.r.x, y: s.r.y, target: t ? t.id : -1 }; }
+      if (b.type === 'farm' && s.a !== undefined) { b.amount = s.a; b.grow = s.g || 0; b.batch = s.ba || 0; b.dry = !!s.dry; }
+    };
+    (d.start || []).forEach((s, n) => restore(startB[n], s));
+    (d.built || []).forEach((s, n) => restore(builtB[n], s));
+    d.units.forEach((s, n) => {
+      const u = made[n], o = s.ord;
+      if (!o || !u.alive) return;
+      if (o.m) Orders.move(world, [u], o.m[0], o.m[1]);
+      else if (o.t === 'gather' || o.t === 'hunt') {
+        const t = resolve(o);
+        if (!t) return;
+        if (o.t === 'gather') { Orders.gather(world, [u], t); u.carry = s.c | 0; u.carryRes = s.cr || ''; u.last = s.last || u.last; }
+        else Orders.hunt(world, [u], t);
+      } else if (o.t === 'drop') {
+        const t = resolve(o.r);
+        if (t && t.type === 'farm') Build.claimFarm(u, t); else if (t) Orders.gather(world, [u], t);
+        u.carry = s.c | 0; u.carryRes = s.cr || '';
+        Orders.drop(world, [u]);
+      } else if (o.t === 'build') {
+        const t = resolve(o);
+        if (!t || t.dead) return;
+        Orders.build(world, [u], t);
+        const rt = o.rs ? resolve(o.rs.r) : null;
+        if (rt) u.order.resume = { type: o.rs.t, target: rt.id };
+        u.carry = s.c | 0; u.carryRes = s.cr || '';
+      } else if (o.t === 'farm') {
+        const t = resolve(o);
+        if (!t || t.dead) return;
+        Build.claimFarm(u, t);
+        u.spot = s.sp | 0; u.carry = s.c | 0; u.carryRes = s.cr || '';
+      }
+    });
+  },
+};

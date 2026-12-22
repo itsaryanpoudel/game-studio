@@ -1,0 +1,692 @@
+/* ================================== UI ================================== */
+const $ = (id) => document.getElementById(id);
+
+/** Button behaviour for fingers: tap to use, press and hold to read what it does.
+    Releasing outside the button (or scrolling) cancels. */
+function onTap(el, fn, tipKey) {
+  let id = null, timer = 0, tipShown = false;
+  el.addEventListener('pointerdown', (e) => {
+    if (id !== null) return;
+    e.preventDefault(); e.stopPropagation();
+    id = e.pointerId; tipShown = false;
+    try { el.setPointerCapture(id); } catch (err) { /* capture is optional */ }
+    el.classList.add('pressed');
+    const key = tipKey || el.dataset.tip;
+    if (key) timer = setTimeout(() => { tipShown = true; el.classList.remove('pressed'); Tooltip.show(key, el); Sound.play('tick'); }, CONFIG.touch.tooltipMs);
+  });
+  const end = (e, ok) => {
+    if (e.pointerId !== id) return;
+    clearTimeout(timer); el.classList.remove('pressed'); id = null;
+    if (tipShown) { Tooltip.hide(); return; }
+    if (!ok) return;
+    const r = el.getBoundingClientRect(), m = 12;
+    if (e.clientX >= r.left - m && e.clientX <= r.right + m && e.clientY >= r.top - m && e.clientY <= r.bottom + m) { Sound.play('tap'); fn(e); }
+  };
+  el.addEventListener('pointerup', (e) => end(e, true));
+  el.addEventListener('pointercancel', (e) => end(e, false));
+}
+
+const TIPS = {
+  food: () => ({ title: 'Food', text: 'Trains villagers and soldiers and pays for new ages. Comes from berry bushes, hunting, fishing and farms.' }),
+  wood: () => ({ title: 'Wood', text: 'Pays for most buildings, archers and ships. Villagers chop it from trees.' }),
+  gold: () => ({ title: 'Gold', text: 'Pays for strong soldiers, upgrades and later ages. Villagers mine it from gold mines.' }),
+  stone: () => ({ title: 'Stone', text: 'Pays for town halls, towers, castles and stone walls. Villagers mine it from stone mines.' }),
+  pop: () => ({ title: 'Population', text: `People you have / room you have for them. Your Town Hall and each house give room for 5 more. Most this game allows: ${Game.world ? Game.world.setup.popLimit : CONFIG.population.defaultLimit}.` }),
+  age: () => ({ title: CONFIG.ages[0].name, text: 'The first of four ages: Hearth, Banner, Keep and Crown. Each new age unlocks buildings, soldiers and upgrades.' }),
+  clock: () => ({ title: 'Game time', text: 'How long this game has run. It stops while the game is paused.' }),
+  pause: () => ({ title: Game.isPaused() ? 'Resume' : 'Pause', text: 'Stops the game. You can still look around the map while paused.' }),
+  speed: () => ({ title: 'Game speed', text: 'Tap to switch between 1x, 1.5x and 2x speed.' }),
+  menu: () => ({ title: 'Menu', text: 'Settings, help, restart this map, or save and quit.' }),
+  home: () => ({ title: 'Town Hall', text: 'Jump to your Town Hall and select it.' }),
+  deselect: () => ({ title: 'Deselect', text: 'Clear your selection. With nothing of yours selected, tapping empty ground does the same.' }),
+  selmode: () => ({ title: `Select Mode (${Input.selectMode ? 'on' : 'off'})`, text: 'While on, dragging one finger draws a selection box instead of moving the map. Use two fingers to move the map. Tap again to turn it off.' }),
+  idle: () => ({ title: 'Idle villager', text: 'Jump to the next villager with nothing to do and select them.' }),
+  idleChip: () => ({ title: 'Idle villagers', text: 'How many of your villagers have nothing to do. Tap to jump to the next one.' }),
+  army: () => ({ title: 'All military', text: 'Select every soldier and scout you have, wherever they are.' }),
+  stop: () => ({ title: 'Stop', text: 'The selected units stop what they are doing and wait.' }),
+  return: () => ({ title: 'Return resources', text: 'Villagers carrying food, wood, gold or stone take it to the nearest drop-off, then go back to work.' }),
+  delete: () => ({ title: 'Delete', text: 'Remove the selection for good. You are asked to confirm first. A building site nobody has started is paid back.' }),
+  build: () => ({ title: 'Build', text: 'Choose a building for the selected villagers to put up. Hold a building button to see what it costs and does.' }),
+  back: () => ({ title: 'Back', text: 'Back to the villager commands.' }),
+  train: () => {
+    const w = Game.world, b = UI.selBuilding(), q = b ? b.queue.length : 0, def = CONFIG.units.villager;
+    return { title: 'Train villager', costs: costParts(def.cost, w.players[0]), text: `Takes ${def.trainSeconds} seconds. Up to ${CONFIG.production.queueMax} can wait in line${q ? ` (${q} now)` : ''}. Needs room: ${w.players[0].pop}/${w.popCap(0)} people.` };
+  },
+  rally: () => ({ title: 'Rally point', text: 'Choose where new villagers go when they are trained. Point it at a tree, mine, bush or farm and they start work there.' }),
+  reseed: () => ({ title: 'Reseed', costs: costParts(CONFIG.farm.reseedCost, Game.world.players[0]), text: 'Replant this spent farm so it gives another 250 food.' }),
+  auto: () => ({ title: `Auto-reseed (${Game.world.players[0].autoReseed ? 'on' : 'off'})`, text: `When on, spent farms are replanted by themselves for ${CONFIG.farm.reseedCost.wood} wood whenever you have it. Tap to switch.` }),
+};
+/** A cost as parts, with the ones you can't pay yet marked. */
+function costParts(cost, pl) { return Object.entries(cost).map(([r, v]) => ({ text: `${v} ${r}`, no: pl.res[r] < v })); }
+for (const type of CONFIG.buildMenu) {
+  TIPS[`b_${type}`] = () => {
+    const def = CONFIG.buildings[type], w = Game.world, lock = Build.locked(w, 0, type);
+    return { title: def.name, costs: costParts(def.cost, w.players[0]), text: def.desc, hint: lock || `${def.size[0]}x${def.size[1]} tiles. One builder takes ${def.buildSeconds} seconds.` };
+  };
+}
+const RES_NAME = { food: 'food', wood: 'wood', gold: 'gold', stone: 'stone' };
+const UNIT_INFO = {
+  villager: 'Gathers food, wood, gold and stone, and carries it home.',
+  scout: 'A fast rider for exploring. Can hunt animals and lead an angry boar to your villagers.',
+};
+
+const Tooltip = {
+  el: null, hideTimer: 0,
+  render(info) {
+    const el = this.el || (this.el = $('tooltip'));
+    el.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = info.title; el.appendChild(b);
+    if (info.cost) { const c = document.createElement('div'); c.className = 'cost'; c.textContent = info.cost; el.appendChild(c); }
+    if (info.costs) {
+      const c = document.createElement('div'); c.className = 'cost';
+      info.costs.forEach((part, k) => {
+        const sp = document.createElement('span'); sp.textContent = (k ? ', ' : 'Cost: ') + part.text + (part.no ? ' (not enough)' : '');
+        if (part.no) sp.className = 'no';
+        c.appendChild(sp);
+      });
+      el.appendChild(c);
+    }
+    const t = document.createElement('div'); t.textContent = info.text; el.appendChild(t);
+    if (info.hint) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = info.hint; el.appendChild(h); }
+    el.hidden = false;
+    return el;
+  },
+  place(el, x, y, prefer) {
+    const W = window.innerWidth, H = window.innerHeight, w = el.offsetWidth, h = el.offsetHeight, m = 10;
+    let left, top;
+    if (prefer === 'right') { left = x; top = y - h / 2; }
+    else if (prefer === 'below') { left = x - w / 2; top = y; }
+    else { left = x - w / 2; top = y - h; }
+    el.style.left = `${clamp(left, m, Math.max(m, W - w - m))}px`;
+    el.style.top = `${clamp(top, m, Math.max(m, H - h - m))}px`;
+  },
+  show(key, anchor) {
+    const f = TIPS[key];
+    if (!f) return;
+    clearTimeout(this.hideTimer);
+    const el = this.render(f()), r = anchor.getBoundingClientRect();
+    if (r.left < 140 && r.top > 60) this.place(el, r.right + 12, r.top + r.height / 2, 'right');
+    else if (r.top < window.innerHeight / 2) this.place(el, r.left + r.width / 2, r.bottom + 10, 'below');
+    else this.place(el, r.left + r.width / 2, r.top - 10, 'above');
+  },
+  showAt(info, x, y) {
+    clearTimeout(this.hideTimer);
+    const el = this.render(info);
+    if (y - el.offsetHeight - 40 > 10) this.place(el, x, y - 40, 'above');
+    else this.place(el, x, y + 40, 'below');
+  },
+  flash(key, anchor, ms = 2400) { this.show(key, anchor); this.hideTimer = setTimeout(() => this.hide(), ms); },
+  hide() { clearTimeout(this.hideTimer); if (this.el) this.el.hidden = true; },
+};
+
+const UI = {
+  last: {}, nextUpdate: 0, screenStack: [], cmdMode: '', bbKey: '',
+  init() {
+    // Chips are not buttons: a tap or a hold shows what they mean.
+    for (const chip of document.querySelectorAll('#topbar .chip:not(.tap)')) {
+      let timer = 0, held = false, pid = null;
+      chip.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); pid = e.pointerId; held = false;
+        timer = setTimeout(() => { held = true; Tooltip.show(chip.dataset.tip, chip); Sound.play('tick'); }, CONFIG.touch.tooltipMs);
+      });
+      const end = (e) => {
+        if (e.pointerId !== pid) return;
+        pid = null; clearTimeout(timer);
+        if (held) Tooltip.hide(); else if (e.type === 'pointerup') { Tooltip.flash(chip.dataset.tip, chip); Sound.play('tick'); }
+      };
+      chip.addEventListener('pointerup', end);
+      chip.addEventListener('pointercancel', end);
+    }
+    onTap($('pauseBtn'), () => Game.togglePause());
+    onTap($('speedBtn'), () => Game.cycleSpeed());
+    onTap($('menuBtn'), () => Game.openGameMenu());
+    onTap($('homeBtn'), () => Game.goHome());
+    onTap($('deselBtn'), () => { if (Game.world && Game.world.selection.length) { Game.select([]); Sound.play('deselect'); } });
+    onTap($('selModeBtn'), () => { Input.setSelectMode(!Input.selectMode); UI.msg(Input.selectMode ? 'Select Mode on: drag one finger to draw a box. Two fingers move the map.' : 'Select Mode off: one finger moves the map again.', 2200); });
+    onTap($('idleBtn'), () => Game.nextIdle());
+    onTap($('cIdle'), () => Game.nextIdle());
+    onTap($('armyBtn'), () => Game.selectArmy());
+    onTap($('stopBtn'), () => Game.stopSelected());
+    onTap($('returnBtn'), () => Game.returnSelected());
+    onTap($('deleteBtn'), () => Game.deleteSelected());
+    onTap($('buildBtn'), () => { this.cmdMode = 'build'; this.showInfo(true); Tutorial.event('buildMenu'); });
+    onTap($('backBtn'), () => { this.cmdMode = ''; this.showInfo(true); });
+    onTap($('trainBtn'), () => { const b = this.selBuilding(); if (b) Game.train(b, 'villager'); });
+    onTap($('rallyBtn'), () => { const b = this.selBuilding(); if (b) Game.startRally(b); });
+    onTap($('reseedBtn'), () => { const b = this.selBuilding(); if (b) Game.reseed(b); });
+    onTap($('autoBtn'), () => Game.toggleAutoReseed());
+    onTap($('placeYes'), () => Game.confirmPlacement());
+    onTap($('placeNo'), () => Game.cancelPlacement());
+    onTap($('rallyNo'), () => Game.endRally());
+    onTap($('resumeBtn'), () => Game.resume('user'));
+    onTap($('tutSkip'), () => Tutorial.finish(true));
+
+    onTap($('mContinue'), () => Game.continueGame());
+    onTap($('mNew'), () => this.openSetup());
+    onTap($('mSettings'), () => this.openScreen('settings'));
+    onTap($('mHowto'), () => this.openScreen('howto'));
+    onTap($('setupBack'), () => this.closeScreen());
+    onTap($('setupStart'), () => { this.closeAll(); Game.startGame(this.readSetup()); });
+    onTap($('seedBtn'), () => { this.setup.seed = randomSeed(); this.renderSetup(); });
+    onTap($('seedSameBtn'), () => { const last = Store.get('lastSetup', null); if (last) { this.setup.seed = last.seed; this.renderSetup(); } });
+    onTap($('settingsClose'), () => this.closeScreen());
+    onTap($('howtoClose'), () => this.closeScreen());
+    onTap($('gmResume'), () => Game.closeGameMenu());
+    onTap($('gmSettings'), () => this.openScreen('settings'));
+    onTap($('gmHowto'), () => this.openScreen('howto'));
+    onTap($('gmRestart'), () => this.confirm('Restart this map?', 'You start again on the same map from the beginning. Progress in this game is lost.', 'Restart', () => {
+      this.closeAll(); Game.startGame(Object.assign({}, Game.world.setup));
+    }));
+    onTap($('gmQuit'), () => { this.closeAll(); Game.quitToMenu(); });
+    onTap($('cfNo'), () => this.closeScreen());
+    onTap($('cfYes'), () => { const fn = this.confirmFn; this.closeScreen(); if (fn) fn(); });
+
+    // settings
+    onTap($('sSaver'), () => { Game.setSetting('saver', !Game.settings.saver); this.msg(Game.settings.saver ? 'Battery Saver on: 30 frames a second, fewer effects.' : 'Battery Saver off.'); });
+    onTap($('sFps'), () => Game.setSetting('fps', !Game.settings.fps));
+    onTap($('sFull'), () => Game.toggleFullscreen());
+    onTap($('sTut'), () => { Store.set('tutorialDone', false); this.msg(Game.state === 'play' ? 'The tutorial will start when you close this menu.' : 'The tutorial will start with your next game.'); Tutorial.pending = true; });
+    const vol = $('sVol');
+    vol.addEventListener('input', () => { Game.setSetting('vol', +vol.value); });
+    vol.addEventListener('change', () => Sound.play('tap'));
+  },
+  /** Paints the generated icons and materials into the interface. */
+  applyArt() {
+    const root = document.documentElement.style;
+    root.setProperty('--wood', `url(${Art.materials.wood})`);
+    root.setProperty('--stone', `url(${Art.materials.stone})`);
+    root.setProperty('--parch', `url(${Art.materials.parch})`);
+    for (const el of document.querySelectorAll('.ico[data-icon]')) el.style.backgroundImage = `url(${Art.icons[el.dataset.icon]})`;
+  },
+  setIcon(el, name) { const i = el.querySelector('.ico'); if (i && i.dataset.icon !== name) { i.dataset.icon = name; i.style.backgroundImage = `url(${Art.icons[name]})`; } },
+  setText(el, text) { if (el.textContent !== text) el.textContent = text; },
+  update(now, force) {
+    if (!force && now < this.nextUpdate) return;
+    this.nextUpdate = now + 200;
+    const w = Game.world, pl = w.players[0];
+    this.setText($('cFood').lastElementChild, String(Math.floor(pl.res.food)));
+    this.setText($('cWood').lastElementChild, String(Math.floor(pl.res.wood)));
+    this.setText($('cGold').lastElementChild, String(Math.floor(pl.res.gold)));
+    this.setText($('cStone').lastElementChild, String(Math.floor(pl.res.stone)));
+    this.setText($('cPop').lastElementChild, `${pl.pop}/${w.popCap(0)}`);
+    this.setText($('clock').firstElementChild, fmtTime(w.tick / CONFIG.sim.ticksPerSecond));
+    this.setText($('speedBtn'), `${CONFIG.sim.speeds[Game.speedIdx]}x`);
+    this.setIcon($('pauseBtn'), Game.paused.has('user') ? 'play' : 'pause');
+    $('pauseBtn').setAttribute('aria-label', Game.paused.has('user') ? 'Resume' : 'Pause');
+    $('deselBtn').classList.toggle('dim', !w.selection.length);
+    const idle = Game.idleVillagers().length, ic = $('cIdle');
+    this.setText(ic.lastElementChild, String(idle));
+    ic.classList.toggle('zero', !idle); ic.classList.toggle('alert', idle > 0);
+    $('idleBtn').classList.toggle('dim', !idle);
+    let army = false;
+    for (const u of w.units) if (u.owner === 0 && u.alive && isMilitaryType(u.type)) { army = true; break; }
+    $('armyBtn').classList.toggle('dim', !army);
+    const pop = $('cPop');
+    pop.classList.toggle('warn', pl.pop >= w.popCap(0));
+    if (w.selection.length) this.showInfo(false);
+    const fps = $('fps');
+    fps.hidden = !Game.settings.fps;
+    if (Game.settings.fps) this.setText(fps, `${Game.fps} FPS · ${View.dpr}x · ${Game.terr.liveCount()} chunks`);
+  },
+  /** Shows what is selected in the bottom panel; hides the panel when nothing is.
+      Called again every few frames while something is selected, to keep it current. */
+  showInfo(force) {
+    const w = Game.world, box = $('info');
+    const ents = w.selection.map((id) => w.entities[id]).filter((e) => e && !e.gone && !(e.dead && e.kind !== KIND.UNIT));
+    this.renderCmds(ents);
+    if (!ents.length) { box.hidden = true; this.infoSig = ''; return; }
+    const e = ents[0], n = ents.length;
+    box.hidden = false;
+    let name, sub, stats = [], bar = null;
+    if (n > 1) {
+      const counts = {};
+      let hp = 0, max = 0, carry = {};
+      for (const u of ents) {
+        const nm = this.nameOf(u);
+        counts[nm] = (counts[nm] || 0) + 1;
+        if (u.kind === KIND.UNIT) { hp += Math.max(0, u.hp); max += u.maxHp; if (u.carry) carry[u.carryRes] = (carry[u.carryRes] || 0) + u.carry; }
+      }
+      name = `${n} selected`;
+      sub = Object.entries(counts).map(([k, v]) => `${v} ${v > 1 && !/(Sheep|Deer)$/.test(k) ? `${k}s` : k}`).join(' · ');
+      bar = max ? { v: hp, max, cls: '', label: `${Math.ceil(hp)} / ${max}` } : null;
+      const c = Object.entries(carry).map(([r, v]) => `${v} ${r}`).join(', ');
+      if (c) stats.push(['Carrying', c]);
+    } else if (e.kind === KIND.BUILDING) {
+      const def = CONFIG.buildings[e.type], pl = w.players[e.owner], mine = e.owner === 0;
+      name = def.name;
+      const hp = Math.round(e.hp);
+      bar = { v: hp, max: e.maxHp, cls: '', label: `${hp} / ${e.maxHp}` };
+      if (e.progress < 1) {
+        name = `${def.name} (building site)`;
+        let n = 0;
+        for (const u of w.units) if (u.alive && u.order && u.order.type === 'build' && u.order.target === e.id) n++;
+        sub = !mine ? `Belongs to ${pl.name}` : n ? `${n === 1 ? 'One villager is' : `${n} villagers are`} building it. More builders finish sooner.` : 'Nobody is building it. Select villagers, then tap it.';
+        bar = { v: e.progress, max: 1, cls: 'res', label: `${Math.floor(e.progress * 100)}% built` };
+        stats = [['Builders', n]];
+      } else if (e.type === 'farm') {
+        const F = CONFIG.farm, farmer = Build.farmerOk(w, e);
+        sub = e.dry ? (mine ? `Spent: dry soil. Reseed it for ${F.reseedCost.wood} wood.` : 'Spent.')
+          : !farmer ? 'Nobody is farming it. Select a villager, then tap it.'
+            : e.grow >= 1 ? 'Ripe: the farmer is harvesting the wheat.' : e.grow >= 0.65 ? 'Growing well: the farmer tends the crop.' : e.grow >= 0.3 ? 'Sprouting: the farmer tends the rows.' : 'Bare soil: the farmer is planting.';
+        bar = { v: e.amount, max: e.maxAmount, cls: 'res', label: `${Math.floor(e.amount)} food left` };
+        stats = [['Farmer', farmer ? 'yes' : 'none'], ['Ripe crop', e.grow >= 1 ? `${e.batch} food` : `${Math.floor(e.grow * 100)}% grown`]];
+        if (mine) stats.push(['Auto-reseed', pl.autoReseed ? 'on' : 'off']);
+      } else {
+        const what = {
+          townHall: 'Trains villagers. Villagers drop off everything here.',
+          house: 'Gives room for 5 more people.',
+        }[e.type] || def.desc;
+        sub = mine ? what : `Belongs to ${pl.name}`;
+        stats = [['Attack', def.attack], ['Range', def.range], ['Armour', def.armor ? `${def.armor.melee} / ${def.armor.pierce}` : undefined], ['Housing', def.housing ? `+${def.housing}` : undefined], ['Garrison', def.garrison]].filter((q) => q[1] !== undefined);
+        if (def.dropoff) stats.unshift(['Takes', def.dropoff.join(', ')]);
+      }
+    } else if (e.kind === KIND.UNIT) {
+      name = this.nameOf(e);
+      sub = this.unitStatus(e, w);
+      if (e.carcass) bar = { v: e.amount, max: e.maxAmount, cls: 'res', label: `${e.amount} food` };
+      else bar = { v: Math.max(0, e.hp), max: e.maxHp, cls: '', label: `${Math.ceil(Math.max(0, e.hp))} / ${e.maxHp}` };
+      if (!e.carcass) {
+        const def = e.animal ? CONFIG.animals[e.type] : CONFIG.units[e.type];
+        if (e.animal) stats = [['Food', def.food], ['Speed', def.speed]];
+        else stats = [['Attack', def.attack], ['Armour', `${def.armor.melee} / ${def.armor.pierce}`], ['Speed', def.speed]];
+        if (e.type === 'boar') stats.splice(1, 0, ['Attack', def.attack]);
+        if (e.type === 'villager') stats.push(['Carry', e.carry ? `${e.carry}/${def.carry} ${e.carryRes}` : `0/${def.carry}`]);
+      }
+    } else {
+      const res = RES_OF[e.type];
+      const species = ['Oak Tree', 'Pine Tree', 'Birch Tree'];
+      name = e.type === 'tree' ? (e.felled ? `Felled ${species[(e.variant >> 3) % 3].split(' ')[0].toLowerCase()}` : species[(e.variant >> 3) % 3]) : CONFIG.resources[e.type].name;
+      sub = {
+        tree: 'Villagers chop wood here. A Lumber Camp nearby saves walking.',
+        gold: 'Villagers mine gold here. A Mining Camp nearby saves walking.',
+        stone: 'Villagers mine stone here. A Mining Camp nearby saves walking.',
+        berry: 'Villagers pick berries by hand. A Mill nearby saves walking.',
+        fish: 'Villagers can fish here from the shore. Fishing boats come later.',
+      }[e.type];
+      bar = { v: e.amount, max: e.maxAmount, cls: 'res', label: `${e.amount} ${res}` };
+    }
+    this.setText($('iname'), name);
+    this.setText($('isub'), sub);
+    const hp = $('ihp');
+    hp.hidden = !bar;
+    if (bar) {
+      const cls = `hp ${bar.cls}`;
+      if (hp.className !== cls) hp.className = cls;
+      hp.firstElementChild.style.width = `${(100 * bar.v) / Math.max(1, bar.max)}%`;
+      this.setText(hp.lastElementChild, bar.label);
+    }
+    const st = $('istats'), sig = stats.map((q) => q.join(':')).join('|');
+    if (st.dataset.sig !== sig) {
+      st.dataset.sig = sig;
+      st.innerHTML = '';
+      for (const [k, v] of stats) { const sp = document.createElement('span'); sp.textContent = `${k} `; const b = document.createElement('b'); b.textContent = v; sp.appendChild(b); st.appendChild(sp); }
+    }
+    this.renderQueue(n === 1 && e.kind === KIND.BUILDING && e.owner === 0 ? e : null);
+    const stage = e.kind === KIND.BUILDING ? (e.progress >= 1 ? `f${e.dry}${e.grow >= 1}` : e.progress < CONFIG.construction.stages[0] ? 'a' : 'b') : '';
+    const pk = `${ents.map((q) => q.id).join('.')}|${e.kind === KIND.UNIT ? `${e.carcass}${e.owner}` : `${e.felled}${e.amount > 0}${stage}`}`;
+    if (force || pk !== this.infoSig) {
+      this.infoSig = pk;
+      this.drawPortrait(e);
+      this.renderGroup(n > 1 ? ents : []);
+    } else if (n > 1) this.updateGroup(ents);
+  },
+  /** The people waiting to be trained: tap one to take it out of the line and get its cost back. */
+  renderQueue(b) {
+    const box = $('iqueue'), q = b ? b.queue : [];
+    const sig = b ? `${b.id}|${q.length}|${b.housed ? 1 : 0}` : '';
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      box.innerHTML = '';
+      box.hidden = !q.length;
+      if (!q.length) return;
+      const thumb = this.queueThumb();
+      q.forEach((type, k) => {
+        const bt = document.createElement('button');
+        bt.style.backgroundImage = `url(${thumb})`;
+        bt.setAttribute('aria-label', `Cancel ${CONFIG.units[type].name} ${k + 1}`);
+        if (k === 0) { bt.appendChild(document.createElement('i')); bt.appendChild(document.createElement('b')); }
+        onTap(bt, () => Game.cancelTrain(b, k));
+        box.appendChild(bt);
+      });
+      if (b.housed) { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Waiting for room: build a House.'; box.appendChild(n); }
+    }
+    if (q.length) {
+      const first = box.firstElementChild, f = b.trainT / CONFIG.units[q[0]].trainSeconds;
+      first.firstElementChild.style.width = `${Math.round(f * 34)}px`;
+      this.setText(first.lastElementChild, `${Math.ceil(Production.left(b))}s`);
+    }
+  },
+  queueThumb() {
+    const col = Game.world.players[0].color.id;
+    if (this.qThumbKey !== col) {
+      const c = mkCanvas(60, 60), g = c.getContext('2d');
+      g.setTransform(1.5, 0, 0, 1.5, 0, 0);
+      drawHuman(g, 20, 36, { color: col, sex: 0, look: 1, anim: 'idle', frame: 0, dir: 1, tool: '', carry: '' });
+      this.qThumb = c.toDataURL(); this.qThumbKey = col;
+    }
+    return this.qThumb;
+  },
+  nameOf(e) {
+    if (e.kind === KIND.BUILDING) return CONFIG.buildings[e.type].name;
+    if (e.kind !== KIND.UNIT) return e.type === 'tree' ? 'Tree' : CONFIG.resources[e.type].name;
+    const def = e.animal ? CONFIG.animals[e.type] : CONFIG.units[e.type];
+    return e.carcass ? `${def.name} carcass` : def.name;
+  },
+  unitStatus(u, w) {
+    if (u.carcass) return 'Villagers can butcher it for food.';
+    if (u.state === 'dying' || u.dead) return 'Fallen.';
+    if (u.animal) {
+      const mine = u.owner === 0, theirs = u.owner > 0;
+      if (u.type === 'sheep') return mine ? 'Your sheep. Move it home, then tap it with villagers selected to butcher it.' : theirs ? `Belongs to ${w.players[u.owner].name}.` : 'Wild. Bring one of your people close to claim it.';
+      if (u.type === 'deer') return u.state === 'flee' ? 'Running for its life!' : 'Runs away when hunted. Villagers throw spears from a distance.';
+      return u.angry >= 0 ? 'Angry and charging!' : 'Fights back! Hunt it with several villagers, or lure it home with your scout.';
+    }
+    if (u.owner !== 0) return `Belongs to ${w.players[u.owner].name}.`;
+    const o = u.order, c = u.carry ? ` (carrying ${u.carry} ${u.carryRes})` : '';
+    if (!o) return u.type === 'villager' ? (u.carry ? `Idle, carrying ${u.carry} ${u.carryRes}.` : 'Idle. Tap a resource to put them to work.') : UNIT_INFO[u.type] || 'Waiting for orders.';
+    if (o.type === 'move') return 'Walking.';
+    if (o.type === 'drop' || u.state === 'toDrop') return `Taking ${u.carry} ${u.carryRes} to the drop-off.`;
+    if (o.type === 'hunt' || u.job === 'hunt') {
+      const t = w.entities[o.target];
+      return t && t.alive ? `Hunting a ${CONFIG.animals[t.type].name.toLowerCase()}${c}.` : `Hunting${c}.`;
+    }
+    if (o.type === 'build') {
+      const b = w.entities[o.target];
+      const nm = b ? CONFIG.buildings[b.type].name.toLowerCase() : 'building';
+      return u.state === 'work' ? `Building a ${nm}${b ? ` (${Math.floor(b.progress * 100)}%)` : ''}.` : `Walking to build a ${nm}.`;
+    }
+    if (o.type === 'farm') {
+      const f = w.entities[o.target];
+      if (u.state === 'toDrop') return `Taking ${u.carry} food to the drop-off.`;
+      if (u.state !== 'work' && u.state !== 'farmStep') return `Walking to the farm${c}.`;
+      if (f && f.dry) return 'Waiting for the farm to be replanted.';
+      return f && f.grow >= 1 ? `Harvesting wheat${c}.` : `Tending the crop${c}.`;
+    }
+    if (o.type === 'gather') {
+      if (u.state === 'work') {
+        const t = w.entities[o.target];
+        const what = { chop: 'Chopping wood', mine: t && t.type === 'gold' ? 'Mining gold' : 'Mining stone', forage: 'Picking berries', fish: 'Fishing from the shore', butcher: 'Butchering' }[u.job] || 'Working';
+        return `${what}${c}.`;
+      }
+      return `Walking to work${c}.`;
+    }
+    return 'Busy.';
+  },
+  /** The one building of yours that is selected, if that is the selection. */
+  selBuilding() {
+    const w = Game.world;
+    if (!w || w.selection.length !== 1) return null;
+    const b = w.entities[w.selection[0]];
+    return b && b.kind === KIND.BUILDING && b.owner === 0 && !b.dead ? b : null;
+  },
+  /** One button per building in the build menu, drawn in the player's colour. */
+  makeBuildButtons() {
+    const w = Game.world, col = w.players[0].color, key = col.id, cm = $('cmds');
+    if (this.bbKey === key) return;
+    this.bbKey = key;
+    for (const old of cm.querySelectorAll('.bbtn')) old.remove();
+    for (const type of CONFIG.buildMenu) {
+      const def = CONFIG.buildings[type], b = document.createElement('button');
+      b.className = 'btn bbtn'; b.id = `b_${type}`; b.dataset.tip = `b_${type}`; b.setAttribute('aria-label', `Build ${def.name}`);
+      const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${BuildArt.icon(type, col)})`; b.appendChild(ic);
+      const c = document.createElement('span'); c.className = 'c';
+      for (const [r, v] of Object.entries(def.cost)) { const ri = document.createElement('i'); ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`; c.appendChild(ri); c.appendChild(document.createTextNode(String(v))); }
+      b.appendChild(c);
+      b.hidden = true;
+      onTap(b, () => Game.startPlacement(type));
+      cm.insertBefore(b, $('backBtn'));
+    }
+  },
+  /** Command buttons at the bottom right; only the ones that can do something are shown. */
+  renderCmds(ents) {
+    const w = Game.world, pl = w.players[0];
+    const own = ents.filter((e) => e.owner === 0 && (e.kind === KIND.UNIT ? e.alive : !e.dead));
+    const units = own.filter((e) => e.kind === KIND.UNIT);
+    const vills = units.filter((u) => u.type === 'villager');
+    const b = own.length === 1 && own[0].kind === KIND.BUILDING ? own[0] : null, done = b && b.progress >= 1;
+    if (this.cmdMode === 'build' && !vills.length) this.cmdMode = '';
+    const mode = this.cmdMode;
+    this.makeBuildButtons();
+    const list = [];
+    if (mode === 'build') { for (const type of CONFIG.buildMenu) list.push(`b_${type}`); list.push('backBtn'); }
+    else if (mode === '') {
+      if (vills.length) list.push('buildBtn');
+      if (done && CONFIG.buildings[b.type].trains) list.push('trainBtn', 'rallyBtn');
+      if (done && b.type === 'farm') { if (b.dry) list.push('reseedBtn'); list.push('autoBtn'); }
+      if (units.length) list.push('stopBtn');
+      if (vills.length) list.push('returnBtn');
+      if (own.length) list.push('deleteBtn');
+    }
+    const cm = $('cmds'), on = new Set(list);
+    for (const el of cm.children) { const show = on.has(el.id); if (el.hidden === show) el.hidden = !show; }
+    list.forEach((id, k) => { const el = $(id); if (el.style.order !== String(k)) el.style.order = String(k); });
+    const any = list.length > 0;
+    if (cm.hidden === any) cm.hidden = !any;
+    $('hud').classList.toggle('cmds', any);
+    const cc = Math.max(1, Math.min(window.innerWidth <= 420 ? 1 : window.innerWidth <= 820 ? 2 : 3, list.length));
+    if (this.cc !== cc) { this.cc = cc; document.documentElement.style.setProperty('--cc', String(cc)); }
+    // states of the buttons that are showing
+    if (on.has('returnBtn')) $('returnBtn').classList.toggle('dim', !vills.some((u) => u.carry > 0));
+    if (mode === 'build') for (const type of CONFIG.buildMenu) {
+      const el = $(`b_${type}`), def = CONFIG.buildings[type], lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, def.cost);
+      el.classList.toggle('locked', lock); el.classList.toggle('short', short);
+    }
+    if (on.has('trainBtn')) {
+      const t = $('trainBtn'), q = b.queue.length, badge = t.lastElementChild;
+      t.classList.toggle('short', !!Build.missing(pl, CONFIG.units.villager.cost));
+      if (badge.hidden === (q > 0)) badge.hidden = q <= 0;
+      this.setText(badge, String(q));
+      $('rallyBtn').classList.toggle('on', !!b.rally);
+    }
+    if (on.has('reseedBtn')) $('reseedBtn').classList.toggle('short', !!Build.missing(pl, CONFIG.farm.reseedCost));
+    if (on.has('autoBtn')) { $('autoBtn').classList.toggle('on', pl.autoReseed); $('autoBtn').setAttribute('aria-pressed', pl.autoReseed ? 'true' : 'false'); }
+    const pb = $('placeBar'), rb = $('rallyBar');
+    $('hud').classList.toggle('placing', mode === 'place' || mode === 'rally');
+    if (pb.hidden === (mode === 'place')) pb.hidden = mode !== 'place';
+    if (rb.hidden === (mode === 'rally')) rb.hidden = mode !== 'rally';
+    if (mode === 'place') this.renderPlaceBar();
+  },
+  renderPlaceBar() {
+    const P = Game.placing;
+    if (!P) return;
+    const def = CONFIG.buildings[P.type], t = $('placeText');
+    this.setText(t, P.why ? `${def.name}: ${P.why}` : `${def.name}: drag it, or tap the ground, then tap Build here.`);
+    t.classList.toggle('bad', !!P.why);
+    $('placeYes').classList.toggle('dim', !!P.why);
+  },
+  renderGroup(ents) {
+    const box = $('igroup');
+    box.innerHTML = '';
+    box.hidden = !ents.length;
+    if (!ents.length) return;
+    const max = ents.length > 8 ? 7 : 8;
+    for (const e of ents.slice(0, max)) {
+      const b = document.createElement('button'), c = document.createElement('canvas'), bar = document.createElement('i');
+      c.width = 72; c.height = 72;
+      b.appendChild(c); b.appendChild(bar); b.dataset.id = e.id;
+      b.setAttribute('aria-label', this.nameOf(e));
+      this.paintThumb(c, e);
+      onTap(b, () => { Game.select([e.id]); });
+      box.appendChild(b);
+    }
+    if (ents.length > max) { const m = document.createElement('div'); m.className = 'more'; m.textContent = `+${ents.length - max}`; box.appendChild(m); }
+    this.updateGroup(ents);
+  },
+  updateGroup(ents) {
+    for (const b of $('igroup').children) {
+      if (!b.dataset.id) continue;
+      const e = Game.world.entities[+b.dataset.id], f = e && e.maxHp ? clamp(e.hp / e.maxHp, 0, 1) : 1;
+      const bar = b.lastElementChild, wv = `${Math.round(f * 100)}%`;
+      if (bar.style.width !== wv) { bar.style.width = wv; bar.style.right = 'auto'; bar.style.background = f > 0.5 ? '#6ad84e' : f > 0.25 ? '#e8c43a' : '#e0452c'; }
+    }
+  },
+  paintThumb(c, e) {
+    const g = c.getContext('2d');
+    g.fillStyle = '#3a4a22'; g.fillRect(0, 0, c.width, c.height);
+    if (e.kind === KIND.UNIT) UnitArt.portrait(g, e, Game.world, c.width, c.height);
+    else this.drawSprite(g, e, c.width, c.height);
+  },
+  drawPortrait(e) {
+    const cv = $('portrait'), g = cv.getContext('2d'), W = cv.width, H = cv.height, w = Game.world;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    const bg = g.createRadialGradient(W / 2, H * 0.4, 10, W / 2, H / 2, W * 0.75);
+    if (e.kind === KIND.FISH) { bg.addColorStop(0, '#5d9aa6'); bg.addColorStop(1, '#173a4e'); }
+    else { bg.addColorStop(0, '#8fb35a'); bg.addColorStop(1, '#2c3f1a'); }
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    if (e.kind === KIND.UNIT) { UnitArt.portrait(g, e, w, W, H); return; }
+    this.drawSprite(g, e, W, H);
+  },
+  drawSprite(g, e, W, H) {
+    const w = Game.world;
+    if (e.type === 'farm') {
+      const src = BuildArt.icon('farm', w.players[e.owner].color), im = new Image();
+      im.onload = () => g.drawImage(im, W * 0.05, H * 0.05, W * 0.9, H * 0.9);
+      im.src = src;
+      return;
+    }
+    const sp = Art.spriteFor(e, w);
+    const s = Math.min((W * 0.9) / sp.w, (H * 0.9) / sp.h) * (e.kind === KIND.FISH ? 1.1 : 1);
+    const ox = (W - sp.w * s) / 2, oy = (H - sp.h * s) / 2 + (e.kind === KIND.BUILDING ? H * 0.06 : 0);
+    g.drawImage(sp.c, ox, oy, sp.w * s, sp.h * s);
+    if (e.kind === KIND.BUILDING && sp.banners) {
+      const bn = Art.banners[w.players[e.owner].color.id];
+      for (const b of sp.banners) {
+        const f = bn[b.kind][0];
+        g.drawImage(f.c, ox + (sp.ax + b.x * sp.s - f.ax) * s, oy + (sp.ay + b.y * sp.s - f.ay) * s, f.w * s, f.h * s);
+      }
+    }
+  },
+  msg(text, ms = 2600) {
+    const box = $('messages'), m = document.createElement('div');
+    m.className = 'msg'; m.textContent = text;
+    box.appendChild(m);
+    while (box.children.length > 3) box.firstElementChild.remove();
+    setTimeout(() => { m.style.opacity = '0'; setTimeout(() => m.remove(), 450); }, ms);
+  },
+  /* ---------- screens ---------- */
+  openScreen(id) {
+    const top = this.screenStack[this.screenStack.length - 1];
+    if (top) $(top).hidden = true;
+    this.screenStack.push(id);
+    $(id).hidden = false;
+    if (id === 'settings') this.renderSettings();
+    Tooltip.hide();
+  },
+  closeScreen() {
+    const id = this.screenStack.pop();
+    if (id) $(id).hidden = true;
+    const top = this.screenStack[this.screenStack.length - 1];
+    if (top) $(top).hidden = false;
+    else Game.screensClosed();
+  },
+  closeAll() {
+    while (this.screenStack.length) $(this.screenStack.pop()).hidden = true;
+  },
+  confirm(title, text, yes, fn) {
+    $('cfTitle').textContent = title; $('cfText').textContent = text; $('cfYes').textContent = yes;
+    this.confirmFn = fn;
+    this.openScreen('confirm');
+  },
+  loadProgress(f) { $('loadBar').style.width = `${Math.round(clamp(f, 0, 1) * 100)}%`; },
+  /* ---------- new game setup ---------- */
+  openSetup() {
+    const last = Store.get('lastSetup', null);
+    this.setup = Object.assign(defaultSetup(), last || {}, { seed: randomSeed() });
+    $('seedSameBtn').hidden = !last;
+    this.renderSetup();
+    this.openScreen('setup');
+  },
+  renderSetup() {
+    const s = this.setup;
+    const seg = (id, items, key) => {
+      const box = $(id);
+      box.innerHTML = '';
+      for (const [value, label] of items) {
+        const b = document.createElement('button');
+        b.className = `btn${s[key] === value ? ' on' : ''}`;
+        b.textContent = label;
+        onTap(b, () => { s[key] = value; this.renderSetup(); });
+        box.appendChild(b);
+      }
+    };
+    seg('optSize', Object.entries(CONFIG.map.sizeNames).map(([k, v]) => [k, `${v} ${CONFIG.map.sizes[k]}`]), 'size');
+    seg('optType', Object.entries(CONFIG.map.typeNames), 'mapType');
+    seg('optOpp', [[1, '1'], [2, '2'], [3, '3']], 'opponents');
+    seg('optRes', Object.entries(CONFIG.startResources).map(([k, v]) => [k, v.name]), 'startRes');
+    seg('optPop', CONFIG.population.limits.map((n) => [n, String(n)]), 'popLimit');
+    const col = $('optColor');
+    col.innerHTML = '';
+    for (const c of CONFIG.players.colors) {
+      const b = document.createElement('button');
+      b.className = `sw${s.colorId === c.id ? ' on' : ''}`;
+      b.style.background = `radial-gradient(circle at 35% 30%, ${c.light}, ${c.main} 55%, ${c.dark})`;
+      b.setAttribute('aria-label', c.name);
+      onTap(b, () => { s.colorId = c.id; this.renderSetup(); });
+      col.appendChild(b);
+    }
+    $('seedOut').textContent = String(s.seed);
+  },
+  readSetup() { const s = Object.assign({}, this.setup); Store.set('lastSetup', s); return s; },
+  renderSettings() {
+    const st = Game.settings;
+    const tog = (id, on) => { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); };
+    tog('sSaver', st.saver); tog('sFps', st.fps);
+    $('sVol').value = st.vol; $('sVolOut').textContent = String(st.vol);
+    const canFull = Game.canFullscreen();
+    $('sFullRow').hidden = !canFull;
+    if (canFull) tog('sFull', Game.isFullscreen());
+  },
+};
+
+function randomSeed() { return 100000 + Math.floor(Math.random() * 900000); }
+function defaultSetup() {
+  return { size: 'small', mapType: 'river', opponents: 1, colorId: 'blue', startRes: 'standard', popLimit: CONFIG.population.defaultLimit, seed: randomSeed() };
+}
+
+/* ----------------------------- touch tutorial ----------------------------- */
+const Tutorial = {
+  steps: [
+    { id: 'pan', need: 160, title: 'Move the camera', text: 'Drag one finger across the map. Flick it and the view glides on.' },
+    { id: 'zoom', need: 0.2, title: 'Zoom', text: 'Pinch two fingers apart to zoom in, or together to zoom out.' },
+    { id: 'minimap', need: 0, title: 'Minimap', text: 'Tap or drag on the minimap in the bottom-left corner to jump across the land.' },
+    { id: 'home', need: 0, title: 'Back home', text: 'Tap the Town Hall button on the left edge to fly back to your Town Hall.' },
+    { id: 'selectUnit', need: 0, title: 'Select', text: 'Tap one of your villagers. To pick several, hold a finger still for a moment, then drag a box around them.' },
+    { id: 'move', need: 0, title: 'Move', text: 'With villagers selected, tap open ground to send them there.' },
+    { id: 'gatherCmd', need: 0, title: 'Gather', text: 'With villagers selected, tap a tree, berry bush or mine. They work until their hands are full.' },
+    { id: 'gather', need: 0, title: 'Drop off', text: 'Full villagers carry their load to the Town Hall by themselves, then go back to work. Wait for the first delivery.' },
+    { id: 'placed', need: 0, title: 'Build', text: 'Select a villager and tap the hammer button (bottom right). Pick the House, drag it to a green spot, then tap Build here.' },
+    { id: 'train', need: 0, title: 'Train', text: 'Tap your Town Hall, then the villager button to train a new villager for 50 food.' },
+  ],
+  i: -1, active: false, progress: 0, pending: false,
+  maybeStart() {
+    if (Store.get('tutorialDone', false)) return;
+    this.pending = false; this.active = true; this.i = 0; this.progress = 0; this.show();
+  },
+  show() {
+    const s = this.steps[this.i];
+    $('tutorial').hidden = false; $('hud').classList.add('tut');
+    $('tutTitle').textContent = `${s.title}  (${this.i + 1}/${this.steps.length})`;
+    $('tutText').textContent = s.text;
+    const dots = $('tutDots');
+    dots.innerHTML = '';
+    this.steps.forEach((_, k) => { const d = document.createElement('i'); if (k <= this.i) d.className = 'on'; dots.appendChild(d); });
+  },
+  event(kind, amount = 0) {
+    if (!this.active) return;
+    const s = this.steps[this.i];
+    if (s.id !== kind) return;
+    this.progress += amount;
+    if (this.progress < s.need) return;
+    this.progress = 0; this.i++;
+    Sound.play('step');
+    if (this.i >= this.steps.length) this.finish(false);
+    else this.show();
+  },
+  finish(skipped) {
+    this.active = false;
+    $('tutorial').hidden = true; $('hud').classList.remove('tut');
+    Store.set('tutorialDone', true);
+    UI.msg(skipped ? 'Tutorial skipped. You can turn it back on in Settings.' : 'Tutorial complete. The realm is yours to explore!', 3200);
+  },
+  hide() { this.active = false; $('tutorial').hidden = true; $('hud').classList.remove('tut'); },
+};

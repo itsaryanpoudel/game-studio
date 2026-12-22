@@ -180,11 +180,41 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 .chip.tap.pressed{transform:translateY(1px) scale(.96)}
 .chip.tap.zero{opacity:.55}
 .chip.tap.alert b{color:#ffd36a}
-#cmds{position:absolute;right:calc(var(--sar) + 10px);bottom:calc(var(--sab) + 10px);display:flex;gap:8px;padding:9px;border-radius:14px;
+#cmds{position:absolute;right:calc(var(--sar) + 10px);bottom:calc(var(--sab) + 10px);display:grid;grid-template-columns:repeat(var(--cc,3),var(--btn));
+  grid-auto-rows:var(--btn);gap:8px;padding:9px;border-radius:14px;
   border:2px solid #2b2620;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -3px 0 rgba(0,0,0,.4),0 4px 12px rgba(0,0,0,.55);pointer-events:auto}
-#cmds .btn{width:var(--btn);height:var(--btn);padding:0}
+:root{--cmdw:calc(var(--cc,3) * var(--btn) + (var(--cc,3) - 1) * 8px + 22px)}
+#cmds .btn{position:relative;width:var(--btn);height:var(--btn);padding:0;min-width:0;min-height:0}
 #cmds .ico{width:34px;height:34px}
-#hud.cmds #info{width:min(460px,calc(100% - var(--mmw) - 70px - var(--sal) - var(--sar) - 3 * var(--btn) - 64px))}
+#cmds .btn.cost,#cmds .bbtn{flex-direction:column;gap:0;padding-top:2px}
+#cmds .btn.cost>.ico,#cmds .bbtn>.ico{width:30px;height:30px}
+#cmds .bbtn>.ico{width:36px;height:32px}
+#cmds .c{display:flex;align-items:center;gap:1px;font-size:14px;line-height:15px;font-weight:bold}
+#cmds .c .ico{width:14px;height:14px}
+#cmds .short .c{color:var(--bad)}
+#cmds .short>.ico,#cmds .locked>.ico{opacity:.5;filter:grayscale(.7)}
+#cmds .locked .c{color:#c9b28a}
+#cmds .tag{position:absolute;bottom:3px;left:0;right:0;font-size:11px;letter-spacing:1px;color:var(--dim)}
+#cmds .btn.on .tag{color:#fff3cf}
+#cmds em{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#c9563f;color:#fff;
+  font:bold 14px/22px Georgia,serif;font-style:normal;border:2px solid #2a1206}
+#hud.cmds #info{width:min(460px,calc(100% - var(--mmw) - 70px - var(--sal) - var(--sar) - var(--cmdw) - 10px))}
+#placeBar,#rallyBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 12px);display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:10px 12px;border-radius:14px;border:2px solid #2b2620;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.6);pointer-events:auto;
+  max-width:calc(100% - var(--mmw) - 60px - var(--sal) - var(--sar));z-index:3;text-align:center;font-size:16px;text-shadow:0 1px 0 #000}
+#rallyBar{flex-direction:row;gap:12px}
+#placeBar .row{display:flex;gap:12px}
+#placeBar .btn .ico,#rallyBar .btn .ico{width:30px;height:30px}
+#placeText{min-height:20px}
+#hud.placing #info{display:none}
+#placeText.bad{color:#ffb4a2}
+#placeYes.dim{opacity:.55}
+#iqueue{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#iqueue button{position:relative;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:7px;border:2px solid #23150a;
+  background:#1b130a center/30px no-repeat;box-shadow:inset 0 0 6px rgba(0,0,0,.8)}
+#iqueue button i{position:absolute;left:3px;bottom:2px;height:4px;background:#f3c95c;border-radius:2px}
+#iqueue button b{position:absolute;right:2px;top:1px;font-size:12px;color:#fff3cf;text-shadow:0 1px 1px #000}
+#iqueue .note{flex-basis:100%;font-size:14px;color:var(--bad)}
 #selBox{position:absolute;border:2px dashed #fff6da;background:rgba(255,246,218,.14);box-shadow:0 0 0 1px rgba(0,0,0,.55);pointer-events:none;z-index:6}
 #selBox.armed{border-radius:50%;border-style:solid;border-color:#ffd36a;background:rgba(255,211,106,.22);animation:arm .5s ease-out}
 @keyframes arm{from{transform:scale(.4);opacity:.3}to{transform:scale(1);opacity:1}}
@@ -196,8 +226,11 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #igroup button i{position:absolute;left:3px;right:3px;bottom:2px;height:3px;background:#6ad84e;border-radius:2px}
 #igroup .more{display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--gold);width:40px;height:40px}
 @media (max-width:820px){
-  #cmds{flex-direction:column}
-  #hud.cmds #info{width:auto;max-width:460px;right:calc(var(--sar) + var(--btn) + 48px)}
+  #hud.cmds #info{width:auto;max-width:460px;right:calc(var(--sar) + var(--cmdw) + 20px)}
+  #placeBar,#rallyBar{left:calc(var(--sal) + var(--mmw) + 40px);right:calc(var(--sar) + 10px);transform:none;max-width:none}
+}
+@media (max-width:640px){
+  #placeBar,#rallyBar{left:calc(var(--sal) + 10px);bottom:calc(var(--sab) + var(--mmh) + 44px)}
 }
 @media (max-width:640px){#hud.cmds #info{max-width:none}}
 @media (max-width:440px){#portrait{width:64px;height:64px}#info{gap:9px}}
@@ -234,9 +267,26 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
   </div>
 
   <div id="cmds" class="stone" hidden>
+    <button class="btn" id="buildBtn" data-tip="build" aria-label="Build"><i class="ico" data-icon="build"></i></button>
+    <button class="btn cost" id="trainBtn" data-tip="train" aria-label="Train villager"><i class="ico" data-icon="train"></i><span class="c"><i class="ico" data-icon="food"></i>50</span><em hidden></em></button>
+    <button class="btn" id="rallyBtn" data-tip="rally" aria-label="Set rally point"><i class="ico" data-icon="rally"></i></button>
+    <button class="btn cost" id="reseedBtn" data-tip="reseed" aria-label="Reseed farm"><i class="ico" data-icon="reseed"></i><span class="c"><i class="ico" data-icon="wood"></i>60</span></button>
+    <button class="btn" id="autoBtn" data-tip="auto" aria-label="Auto-reseed" aria-pressed="true"><i class="ico" data-icon="reseed"></i><span class="tag">AUTO</span></button>
     <button class="btn" id="stopBtn" data-tip="stop" aria-label="Stop"><i class="ico" data-icon="stop"></i></button>
     <button class="btn" id="returnBtn" data-tip="return" aria-label="Return resources"><i class="ico" data-icon="return"></i></button>
     <button class="btn" id="deleteBtn" data-tip="delete" aria-label="Delete"><i class="ico" data-icon="delete"></i></button>
+    <button class="btn" id="backBtn" data-tip="back" aria-label="Back"><i class="ico" data-icon="back"></i></button>
+  </div>
+  <div id="placeBar" class="stone" hidden>
+    <div id="placeText"></div>
+    <div class="row">
+      <button class="btn big" id="placeNo" aria-label="Cancel"><i class="ico" data-icon="cancel"></i>Cancel</button>
+      <button class="btn gold big" id="placeYes" aria-label="Build here"><i class="ico" data-icon="confirm"></i>Build here</button>
+    </div>
+  </div>
+  <div id="rallyBar" class="stone" hidden>
+    <div>Tap where new villagers should go.</div>
+    <button class="btn big" id="rallyNo" aria-label="Cancel"><i class="ico" data-icon="cancel"></i>Cancel</button>
   </div>
   <div id="selBox" hidden></div>
 
@@ -249,6 +299,7 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <div id="isub"></div>
       <div class="hp" id="ihp"><i></i><span></span></div>
       <div id="istats"></div>
+      <div id="iqueue" hidden></div>
       <div id="igroup" hidden></div>
     </div>
   </div>
@@ -334,6 +385,14 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <li>The <b>X button</b> on the left clears your selection. Tapping empty ground does too.</li>
       <li><b>Press and hold</b> any button or resource icon to read what it does.</li>
     </ul>
+    <h4>Building and training</h4>
+    <ul>
+      <li>Select villagers and tap the <b>hammer</b> button, then pick a building. Drag the see-through building to a green spot (or tap the ground), then tap <b>Build here</b>.</li>
+      <li>Tap a building site with villagers selected to send them to help. More builders finish sooner.</li>
+      <li><b>Houses</b> give room for 5 more people. A <b>Mill</b>, <b>Lumber Camp</b> or <b>Mining Camp</b> near the work saves long walks. A Mill unlocks <b>Farms</b>.</li>
+      <li>Select the Town Hall and tap the <b>villager</b> button to train one (50 food). Tap a waiting villager in the queue to cancel it and get the food back.</li>
+      <li>The <b>flag</b> button sets where new villagers go. Point it at a tree, mine, bush or farm and they start work there.</li>
+    </ul>
     <h4>Time</h4>
     <ul>
       <li>The top bar has <b>Pause</b> and <b>Speed</b> (1x, 1.5x, 2x).</li>
@@ -387,7 +446,7 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 
 /* =============================== CONFIG ============================== */
 const CONFIG = {
-  saveVersion: 2,
+  saveVersion: 3,
   sim: { ticksPerSecond: 20, speeds: [1, 1.5, 2] },
   tile: { w: 64, h: 32, elevationPx: 16 },
   camera: { zoomMin: 0.6, zoomMax: 1.8, zoomStart: 1, friction: 0.9, minSpeed: 0.015, menuDriftPxPerSec: 16 },
@@ -462,17 +521,22 @@ const CONFIG = {
   ],
   ageAdvanceNeedsBuildings: 2,
   buildings: {
-    townHall: { name: 'Town Hall', age: 1, size: [4, 4], cost: { wood: 275, stone: 100 }, hp: 2400, garrison: 15, housing: 5,
+    townHall: { name: 'Town Hall', age: 1, size: [4, 4], cost: { wood: 275, stone: 100 }, hp: 2400, garrison: 15, housing: 5, buildSeconds: 150, trains: ['villager'],
       attack: 5, range: 6, armor: { melee: 3, pierce: 5 }, extraNeedsAge: 3,
       desc: 'Trains villagers, accepts all resources, advances ages and fires arrows at enemies.' },
-    house: { name: 'House', age: 1, size: [2, 2], cost: { wood: 25 }, hp: 550, housing: 5, desc: '+5 population.' },
-    mill: { name: 'Mill', age: 1, size: [2, 2], cost: { wood: 100 }, hp: 600, dropoff: ['food'], desc: 'Food drop-off.' },
-    lumberCamp: { name: 'Lumber Camp', age: 1, size: [2, 2], cost: { wood: 100 }, hp: 600, dropoff: ['wood'], desc: 'Wood drop-off.' },
-    miningCamp: { name: 'Mining Camp', age: 1, size: [2, 2], cost: { wood: 100 }, hp: 600, dropoff: ['gold', 'stone'], desc: 'Gold and stone drop-off.' },
+    house: { name: 'House', age: 1, size: [2, 2], cost: { wood: 25 }, hp: 550, housing: 5, buildSeconds: 25, armor: { melee: 0, pierce: 7 },
+      desc: 'Gives room for 5 more people.' },
+    mill: { name: 'Mill', age: 1, size: [2, 2], cost: { wood: 100 }, hp: 600, dropoff: ['food'], buildSeconds: 35, armor: { melee: 1, pierce: 7 },
+      desc: 'Villagers drop off food here. Unlocks farms. Build it near berry bushes or farms.' },
+    lumberCamp: { name: 'Lumber Camp', age: 1, size: [2, 2], cost: { wood: 100 }, hp: 600, dropoff: ['wood'], buildSeconds: 35, armor: { melee: 1, pierce: 7 },
+      desc: 'Villagers drop off wood here. Build it next to a forest.' },
+    miningCamp: { name: 'Mining Camp', age: 1, size: [2, 2], cost: { wood: 100 }, hp: 600, dropoff: ['gold', 'stone'], buildSeconds: 35, armor: { melee: 1, pierce: 7 },
+      desc: 'Villagers drop off gold and stone here. Build it next to a mine.' },
     barracks: { name: 'Barracks', age: 1, size: [3, 3], cost: { wood: 175 }, hp: 1200, desc: 'Trains infantry.' },
     dock: { name: 'Dock', age: 1, size: [3, 3], cost: { wood: 150 }, hp: 1500, onShore: true, dropoff: ['food'], desc: 'Builds boats; fish drop-off.' },
     palisade: { name: 'Palisade', age: 1, size: [1, 1], cost: { wood: 2 }, hp: 250, desc: 'Cheap wall.' },
-    farm: { name: 'Farm', age: 1, needs: 'mill', size: [3, 3], cost: { wood: 60 }, hp: 480, food: 250, desc: 'Renewable food.' },
+    farm: { name: 'Farm', age: 1, needs: 'mill', size: [3, 3], cost: { wood: 60 }, hp: 480, food: 250, buildSeconds: 15, walkable: true, armor: { melee: 0, pierce: 0 },
+      desc: 'One farmer grows and harvests 250 food. Put it next to a Mill or the Town Hall for short walks.' },
     archeryRange: { name: 'Archery Range', age: 2, size: [3, 3], cost: { wood: 175 }, hp: 1200, desc: 'Trains archers.' },
     stable: { name: 'Stable', age: 2, size: [3, 3], cost: { wood: 175 }, hp: 1200, desc: 'Trains cavalry.' },
     blacksmith: { name: 'Blacksmith', age: 2, size: [3, 3], cost: { wood: 150 }, hp: 1500, desc: 'Attack and armour upgrades.' },
@@ -513,11 +577,21 @@ const CONFIG = {
   },
   // Gathering rates are resource units per second for one villager.
   gather: {
-    rates: { forage: 0.32, chop: 0.4, gold: 0.38, stone: 0.36, butcher: 0.42, fish: 0.43 },
+    rates: { forage: 0.32, chop: 0.4, gold: 0.38, stone: 0.36, butcher: 0.42, fish: 0.43, farm: 0.45 },
     reach: 0.45, searchRadius: 10, fishReach: 2.2, dropReach: 0.4,
   },
   path: { nodesPerTick: 6000, maxNodes: 3500, shallowCost: 1.6, shallowSpeed: 0.75, repathLimit: 3, stuckSeconds: 1.5 },
   timing: { spacing: 0.62, corpseSeconds: 14, stumpSeconds: 30, dyingSeconds: 1.2 },
+  // The buildings a villager can put up in this version, in build-menu order.
+  buildMenu: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm'],
+  construction: {
+    // n builders finish in buildSeconds x 3 / (n + 2): 1 = 100%, 2 = 75%, 3 = 60%, 4 = 50% of the time
+    teamwork: 3, reach: 0.5, helpRadius: 10, afterRadius: 10,
+    stages: [0.4],                  // foundation until 40% done, then scaffolding, then finished
+    rubbleSeconds: 40, maxSlope: 1, // corner heights under a building may differ by one level at most
+  },
+  farm: { batchFood: 50, growSeconds: 12, reseedCost: { wood: 60 }, rows: 9, spotSeconds: 4 },
+  production: { queueMax: 15, spawnGap: 0.3 },
   players: {
     colors: [
       { id: 'blue', name: 'Blue', main: '#2d64d8', light: '#86adff', dark: '#163985' },
@@ -1409,7 +1483,8 @@ class World {
     this.players = [];
     this.emitters = [];
     this.particles = new ParticlePool(320);
-    this.units = []; this.buildings = []; this.stumps = [];
+    this.units = []; this.buildings = []; this.stumps = []; this.rubble = [];
+    this.farmAt = new Int32Array(map.N * map.N).fill(-1);   // the farm on each tile (farms can be walked on, so they don't block)
     this.shots = new ShotPool(64);
     const N = map.N;
     const chosen = CONFIG.players.colors.find((c) => c.id === setup.colorId) || CONFIG.players.colors[0];
@@ -1420,7 +1495,7 @@ class World {
         id: p, human: p === 0, name: p === 0 ? 'You' : CONFIG.players.rivalNames[(p - 1 + (setup.seed % 3)) % CONFIG.players.rivalNames.length],
         color: p === 0 ? chosen : others[(p - 1) % others.length],
         res: { food: res.food, wood: res.wood, gold: res.gold, stone: res.stone },
-        age: 1, start: { x: s.x, y: s.y }, townHall: -1, pop: 0, housing: 0,
+        age: 1, start: { x: s.x, y: s.y }, townHall: -1, pop: 0, housing: 0, autoReseed: true,
       });
     });
     const animals = [];
@@ -1454,21 +1529,41 @@ class World {
       amount, maxAmount: amount, blocks: type !== 'fish',
     }));
   }
-  addBuilding(type, i, j, owner) {
+  /** A building or a foundation (progress 0). Foundations block the ground at once; farms never do. */
+  addBuilding(type, i, j, owner, opts = {}) {
     const def = CONFIG.buildings[type];
     const [w, h] = def.size;
-    const e = this.register(new Entity({
-      kind: KIND.BUILDING, type, i, j, w, h, x: i + w / 2, y: j + h / 2, owner, hp: def.hp, maxHp: def.hp,
-    }));
-    const pl = this.players[owner];
+    const progress = opts.progress === undefined ? 1 : opts.progress;
+    const e = new Entity({
+      kind: KIND.BUILDING, type, i, j, w, h, x: i + w / 2, y: j + h / 2, owner, maxHp: def.hp,
+      hp: progress >= 1 ? def.hp : Math.max(1, Math.round(def.hp * progress)), blocks: !def.walkable,
+      progress, workers: 0, queue: [], trainT: 0, rally: null, blockedMsg: 0,
+    });
+    if (type === 'farm') Object.assign(e, { amount: def.food, maxAmount: def.food, grow: 0, batch: 0, dry: false, farmer: -1, tended: false });
+    this.register(e);
+    // stand on the lowest corner of the footprint, so the base never floats on a slope
+    e.baseH = this.footprintLow(i, j, w, h);
+    const p = isoProject(e.x, e.y, e.baseH);
+    e.sx = p[0]; e.sy = p[1];
     this.buildings.push(e);
-    if (type === 'townHall' && pl.townHall < 0) pl.townHall = e.id;
-    pl.housing += def.housing || 0;
-    if (type === 'townHall') {
-      const ch = Art.townHallInfo.chimney;
-      this.emitters.push({ x: e.sx + ch[0], y: e.sy + ch[1], acc: hash2(i, j, 1), rate: 6, owner, bid: e.id });
-    }
+    if (type === 'farm') { const N = this.map.N; for (let b = j; b < j + h; b++) for (let a = i; a < i + w; a++) this.farmAt[b * N + a] = e.id; }
+    if (progress >= 1) this.finishBuilding(e);
     return e;
+  }
+  footprintLow(i, j, w, h) {
+    const map = this.map, V = map.N + 1;
+    let lo = 99;
+    for (let b = j; b <= j + h; b++) for (let a = i; a <= i + w; a++) lo = Math.min(lo, map.hv[b * V + a]);
+    return lo;
+  }
+  /** A building is ready: it gives housing, takes drop-offs, and smokes from its chimney. */
+  finishBuilding(e) {
+    const def = CONFIG.buildings[e.type], pl = this.players[e.owner];
+    e.progress = 1;
+    if (e.type === 'townHall' && pl.townHall < 0) pl.townHall = e.id;
+    pl.housing += def.housing || 0;
+    const ch = e.type === 'townHall' ? Art.townHallInfo.chimney : e.type === 'house' ? BuildArt.get('house', pl.color).chimney : null;
+    if (ch) this.emitters.push({ x: e.sx + ch[0], y: e.sy + ch[1], acc: hash2(e.i, e.j, 1), rate: e.type === 'townHall' ? 6 : 2.2, owner: e.owner, bid: e.id });
   }
   popCap(p) { return Math.min(this.players[p].housing, this.setup.popLimit); }
 }
@@ -1606,7 +1701,10 @@ class Unit {
   get alive() { return !this.dead && !this.carcass && this.state !== 'dying'; }
   /** The tool a villager holds while walking to, or standing at, their work. */
   toolLook() {
-    if (this.type !== 'villager' || !this.order || this.order.type !== 'gather') return '';
+    if (this.type !== 'villager' || !this.order) return '';
+    if (this.order.type === 'build') return 'hammer';
+    if (this.order.type === 'farm') return 'hoe';
+    if (this.order.type !== 'gather') return '';
     return { chop: 'axe', mine: 'pick', forage: 'basket', hunt: 'spear', fish: 'rod', butcher: '' }[this.job] || '';
   }
   carryLook() {
@@ -1614,6 +1712,7 @@ class Unit {
     const r = this.carryRes;
     if (r === 'wood') return 'logs';
     if (r === 'gold' || r === 'stone') return r;
+    if (this.job === 'farm') return 'wheat';
     return this.job === 'forage' ? 'berries' : this.job === 'fish' ? 'fish' : 'meat';
   }
 }
@@ -1847,6 +1946,7 @@ const Sim = {
     for (let q = 0; q < units.length; q++) { const u = units[q]; u.px = u.x; u.py = u.y; u.vx = u.vy = 0; u.ox = u.oy = 0; }
     this.buildGrid(world);
     for (let q = 0; q < units.length; q++) this.think(world, units[q]);
+    Build.step(world);
     this.separate(world);
     for (let q = 0; q < units.length; q++) this.integrate(world, units[q]);
     this.updateShots(world);
@@ -1910,6 +2010,8 @@ const Sim = {
       case 'gather': this.doGather(world, u); break;
       case 'hunt': this.doHunt(world, u); break;
       case 'drop': this.doDrop(world, u, true); break;
+      case 'build': this.doBuild(world, u); break;
+      case 'farm': this.doFarm(world, u); break;
       default: this.idle(u);
     }
   },
@@ -2041,9 +2143,14 @@ const Sim = {
   },
   workSound(u, anim, before) {
     if (before < 0) return;
-    const hitAt = { chop: 0.5, mine: 0.5, butcher: 0.25, forage: 0.9, fish: -1 }[anim];
+    const hitAt = { chop: 0.5, mine: 0.5, butcher: 0.25, forage: 0.9, fish: -1, build: 0.5, till: 0.5, harvest: 0.25 }[anim];
     if (hitAt === undefined || hitAt < 0) return;
-    const period = anim === 'forage' ? 8 / 6 : 1;
+    const period = anim === 'forage' || anim === 'harvest' ? 8 / 6 : anim === 'till' ? 8 / 7 : 1;
+    if (anim === 'build' || anim === 'till' || anim === 'harvest') {
+      const a = (before % period) / period, b = (u.at % period) / period;
+      if ((a < hitAt && b >= hitAt) || (b < a && (a < hitAt || b >= hitAt))) Game.sfx(anim === 'build' ? 'hammer' : anim === 'till' ? 'hoe' : 'harvest', u);
+      return;
+    }
     const a = (before % period) / period, b = (u.at % period) / period;
     if ((a < hitAt && b >= hitAt) || (b < a && (a < hitAt || b >= hitAt))) Game.sfx(anim === 'chop' ? 'chop' : anim === 'mine' ? (u.carryRes === 'gold' || (u.last && u.last.type === 'gold') ? 'mineGold' : 'mine') : anim === 'forage' ? 'forage' : 'butcher', u);
   },
@@ -2547,7 +2654,7 @@ Object.assign(World.prototype, {
     Game.dropFromSelection(t.id);
     Game.terrainChanged(t);
   },
-  accepts(b, res) { const def = CONFIG.buildings[b.type]; return b.type === 'townHall' || !!(def.dropoff && def.dropoff.includes(res)); },
+  accepts(b, res) { const def = CONFIG.buildings[b.type]; return b.progress >= 1 && (b.type === 'townHall' || !!(def.dropoff && def.dropoff.includes(res))); },
   dropoffFor(owner, res, x, y) {
     let best = null, bestD = Infinity;
     for (const b of this.buildings) {
@@ -2557,20 +2664,467 @@ Object.assign(World.prototype, {
     }
     return best;
   },
+});
+/* ===================== ECONOMY · BUILDINGS AND PRODUCTION ===================== */
+/* A foundation is paid for and blocks its ground at once. Villagers raise it (more
+   builders are faster, with diminishing returns); a finished building gives housing,
+   takes drop-offs, trains people or grows crops. Farms are fields: walkable, one
+   farmer each, crops in batches of 50 food until the 250 food runs out. */
+
+const Build = {
+  /** The amounts still missing to pay a cost, or null when it can be paid. */
+  missing(pl, cost) {
+    let out = null;
+    for (const r in cost) if (pl.res[r] < cost[r]) { out = out || {}; out[r] = Math.ceil(cost[r] - pl.res[r]); }
+    return out;
+  },
+  pay(pl, cost) { for (const r in cost) pl.res[r] -= cost[r]; },
+  refund(pl, cost, f = 1) { for (const r in cost) pl.res[r] += Math.floor(cost[r] * f); },
+  costText(cost) { return Object.entries(cost).map(([r, v]) => `${v} ${r}`).join(', '); },
+  /** Why a building type cannot be built yet ('' when it can). */
+  locked(world, owner, type) {
+    const def = CONFIG.buildings[type], pl = world.players[owner];
+    if (def.age > pl.age) return `Needs the ${CONFIG.ages[def.age - 1].name}.`;
+    if (def.needs && !world.buildings.some((b) => !b.dead && b.owner === owner && b.type === def.needs && b.progress >= 1)) return `Needs a finished ${CONFIG.buildings[def.needs].name}.`;
+    return '';
+  },
+  /** Can this building go with its top corner on tile (i, j)? '' if so, else the reason.
+      bad[] (optional) gets 1 for every tile that is in the way, row by row. */
+  check(world, type, i, j, bad) {
+    const [w, h] = CONFIG.buildings[type].size, map = world.map, N = map.N, V = N + 1;
+    let why = '';
+    const flag = (q, r) => { if (bad) bad[q] = 1; if (!why) why = r; };
+    if (bad) for (let q = 0; q < w * h; q++) bad[q] = 0;
+    let lo = 99;
+    for (let b = Math.max(0, j); b <= Math.min(N, j + h); b++) for (let a = Math.max(0, i); a <= Math.min(N, i + w); a++) lo = Math.min(lo, map.hv[b * V + a]);
+    for (let b = j, q = 0; b < j + h; b++) for (let a = i; a < i + w; a++, q++) {
+      if (a < 1 || b < 1 || a > N - 2 || b > N - 2) { flag(q, 'Too close to the edge of the map.'); continue; }
+      const k = b * N + a;
+      if (map.terrain[k] <= T.SHALLOW) { flag(q, 'Buildings cannot stand in water.'); continue; }
+      if (map.blocker[k] >= 0 || world.farmAt[k] >= 0) { flag(q, 'Something is in the way.'); continue; }
+      const top = Math.max(map.hv[b * V + a], map.hv[b * V + a + 1], map.hv[(b + 1) * V + a], map.hv[(b + 1) * V + a + 1]);
+      if (top - lo > CONFIG.construction.maxSlope) flag(q, 'The ground is too steep here.');
+    }
+    // a carcass can't step aside
+    for (const u of world.units) {
+      if (!u.carcass || u.gone) continue;
+      const a = Math.floor(u.x), b = Math.floor(u.y);
+      if (a >= i && a < i + w && b >= j && b < j + h) flag((b - j) * w + (a - i), 'Something is in the way.');
+    }
+    return why;
+  },
+  /** Pays for and lays a foundation. Returns the new building, or null if it can't go there. */
+  place(world, type, i, j, owner) {
+    const def = CONFIG.buildings[type], pl = world.players[owner], [w, h] = def.size;
+    if (this.locked(world, owner, type) || this.missing(pl, def.cost) || this.check(world, type, i, j)) return null;
+    this.pay(pl, def.cost);
+    for (let q = world.stumps.length - 1; q >= 0; q--) {
+      const s = world.stumps[q];
+      if (s.i >= i && s.i < i + w && s.j >= j && s.j < j + h) { s.dead = true; world.stumps.splice(q, 1); }
+    }
+    world.rubble = world.rubble.filter((r) => r.i >= i + w || r.i + r.w <= i || r.j >= j + h || r.j + r.h <= j);
+    const b = world.addBuilding(type, i, j, owner, { progress: 0 });
+    const N = world.map.N;
+    for (let y = j; y < j + h; y++) for (let x = i; x < i + w; x++) Nav.refresh(y * N + x);
+    world.setGround(b, T.DIRT);
+    return b;
+  },
+  /** Builders' work, crops, training and rubble for this tick (after every unit has acted). */
+  step(world) {
+    const C = CONFIG.construction;
+    for (const b of world.buildings) {
+      if (b.dead) continue;
+      if (b.progress < 1) {
+        if (b.workers > 0) {
+          const dp = ((DT / CONFIG.buildings[b.type].buildSeconds) * (b.workers + C.teamwork - 1)) / C.teamwork;
+          b.progress = Math.min(1, b.progress + dp);
+          b.hp = Math.min(b.maxHp, b.hp + b.maxHp * dp);
+          if (b.progress >= 1) this.complete(world, b);
+        }
+        b.workers = 0;
+        continue;
+      }
+      if (b.type === 'farm') this.farmStep(world, b);
+      if (b.queue.length) Production.step(world, b);
+    }
+    for (let q = world.rubble.length - 1; q >= 0; q--) if ((world.rubble[q].t -= DT) <= 0) world.rubble.splice(q, 1);
+  },
+  complete(world, b) {
+    b.hp = b.maxHp;
+    world.finishBuilding(b);
+    if (b.type === 'farm') { world.setGround(b, T.FARM); b.grow = 0; b.batch = 0; }
+    if (b.owner === 0) {
+      Game.sfx('built', b);
+      UI.msg(`${CONFIG.buildings[b.type].name} finished.`, 2200);
+      Tutorial.event('built');
+      if (world.selection.includes(b.id)) UI.showInfo(true);
+    }
+    for (const u of world.units) if (u.alive && u.order && u.order.type === 'build' && u.order.target === b.id) this.afterBuild(world, u, b);
+  },
+  /** A builder whose building is done: help with another one nearby, else work next to what they built,
+      else go back to what they were doing before. */
+  afterBuild(world, u, b) {
+    const resume = u.order ? u.order.resume : null;
+    Orders.reset(u);
+    const next = this.nearestFoundation(world, u.owner, u.x, u.y, CONFIG.construction.helpRadius, b.id);
+    if (next) { u.order = { type: 'build', target: next.id, resume }; return; }
+    if (b.type === 'farm' && !this.farmerOk(world, b)) { this.claimFarm(u, b); return; }
+    const def = CONFIG.buildings[b.type];
+    if (def.dropoff) {
+      const t = this.resourceNear(world, b, def.dropoff, CONFIG.construction.afterRadius);
+      if (t) { Orders.gather(world, [u], t); return; }
+      if (b.type === 'mill') { const f = this.freeFarm(world, u.owner, b.x, b.y, 8); if (f) { this.claimFarm(u, f); return; } }
+    }
+    if (resume && this.resume(world, u, resume)) return;
+    Sim.idle(u);
+  },
+  /** Picks up an earlier job again, if it still makes sense. */
+  resume(world, u, o) {
+    const t = world.entities[o.target];
+    if (o.type === 'farm') {
+      if (t && !t.dead && t.type === 'farm' && (!this.farmerOk(world, t) || t.farmer === u.id)) { this.claimFarm(u, t); return true; }
+      return false;
+    }
+    if (o.type === 'gather') {
+      const ok = t && !t.gone && (t.kind === KIND.UNIT ? (t.carcass ? t.amount > 0 : t.alive) : !t.dead && t.amount > 0);
+      if (ok) { Orders.gather(world, [u], t); return true; }
+      return Sim.findNext(world, u);
+    }
+    return false;
+  },
+  nearestFoundation(world, owner, x, y, R, skip) {
+    let best = null, bestD = R;
+    for (const b of world.buildings) {
+      if (b.dead || b.owner !== owner || b.progress >= 1 || b.id === skip) continue;
+      const d = rectDist(x, y, b.i, b.j, b.w, b.h);
+      if (d <= bestD) { bestD = d; best = b; }
+    }
+    return best;
+  },
+  /** The nearest resource a new drop-off serves, within R tiles of it. */
+  resourceNear(world, b, res, R) {
+    const want = { wood: ['tree'], gold: ['gold'], stone: ['stone'], food: ['berry'] }, types = new Set();
+    for (const r of res) for (const t of want[r] || []) types.add(t);
+    const map = world.map, N = map.N, ents = world.entities;
+    let best = null, bestS = Infinity;
+    for (let j = Math.max(0, Math.floor(b.y - R)); j <= Math.min(N - 1, Math.floor(b.y + R)); j++) {
+      for (let i = Math.max(0, Math.floor(b.x - R)); i <= Math.min(N - 1, Math.floor(b.x + R)); i++) {
+        const id = map.blocker[j * N + i];
+        if (id < 0) continue;
+        const e = ents[id];
+        if (!types.has(e.type) || e.amount <= 0 || e.dead) continue;
+        const d = Math.hypot(e.x - b.x, e.y - b.y);
+        if (d > R || d >= bestS) continue;
+        const sc = d + Sim.gatherers(world, id) * 1.5;
+        if (sc < bestS) { bestS = sc; best = e; }
+      }
+    }
+    return best;
+  },
+  /* ---------- farms ---------- */
+  farmerOk(world, f) {
+    const u = f.farmer >= 0 ? world.entities[f.farmer] : null;
+    return !!(u && u.alive && u.order && u.order.type === 'farm' && u.order.target === f.id);
+  },
+  claimFarm(u, f) { f.farmer = u.id; u.order = { type: 'farm', target: f.id }; u.job = 'farm'; u.state = 'idle'; u.path = null; },
+  /** The nearest farm of ours that has nobody working it. */
+  freeFarm(world, owner, x, y, R, skip = -1) {
+    let best = null, bestD = R;
+    for (const f of world.buildings) {
+      if (f.dead || f.type !== 'farm' || f.owner !== owner || f.id === skip || this.farmerOk(world, f)) continue;
+      const d = Math.hypot(f.x - x, f.y - y);
+      if (d <= bestD) { bestD = d; best = f; }
+    }
+    return best;
+  },
+  /** Nine places along the rows where the farmer works, walked in turn (there and back along each row). */
+  farmSpot(f, n) {
+    const k = ((n % 9) + 9) % 9, row = Math.floor(k / 3), col = row % 2 ? 2 - (k % 3) : k % 3;
+    return [f.i + 0.5 + col, f.j + 0.5 + row];
+  },
+  farmStep(world, f) {
+    const F = CONFIG.farm;
+    if (f.tended && !f.dry && f.grow < 1) {
+      f.grow = Math.min(1, f.grow + DT / F.growSeconds);
+      if (f.grow >= 1) f.batch = Math.min(F.batchFood, f.amount);
+    }
+    f.tended = false;
+    if (f.farmer >= 0 && !this.farmerOk(world, f)) f.farmer = -1;
+    if (f.dry && world.players[f.owner].autoReseed) this.reseed(world, f, true);
+  },
+  /** The ripe crop is all cut: plant the next one, or the field is spent. */
+  cropDone(world, f) {
+    f.grow = 0; f.batch = 0;
+    if (f.amount > 0) return;
+    f.amount = 0; f.dry = true;
+    if (this.reseed(world, f, true) || f.owner !== 0) return;
+    const pl = world.players[0];
+    Game.notify(pl.autoReseed ? `A farm ran dry. It is replanted as soon as you have ${CONFIG.farm.reseedCost.wood} wood.` : `A farm ran dry. Select it and tap Reseed (${CONFIG.farm.reseedCost.wood} wood).`);
+  },
+  /** Replants a spent field. auto: from the auto-reseed setting (quiet when wood is short). */
+  reseed(world, f, auto) {
+    if (!f.dry || f.dead) return false;
+    const pl = world.players[f.owner], cost = CONFIG.farm.reseedCost;
+    if (auto && !pl.autoReseed) return false;
+    const miss = this.missing(pl, cost);
+    if (miss) {
+      if (!auto && f.owner === 0) { UI.msg(`Not enough wood to reseed: ${miss.wood} more needed.`); Sound.play('denied'); }
+      return false;
+    }
+    this.pay(pl, cost);
+    f.dry = false; f.amount = f.maxAmount; f.grow = 0; f.batch = 0;
+    if (f.owner === 0) Game.sfx('reseed', f);
+    return true;
+  },
+  /** Deleting: a foundation nobody has worked on is paid back in full. */
+  demolish(world, b) {
+    if (b.dead) return;
+    if (b.progress <= 0) this.refund(world.players[b.owner], CONFIG.buildings[b.type].cost);
+    world.removeBuilding(b);
+  },
+};
+
+/* ---------- villagers at work on buildings and fields ---------- */
+Object.assign(Sim, {
+  doBuild(world, u) {
+    const b = world.entities[u.order.target];
+    if (!b || b.dead || b.kind !== KIND.BUILDING || b.owner !== u.owner) {
+      const r = u.order.resume;
+      Orders.reset(u);
+      if (!(r && Build.resume(world, u, r))) this.idle(u);
+      return;
+    }
+    if (b.progress >= 1) { Build.afterBuild(world, u, b); return; }
+    const C = CONFIG.construction, reach = C.reach + u.radius + (u.state === 'work' ? 0.5 : 0);
+    const goal = () => ({ kind: 'rect', i0: b.i, j0: b.j, w: b.w, h: b.h });
+    if (rectDist(u.x, u.y, b.i, b.j, b.w, b.h) <= reach) {
+      if (u.state !== 'work') { u.state = 'work'; Paths.cancel(u); u.repaths = 0; }
+      const anim = b.type === 'farm' ? 'till' : 'build';
+      const before = u.anim === anim ? u.at - DT : -1;
+      this.setAnim(u, anim);
+      if (b.type === 'farm') this.face(u, b.x, b.y); else this.face(u, clamp(u.x, b.i, b.i + b.w), clamp(u.y, b.j, b.j + b.h));
+      this.workSound(u, anim, before);
+      b.workers++;
+      return;
+    }
+    if (u.state !== 'toBuild' || (!u.path && !u.waiting)) { u.state = 'toBuild'; Paths.request(u, goal()); return; }
+    const r = this.follow(world, u);
+    if (r === 'done' || r === 'stuck') {
+      if (rectDist(u.x, u.y, b.i, b.j, b.w, b.h) <= reach + 0.5) { u.state = 'work'; u.path = null; u.repaths = 0; return; }
+      if (u.repaths < CONFIG.path.repathLimit && !u.unreachable) { u.repaths++; Paths.request(u, goal()); return; }
+      if (u.owner === 0) Game.notify('A villager cannot reach that building site.');
+      Orders.reset(u); this.idle(u);
+    }
+  },
+  doFarm(world, u) {
+    const f = world.entities[u.order.target], F = CONFIG.farm, cap = CONFIG.units.villager.carry;
+    if (!f || f.dead || f.type !== 'farm' || f.owner !== u.owner) {
+      if (u.carry > 0 && u.state !== 'toDrop') this.startDrop(world, u);
+      if (u.order && u.state === 'toDrop') { this.doDrop(world, u, false); return; }
+      if (u.order) { Orders.reset(u); this.idle(u); }
+      return;
+    }
+    if (f.progress < 1) { u.order = { type: 'build', target: f.id, resume: null }; u.state = 'idle'; return; }
+    if (f.farmer !== u.id) {
+      if (Build.farmerOk(world, f)) {
+        const alt = Build.freeFarm(world, u.owner, f.x, f.y, 10);
+        if (alt) { Build.claimFarm(u, alt); return; }
+        if (u.owner === 0) Game.notify('Each farm takes one farmer, and this one has one already.');
+        Orders.reset(u); this.idle(u);
+        return;
+      }
+      f.farmer = u.id;
+    }
+    u.job = 'farm';
+    if (u.state === 'toDrop') { this.doDrop(world, u, false); return; }
+    if (u.carry > 0 && u.carryRes !== 'food') { u.carry = 0; u.carryRes = ''; }
+    if (u.carry >= cap || (f.dry && u.carry > 0)) { this.startDrop(world, u); return; }
+    const inside = u.x > f.i + 0.1 && u.x < f.i + f.w - 0.1 && u.y > f.j + 0.1 && u.y < f.j + f.h - 0.1;
+    if (u.state === 'farmStep') {
+      const r = this.follow(world, u);
+      if (r === 'go' || r === 'wait') return;
+      u.state = 'work'; u.path = null; u.spotT = F.spotSeconds;
+    } else if (!inside || u.state === 'toRes') {
+      const s = Build.farmSpot(f, u.spot | 0), goal = { kind: 'pt', x: s[0], y: s[1] };
+      if (u.state !== 'toRes' || (!u.path && !u.waiting)) { u.state = 'toRes'; Paths.request(u, goal); return; }
+      const r = this.follow(world, u);
+      if (r === 'go' || r === 'wait') return;
+      if (!(u.x > f.i && u.x < f.i + f.w && u.y > f.j && u.y < f.j + f.h)) {
+        if (u.repaths < CONFIG.path.repathLimit && !u.unreachable) { u.repaths++; Paths.request(u, goal); return; }
+        if (u.owner === 0) Game.notify('A farmer cannot reach that farm.');
+        Orders.reset(u); this.idle(u);
+        return;
+      }
+      u.state = 'work'; u.path = null; u.repaths = 0; u.spotT = F.spotSeconds; u.workAcc = 0;
+    }
+    if (f.dry) { this.setAnim(u, 'idle'); u.state = 'work'; return; }   // waits in the field to replant
+    if (u.state !== 'work') { u.state = 'work'; u.spotT = F.spotSeconds; u.workAcc = 0; }
+    u.spotT -= DT;
+    if (u.spotT <= 0) {
+      // on along the row to the next patch
+      u.spot = ((u.spot | 0) + 1) % 9;
+      const s = Build.farmSpot(f, u.spot);
+      u.goal = { kind: 'pt', x: s[0], y: s[1] };
+      u.path = [[u.x, u.y], s]; u.pi = 1; u.waiting = false; u.partial = false; u.navVer = Nav.ver; u.stuck = 0; u.bestD = 1e9; u.repaths = 0;
+      u.state = 'farmStep';
+      return;
+    }
+    const ripe = f.grow >= 1 && f.batch > 0, anim = ripe ? 'harvest' : 'till';
+    const before = u.anim === anim ? u.at - DT : -1;
+    this.setAnim(u, anim);
+    const ns = Build.farmSpot(f, (u.spot | 0) + 1);
+    if (Math.hypot(ns[0] - u.x, ns[1] - u.y) > 0.2) this.face(u, ns[0], ns[1]);
+    this.workSound(u, anim, before);
+    if (!ripe) { f.tended = true; return; }
+    u.workAcc += CONFIG.gather.rates.farm * DT;
+    if (u.workAcc >= 1) {
+      const take = Math.max(0, Math.min(Math.floor(u.workAcc), f.batch, f.amount, cap - u.carry));
+      u.workAcc -= Math.floor(u.workAcc);
+      f.batch -= take; f.amount -= take; u.carry += take; u.carryRes = 'food';
+      if (f.batch <= 0 || f.amount <= 0) Build.cropDone(world, f);
+      if (u.carry >= cap || (f.dry && u.carry > 0)) this.startDrop(world, u);
+    }
+  },
+});
+
+Object.assign(Orders, {
+  /** Villagers go and build (or help build) a foundation, and remember what they were doing. */
+  build(world, units, b) {
+    const vills = units.filter((u) => u.type === 'villager' && u.alive);
+    for (const u of vills) {
+      const o = u.order, prev = o && (o.type === 'gather' || o.type === 'farm') ? o : o && o.type === 'build' ? o.resume : null;
+      this.reset(u);
+      u.order = { type: 'build', target: b.id, resume: prev };
+    }
+    return vills.length;
+  },
+  /** One farmer per farm: the first villager takes this farm, the others look for empty farms close by. */
+  farm(world, units, f) {
+    const vills = units.filter((u) => u.type === 'villager' && u.alive);
+    if (f.progress < 1) return this.build(world, vills, f);
+    let n = 0, spare = 0;
+    for (const u of vills) {
+      this.reset(u);
+      const t = f.farmer === u.id || !Build.farmerOk(world, f) ? f : Build.freeFarm(world, u.owner, f.x, f.y, 10);
+      if (!t) { Sim.idle(u); spare++; continue; }
+      Build.claimFarm(u, t); n++;
+    }
+    if (spare && vills[0].owner === 0) UI.msg(spare === 1 ? 'Each farm takes one farmer. One villager had no empty farm to go to.' : `Each farm takes one farmer. ${spare} villagers had no empty farm to go to.`, 2600);
+    return n;
+  },
+});
+
+/* ---------- training people and rally points ---------- */
+const Production = {
+  /** Pays for a unit and adds it to the building's queue. Returns '' or why not. */
+  enqueue(world, b, type) {
+    const pl = world.players[b.owner], def = CONFIG.units[type], max = CONFIG.production.queueMax;
+    if (b.dead || b.progress < 1) return 'The building is not finished yet.';
+    if (b.queue.length >= max) return `The queue is full: ${max} at most.`;
+    const miss = Build.missing(pl, def.cost);
+    if (miss) return `Not enough ${Object.entries(miss).map(([r, v]) => `${r} (${v} more needed)`).join(' or ')}.`;
+    Build.pay(pl, def.cost);
+    b.queue.push(type);
+    return '';
+  },
+  /** Takes a unit out of the queue and pays it back. */
+  cancel(world, b, q) {
+    if (q < 0 || q >= b.queue.length) return false;
+    const type = b.queue.splice(q, 1)[0];
+    Build.refund(world.players[b.owner], CONFIG.units[type].cost);
+    if (q === 0) { b.trainT = 0; b.housed = false; }
+    return true;
+  },
+  step(world, b) {
+    const pl = world.players[b.owner], type = b.queue[0], def = CONFIG.units[type];
+    if (pl.pop >= world.popCap(b.owner)) {
+      if (!b.housed && b.owner === 0) Game.housed(b);
+      b.housed = true;
+      return;
+    }
+    b.housed = false;
+    b.trainT += DT;
+    if (b.trainT >= def.trainSeconds) {
+      b.trainT = 0;
+      b.queue.shift();
+      this.spawn(world, b, type);
+    }
+  },
+  /** A new unit steps out on the side that faces the rally point (or the front), then heads there. */
+  spawn(world, b, type) {
+    const r = b.rally, tx = r ? r.x : b.x + 1, ty = r ? r.y : b.y + 1;
+    let dx = tx - b.x, dy = ty - b.y;
+    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const t = (b.w / 2 + 0.55) / Math.max(Math.abs(dx), Math.abs(dy), 0.3);
+    let x = b.x + dx * t, y = b.y + dy * t;
+    if (!Nav.okAt(x, y)) { const n = Nav.nearest(x, y, -1, 8); if (n) { x = n.x; y = n.y; } }
+    const h = hash2(world.entities.length, b.id, 77);
+    const dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+    const u = world.addUnit(type, b.owner, x, y, { sex: h < 0.5 ? 0 : 1, look: Math.floor(h * 97) % 4, dir });
+    if (b.owner === 0) { Game.sfx('ready', b); Tutorial.event('trained'); }
+    if (r) this.sendToRally(world, u, r);
+    return u;
+  },
+  sendToRally(world, u, r) {
+    const t = r.target >= 0 ? world.entities[r.target] : null;
+    if (t && u.type === 'villager') {
+      if (t.kind === KIND.BUILDING) {
+        if (!t.dead && t.owner === u.owner) {
+          if (t.progress < 1) { Orders.build(world, [u], t); return; }
+          if (t.type === 'farm') { Orders.farm(world, [u], t); return; }
+        }
+      } else if (t.kind === KIND.UNIT) {
+        if (t.animal && !t.gone && (t.carcass ? t.amount > 0 : t.alive && (t.type !== 'sheep' || t.owner === u.owner || t.owner < 0))) { Orders.gather(world, [u], t); return; }
+      } else if (RES_TYPES[t.type] && !t.dead && t.amount > 0) { Orders.gather(world, [u], t); return; }
+    }
+    Orders.move(world, [u], r.x, r.y);
+  },
+  /** Seconds left for the unit being trained. */
+  left(b) { return b.queue.length ? Math.max(0, CONFIG.units[b.queue[0]].trainSeconds - b.trainT) : 0; },
+};
+
+/* ---------- the world's side of buildings ---------- */
+Object.assign(World.prototype, {
+  /** Turns the land under a building into earth or a field, and repaints it. */
+  setGround(b, t) {
+    const map = this.map, N = map.N;
+    for (let y = b.j; y < b.j + b.h; y++) for (let x = b.i; x < b.i + b.w; x++) {
+      const k = y * N + x;
+      if (map.terrain[k] > T.SHALLOW && !(t === T.DIRT && map.terrain[k] === T.SAND)) map.terrain[k] = t;
+    }
+    for (let y = Math.max(0, b.j - 1); y <= Math.min(N - 1, b.j + b.h); y++) for (let x = Math.max(0, b.i - 1); x <= Math.min(N - 1, b.i + b.w); x++) {
+      const k = y * N + x, t0 = map.terrain[k];
+      let u = 1;
+      for (let dj = -1; dj <= 1 && u; dj++) for (let di = -1; di <= 1; di++) {
+        if (map.terrain[clamp(y + dj, 0, N - 1) * N + clamp(x + di, 0, N - 1)] !== t0) { u = 0; break; }
+      }
+      map.uniform[k] = u;
+    }
+    Game.terrainChanged(b);
+  },
+  /** Tears a building down: frees its ground, pays back its queue, leaves rubble that fades. */
   removeBuilding(b) {
     if (b.dead) return;
     const N = this.map.N, def = CONFIG.buildings[b.type], pl = this.players[b.owner];
     for (let j = b.j; j < b.j + b.h; j++) for (let i = b.i; i < b.i + b.w; i++) {
       const k = j * N + i;
       if (this.map.blocker[k] === b.id) { this.map.blocker[k] = -1; Nav.refresh(k); }
+      if (this.farmAt[k] === b.id) this.farmAt[k] = -1;
     }
     b.dead = true; b.blocks = false;
-    pl.housing -= def.housing || 0;
+    if (b.progress >= 1) pl.housing -= def.housing || 0;
+    for (const t of b.queue) Build.refund(pl, CONFIG.units[t].cost);
+    b.queue.length = 0;
     this.emitters = this.emitters.filter((em) => em.bid !== b.id);
-    if (pl.townHall === b.id) { const next = this.buildings.find((o) => !o.dead && o.owner === b.owner && o.type === 'townHall'); pl.townHall = next ? next.id : -1; }
-    for (let q = 0; q < 26; q++) {
-      const a = q * 2.4, r = 20 + (q % 5) * 14;
-      this.particles.spawn(b.sx + Math.cos(a) * r, b.sy - 20 + Math.sin(a) * r * 0.5, Math.cos(a) * 8, -6 - (q % 3) * 4, 1.6 + (q % 4) * 0.4, 18 + (q % 3) * 6);
+    if (pl.townHall === b.id) { const next = this.buildings.find((o) => !o.dead && o.owner === b.owner && o.type === 'townHall' && o.progress >= 1); pl.townHall = next ? next.id : -1; }
+    if (b.type === 'farm') this.setGround(b, T.DIRT);
+    else if (b.progress > 0) this.rubble.push({ i: b.i, j: b.j, w: b.w, h: b.h, sx: b.sx, sy: b.sy, t: CONFIG.construction.rubbleSeconds });
+    if (b.progress > 0 && b.type !== 'farm') {
+      const big = (b.w + b.h) / 4;
+      for (let q = 0; q < 26; q++) {
+        const a = q * 2.4, r = (20 + (q % 5) * 14) * big;
+        this.particles.spawn(b.sx + Math.cos(a) * r, b.sy - 20 * big + Math.sin(a) * r * 0.5, Math.cos(a) * 8, -6 - (q % 3) * 4, 1.6 + (q % 4) * 0.4, (18 + (q % 3) * 6) * big);
+      }
     }
     Game.dropFromSelection(b.id);
   },
@@ -3497,6 +4051,8 @@ const Art = {
     this.icons = {};
     for (const n of ['food', 'wood', 'gold', 'stone', 'pop', 'age', 'pause', 'play', 'menu', 'townhall', 'deselect', 'box', 'idle', 'army', 'stop', 'return', 'delete']) this.icons[n] = makeIcon(n);
     UnitArt.init();
+    BuildArt.init();
+    for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel']) this.icons[n] = makeCmdIcon(n).toDataURL();
     this.materials = { wood: makeMaterial('wood'), stone: makeMaterial('stone'), parch: makeMaterial('parch') };
     this.ready = true;
     progress(1);
@@ -3521,7 +4077,7 @@ const Art = {
       case KIND.STONE: return this.stone[e.variant % 3];
       case KIND.BERRY: return this.bushes[e.variant % 3];
       case KIND.FISH: return this.fish;
-      default: return this.getTownHall(world.players[e.owner].color);
+      default: return BuildArt.spriteFor(e, world);
     }
   },
 };
@@ -3607,6 +4163,13 @@ const Rig = {
     const A = this.P(a), B = this.P(b);
     this.parts.push({ t: 3, A, B, w, col, far: col, d: (A[2] + B[2]) / 2 + bias, ol: false });
   },
+  /** A part that draws itself (a head with a face); outline() adds its shape to the silhouette. */
+  custom(d, draw, outline) { this.parts.push({ t: 4, d, draw, outline, ol: !!outline }); },
+  /** How much a direction in the figure's own frame faces the viewer (1 = straight at you, below 0 = away). */
+  facing(n) {
+    const gx = this.Fx * n[0] + this.Rx * n[1], gy = this.Fy * n[0] + this.Ry * n[1];
+    return 0.632 * (gx + gy) + 0.447 * n[2];
+  },
   end(g, outlineCol = 'rgba(28,17,8,0.92)') {
     g.lineCap = 'round'; g.lineJoin = 'round';
     const ps = this.parts;
@@ -3615,6 +4178,7 @@ const Rig = {
       if (!p.ol) continue;
       if (p.t === 0) { g.lineWidth = p.w + 1.5; g.beginPath(); g.moveTo(p.A[0], p.A[1]); g.lineTo(p.B[0], p.B[1]); g.stroke(); }
       else if (p.t === 1) { g.beginPath(); g.arc(p.A[0], p.A[1], p.r + 0.75, 0, TAU); g.fill(); }
+      else if (p.t === 4) p.outline(g);
       else { g.lineWidth = 1.5; polyPath(g, p.Q); g.fill(); g.stroke(); }
     }
     ps.sort((a, b) => a.d - b.d);
@@ -3623,6 +4187,7 @@ const Rig = {
       const col = p.d < c0 - 0.6 ? p.far : p.col;
       if (p.t === 0 || p.t === 3) { g.strokeStyle = col; g.lineWidth = p.w; g.beginPath(); g.moveTo(p.A[0], p.A[1]); g.lineTo(p.B[0], p.B[1]); g.stroke(); }
       else if (p.t === 1) { g.fillStyle = col; g.beginPath(); g.arc(p.A[0], p.A[1], p.r, 0, TAU); g.fill(); }
+      else if (p.t === 4) p.draw(g);
       else { g.fillStyle = col; polyPath(g, p.Q); g.fill(); }
     }
   },
@@ -3671,6 +4236,10 @@ function palette(colorId, sex, look) {
     team: col.main, teamLight: col.light, teamDark: col.dark,
     cloth, clothFar: hexMix(cloth, '#000000', 0.25), skin, skinFar: hexMix(skin, '#000000', 0.2), hair, hairFar: hexMix(hair, '#000000', 0.2),
     trousers: '#5c4a38', trousersFar: '#463828', boots: '#3a2a1c', apron: '#e9ddc2', apronFar: '#c9bca0', scarf: look % 2 ? '#efe3c8' : '#c9a882',
+    skinLit: hexMix(skin, '#fff1dc', 0.3), skinShade: hexMix(skin, '#3a1e10', 0.32), lip: hexMix(skin, '#8a2e22', 0.42),
+    brow: hexMix(hair, '#140c06', 0.35), eye: look % 4 === 2 ? '#3d5a6a' : '#2a1a10', blush: sex ? 'rgba(214,96,80,0.22)' : 'rgba(190,90,70,0.1)',
+    // men: 0 short beard + cap, 1 clean-shaven, 2 full beard, 3 moustache + cap
+    beard: sex ? -1 : look % 4,
   };
   paletteCache.set(key, p);
   return p;
@@ -3710,6 +4279,25 @@ function drawTool(R, tool, grip, dir, opt = {}) {
       if (opt.line) R.thin(tip, opt.line, 0.35, 'rgba(235,235,225,0.85)', 0.2);
       break;
     }
+    case 'hammer': {
+      R.seg(at(-1.5), at(6.2), 1.0, wood, woodFar, 0.1);
+      const e = at(6.4), b = opt.blade ? v3.norm(opt.blade) : side;
+      R.seg(v3.add(e, v3.mul(b, -1.9)), v3.add(e, v3.mul(b, 2.2)), 1.7, '#8d929b', '#5e636b', 0.15);
+      break;
+    }
+    case 'hoe': {
+      R.seg(at(-3), at(11.5), 0.9, wood, woodFar, 0.1);
+      const e = at(11.5), b = opt.blade ? v3.norm(opt.blade) : side;
+      R.poly([v3.add(e, v3.mul(side, -1.6)), v3.add(e, v3.mul(side, 1.6)), v3.add(v3.add(e, v3.mul(side, 1.3)), v3.mul(b, 3.2)), v3.add(v3.add(e, v3.mul(side, -1.3)), v3.mul(b, 3.2))], metal, metalFar, 0.15);
+      break;
+    }
+    case 'sickle': {
+      R.seg(at(-0.8), at(2.6), 0.9, wood, woodFar, 0.1);
+      const e = at(2.6), b = opt.blade ? v3.norm(opt.blade) : side;
+      const p1 = v3.add(e, v3.mul(D, 2.4)), p2 = v3.add(v3.add(e, v3.mul(D, 3.6)), v3.mul(b, 2.4)), p3 = v3.add(v3.add(e, v3.mul(D, 2.2)), v3.mul(b, 4.2));
+      R.seg(e, p1, 0.55, metal, metalFar, 0.14); R.seg(p1, p2, 0.55, metal, metalFar, 0.14); R.seg(p2, p3, 0.5, metal, metalFar, 0.14);
+      break;
+    }
     case 'basket': {
       const c = v3.add(grip, [0.3, 0, -1.6]);
       R.ball(c, 2.3, '#9b7342', '#7a5832', 0.2);
@@ -3743,6 +4331,12 @@ function drawLoad(R, kind, P) {
     case 'berries':
       drawTool(R, 'basket', P.handL, [0, 0, -1], { full: true });
       break;
+    case 'wheat': // a sheaf of wheat on the shoulder
+      R.seg([-4.4, 3.6, 24.6], [4.2, 3.4, 26.4], 2.2, '#c99a3a', '#9a7426', 0.3);
+      R.seg([0, 3.5, 24.8], [0.4, 3.5, 26.6], 0.7, '#7a5a22', '#7a5a22', 0.31, false);
+      R.ball([4.8, 3.3, 26.8], 1.7, '#f0cf6a', '#c9a23e', 0.32, false);
+      R.ball([5.4, 3.6, 25.6], 1.3, '#e8c25a', '#b8902e', 0.33, false);
+      break;
     case 'fish':
       R.seg(v3.add(P.handR, [0.2, 0.2, -0.8]), v3.add(P.handR, [0.4, 0.3, -6]), 2.0, '#b8c4cc', '#8a969e', 0.2);
       R.ball(v3.add(P.handR, [0.4, 0.3, -6.4]), 1.0, '#9aa6ae', '#7a868e', 0.21, false);
@@ -3752,8 +4346,8 @@ function drawLoad(R, kind, P) {
 }
 
 /* ---------- people ---------- */
-const HUMAN_ANIMS = { idle: 4, walk: 8, chop: 8, mine: 8, forage: 8, butcher: 8, fish: 8, throw: 6, death: 6 };
-const WORK_TOOL = { chop: 'axe', mine: 'pick', forage: 'basket', butcher: 'knife', fish: 'rod', throw: 'spear' };
+const HUMAN_ANIMS = { idle: 4, walk: 8, chop: 8, mine: 8, forage: 8, butcher: 8, fish: 8, throw: 6, death: 6, build: 8, till: 8, harvest: 8 };
+const WORK_TOOL = { chop: 'axe', mine: 'pick', forage: 'basket', butcher: 'knife', fish: 'rod', throw: 'spear', build: 'hammer', till: 'hoe', harvest: 'sickle' };
 const blend8 = [0.42, 0.08, 0.0, 0.35, 1.0, 0.9, 0.74, 0.58];
 
 function humanPose(o) {
@@ -3772,6 +4366,8 @@ function humanPose(o) {
   };
   const holdTool = (tool) => {
     if (tool === 'axe' || tool === 'pick') { P.handR = [1.0, 3.9, 21.2]; P.tool = tool; P.grip = P.handR; P.dir = [-0.72, 0.1, 0.68]; P.blade = [0, 1, 0]; }
+    else if (tool === 'hoe') { P.handR = [1.0, 3.9, 21]; P.tool = 'hoe'; P.grip = P.handR; P.dir = [-0.66, 0.1, 0.74]; P.blade = [0.74, 0, 0.66]; }
+    else if (tool === 'hammer' || tool === 'sickle') { P.handR = [0.9, 4.6, 12.8]; P.tool = tool; P.grip = P.handR; P.dir = [0.2, 0.15, -0.97]; P.blade = [1, 0, 0]; }
     else if (tool === 'spear') { P.handR = [1.1, 4.4, 15]; P.tool = 'spear'; P.grip = P.handR; P.dir = [0.14, 0.02, 0.99]; }
     else if (tool === 'rod') { P.handR = [1.0, 3.9, 21]; P.tool = 'rod'; P.grip = P.handR; P.dir = [-0.62, 0.15, 0.77]; }
     else if (tool === 'basket') { P.handL = [1.2, -4.3, 12.8]; P.tool = 'basket'; P.grip = P.handL; P.dir = [0, 0, -1]; }
@@ -3813,6 +4409,32 @@ function humanPose(o) {
       P.tool = 'basket'; P.grip = P.handL; P.full = true;
       break;
     }
+    case 'build': { // hammering at waist height, half crouched
+      const b = blend8[o.frame % 8];
+      P.hip = 12.6; P.footL = [1.6, -2.4, 0]; P.footR = [-1.2, 2.3, 0]; P.lean = 0.28 + 0.12 * b;
+      P.handR = v3.lerp([1.4, 3.4, 21.5], [6.0, 1.6, 12.4], b);
+      P.dir = v3.norm(v3.lerp([-0.3, 0.2, 0.93], [0.9, -0.2, -0.3], b));
+      P.handL = [5.4, -1.6, 12.6];
+      P.tool = 'hammer'; P.grip = P.handR; P.blade = v3.lerp([0.9, 0, 0.3], [0, 0, 1], b);
+      break;
+    }
+    case 'till': { // hoeing the furrow in front
+      const b = blend8[o.frame % 8];
+      P.footL = [1.2, -2.3, 0]; P.footR = [-1.0, 2.2, 0]; P.lean = 0.14 + 0.3 * b; P.hip = 14.0 - b * 0.7;
+      P.handR = v3.lerp([0.2, 2.0, 25.5], [4.4, 1.2, 14], b);
+      P.dir = v3.norm(v3.lerp([-0.25, 0.05, 0.97], [0.75, 0, -0.66], b));
+      P.handL = v3.add(P.handR, v3.mul(P.dir, 4.2));
+      P.tool = 'hoe'; P.grip = P.handR; P.blade = v3.lerp([0.9, 0, 0.4], [0.3, 0, 0.95], b);
+      break;
+    }
+    case 'harvest': { // bent over, sweeping a sickle through the stalks
+      const b = 0.5 + 0.5 * Math.sin(ph);
+      P.hip = 11.8; P.footL = [1.8, -2.4, 0]; P.footR = [-1.2, 2.2, 0]; P.lean = 0.5;
+      P.handL = [5.6, -2.8, 9.8];
+      P.handR = v3.lerp([5.4, 4.6, 8.4], [6.6, -1.4, 7.4], b);
+      P.tool = 'sickle'; P.grip = P.handR; P.dir = v3.norm(v3.lerp([0.7, 0.6, 0.3], [0.8, -0.5, 0.2], b)); P.blade = [0, 0, -1];
+      break;
+    }
     case 'butcher':
       P.hip = 9.4; P.footL = [3.2, -2.2, 0]; P.footR = [-3.4, 2.1, 0.4]; P.lean = 0.68; P.kneePole = [1, 0, -0.6];
       P.handR = [6.0 + 1.3 * Math.sin(ph), 1.3, 5.0]; P.handL = [5.6, -1.6, 4.4];
@@ -3847,6 +4469,127 @@ function humanPose(o) {
       if (o.carry) carryArms(o.carry); else if (o.tool) holdTool(o.tool);
   }
   return P;
+}
+
+/** A head with a face. f = forward, r = right, z = up, in the figure's own frame. */
+function drawHead(R, head, pal, o, bias = 0.02, hat = null) {
+  const rH = 2.85, at = (f, r, z) => R.P([head[0] + f, head[1] + r, head[2] + z]);
+  const C = R.P(head), J = at(0.55, 0, -1.15), fwd = R.facing([1, 0, 0]);
+  const male = !o.sex, beard = pal.beard;
+  const hairC = male ? at(-0.75, 0, 0.75) : at(-0.8, 0, 0.8), hairR = male ? 2.95 : 3.2, hairCol = male ? pal.hair : pal.scarf;
+  const knot = male ? null : at(-2.85, 0, -0.5);
+  const nose = at(2.95, 0, -0.35);
+  const earL = at(-0.1, -2.7, -0.25), earR = at(-0.1, 2.7, -0.25);
+  const vL = R.facing([0, -1, 0]), vR = R.facing([0, 1, 0]);
+  const hatC = hat ? at(hat[0], 0, hat[1]) : null;
+  const circle = (g, P, r) => { g.moveTo(P[0] + r, P[1]); g.arc(P[0], P[1], r, 0, TAU); };
+  const facePath = (g) => { g.beginPath(); circle(g, C, rH); circle(g, J, 2.25); };
+  const outline = (g) => {
+    g.beginPath();
+    circle(g, C, rH + 0.75); circle(g, J, 2.25 + 0.75); circle(g, hairC, hairR + 0.75);
+    if (knot) circle(g, knot, 1.6 + 0.75);
+    if (fwd > -0.25) circle(g, nose, 0.6 + 0.7);
+    if (vL > -0.35) circle(g, earL, 0.75 + 0.7);
+    if (vR > -0.35) circle(g, earR, 0.75 + 0.7);
+    if (hatC) circle(g, hatC, hat[2] + 0.75);
+    g.fill();
+  };
+  const draw = (g) => {
+    const hairFirst = fwd > -0.15;
+    const hairBlob = () => {
+      g.fillStyle = hairCol; g.beginPath(); circle(g, hairC, hairR); g.fill();
+      if (knot) { g.beginPath(); circle(g, knot, 1.6); g.fill(); g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); circle(g, knot, 1.0); g.fill(); }
+    };
+    if (hairFirst) hairBlob();
+    // the face: skull and jaw, lit from the upper left
+    g.fillStyle = pal.skin; facePath(g); g.fill();
+    g.save(); facePath(g); g.clip();
+    const sh = g.createRadialGradient(C[0] - 1.3, C[1] - 1.5, 0.4, C[0] - 0.4, C[1] - 0.2, 5.2);
+    sh.addColorStop(0, 'rgba(255,240,215,0.34)'); sh.addColorStop(0.55, 'rgba(255,240,215,0)'); sh.addColorStop(1, 'rgba(40,18,6,0.42)');
+    g.fillStyle = sh; g.fillRect(C[0] - 6, C[1] - 6, 12, 12);
+    const vis = (n) => clamp((R.facing(n) - 0.04) * 3.2, 0, 1);
+    // cheeks
+    g.fillStyle = pal.blush;
+    for (const side of [-1, 1]) { const k = vis([0.75, side * 0.65, -0.1]); if (k > 0) { g.globalAlpha = k; const Q = at(2.1, side * 1.45, -0.85); g.beginPath(); g.ellipse(Q[0], Q[1], 0.85, 0.55, 0, 0, TAU); g.fill(); } }
+    g.globalAlpha = 1;
+    // beard: a patch over the jaw, from cheek to cheek and under the chin
+    if ((beard === 0 || beard === 2) && fwd > -0.5) {
+      const J0 = [0.55, 0, -1.15], jr = 2.3, pts = [];
+      const on = (a, b) => at(J0[0] + jr * Math.cos(a) * Math.cos(b), J0[1] + jr * Math.sin(a) * Math.cos(b), J0[2] + jr * Math.sin(b));
+      const top = beard === 2 ? 0.42 : 0.05, A = beard === 2 ? 1.42 : 1.2;
+      for (let q = 0; q <= 10; q++) pts.push(on(-A + (2 * A * q) / 10, top - (q === 0 || q === 10 ? 0.25 : 0)));
+      for (let q = 10; q >= 0; q--) pts.push(on(-A + (2 * A * q) / 10, -1.25));
+      g.fillStyle = beard === 2 ? pal.hair : hexMix(pal.hair, pal.skin, 0.4);
+      polyPath(g, pts); g.fill();
+      if (beard === 2) { g.fillStyle = 'rgba(0,0,0,0.16)'; const B = at(1.7, 0, -2.75); g.beginPath(); g.ellipse(B[0], B[1], 1.5, 0.6, 0, 0, TAU); g.fill(); }
+    }
+    // eyes and brows: each shows only when it is turned towards you
+    for (const side of [-1, 1]) {
+      const v = R.facing([0.86, side * 0.42, 0.1]), k = clamp((v - 0.06) * 3.5, 0, 1);
+      if (k <= 0) continue;
+      const E = at(2.45, side * 1.02, 0.3);
+      const w = 0.5 * Math.min(1, 0.35 + v);
+      g.globalAlpha = k;
+      g.fillStyle = '#f2eadc'; g.beginPath(); g.ellipse(E[0], E[1], w + 0.12, 0.4, 0, 0, TAU); g.fill();
+      g.fillStyle = pal.eye; g.beginPath(); g.ellipse(E[0], E[1] + 0.03, Math.max(0.26, w * 0.6), 0.38, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(30,14,6,0.35)'; g.fillRect(E[0] - w - 0.12, E[1] - 0.45, (w + 0.12) * 2, 0.16);
+      const B0 = at(2.5, side * 0.42, 1.2), Bm = at(2.42, side * 0.98, 1.36), B1 = at(2.2, side * 1.5, 1.08);
+      g.strokeStyle = pal.brow; g.lineWidth = 0.4;
+      g.beginPath(); g.moveTo(B0[0], B0[1]); g.quadraticCurveTo(Bm[0], Bm[1], B1[0], B1[1]); g.stroke();
+    }
+    g.globalAlpha = 1;
+    // nose: a soft shadow on the side away from the light
+    { const k = vis([1, 0.2, 0]); if (k > 0) { g.globalAlpha = k * 0.8; const N0 = at(2.75, 0.3, 0.5), N1 = at(3.0, 0.32, -0.4); g.strokeStyle = pal.skinShade; g.lineWidth = 0.38; g.beginPath(); g.moveTo(N0[0], N0[1]); g.lineTo(N1[0], N1[1]); g.stroke(); g.globalAlpha = 1; } }
+    g.restore();
+    // ears on the sides of the head
+    for (const [E, v] of [[earL, vL], [earR, vR]]) {
+      if (v <= -0.35) continue;
+      const ew = 0.45 + 0.35 * clamp(v, 0, 1);
+      g.fillStyle = pal.skin; g.beginPath(); g.ellipse(E[0], E[1], ew, 0.95, 0, 0, TAU); g.fill();
+      g.fillStyle = pal.skinShade; g.beginPath(); g.ellipse(E[0], E[1] + 0.1, ew * 0.45, 0.5, 0, 0, TAU); g.fill();
+    }
+    if (fwd > -0.25) {
+      // the nose stands out of the face, most of all in profile
+      g.fillStyle = pal.skin; g.beginPath(); circle(g, nose, 0.58); g.fill();
+      g.fillStyle = pal.skinLit; g.beginPath(); circle(g, at(2.95, -0.22, -0.12), 0.24); g.fill();
+      g.fillStyle = pal.skinShade; g.beginPath(); g.ellipse(nose[0], nose[1] + 0.42, 0.45, 0.18, 0, 0, TAU); g.fill();
+    }
+    { const k = vis([0.95, 0, -0.35]);
+      if (k > 0) {
+        g.globalAlpha = k;
+        // mouth, and a moustache over it
+        const M0 = at(2.6, -0.6, -1.38), M1 = at(2.6, 0.6, -1.38), Mc = at(2.75, 0, -1.5);
+        g.strokeStyle = beard === 2 ? '#3a1c10' : pal.lip; g.lineWidth = 0.45;
+        g.beginPath(); g.moveTo(M0[0], M0[1]); g.quadraticCurveTo(Mc[0], Mc[1] + 0.08, M1[0], M1[1]); g.stroke();
+        if (beard === 3 || beard === 2 || beard === 0) {
+          const T0 = at(2.65, -0.95, -1.15), T1 = at(2.65, 0.95, -1.15), Tc = at(2.98, 0, -0.85);
+          g.strokeStyle = beard === 0 ? hexMix(pal.hair, pal.skin, 0.25) : pal.hair; g.lineWidth = beard === 3 ? 0.7 : 0.55;
+          g.beginPath(); g.moveTo(T0[0], T0[1] + 0.2); g.quadraticCurveTo(Tc[0], Tc[1], T1[0], T1[1] + 0.2); g.stroke();
+        }
+        g.globalAlpha = 1;
+      }
+    }
+    // hair or kerchief over the top of the head: the hairline sits above the brows
+    g.save(); g.beginPath(); circle(g, C, rH + 0.02); g.clip();
+    g.fillStyle = hairCol;
+    const front = male ? at(-1.15, 0, 2.55) : at(-0.75, 0, 2.3), fr = male ? 3.05 : 3.15;
+    g.beginPath(); circle(g, front, fr); g.fill();
+    if (!male) {
+      // a fold of the kerchief over the brow, and a strand of hair under it
+      g.fillStyle = 'rgba(0,0,0,0.14)'; g.beginPath(); circle(g, front, fr); circle(g, at(-0.45, 0, 2.6), 3.1); g.fill('evenodd');
+    }
+    g.restore();
+    if (!hairFirst) hairBlob();
+    // a soft sheen on the hair
+    g.fillStyle = male ? 'rgba(255,240,210,0.16)' : 'rgba(255,255,255,0.18)';
+    const T = at(-0.4, -0.6, 2.7); g.beginPath(); g.ellipse(T[0] - 0.4, T[1], 1.3, 0.7, -0.4, 0, TAU); g.fill();
+    if (hatC) {
+      g.fillStyle = hat[3]; g.beginPath(); g.ellipse(hatC[0], hatC[1] + 0.6, hat[2] + 0.9, 1.1, 0, 0, TAU); g.fill();
+      g.beginPath(); circle(g, hatC, hat[2]); g.fill();
+      g.fillStyle = 'rgba(255,230,190,0.16)'; g.beginPath(); circle(g, [hatC[0] - 0.7, hatC[1] - 0.6], hat[2] * 0.55); g.fill();
+    }
+  };
+  R.custom(C[2] + bias, draw, outline);
 }
 
 function drawHuman(g, ax, ay, o) {
@@ -3892,23 +4635,13 @@ function drawHuman(g, ax, ay, o) {
   R.seg(eR, hR, 1.8, pal.skin, pal.skinFar);
   R.ball(hL, 1.0, pal.skin, pal.skinFar, 0.1);
   R.ball(hR, 1.0, pal.skin, pal.skinFar, 0.1);
-  // head and hair
-  R.ball(v3.add(sh, [0, 0, 1.2]), 1.6, pal.skin, pal.skinFar, -0.1);
-  R.ball(head, 3.25, pal.skin, pal.skinFar, 0.02);
-  if (o.sex) {
-    R.ball(v3.add(head, [-0.9, 0, 0.7]), 3.55, pal.scarf, pal.scarf, -0.03);
-    R.ball(v3.add(head, [-2.9, 0, -0.6]), 1.7, pal.scarf, pal.scarf, -0.2);
-  } else {
-    R.ball(v3.add(head, [-0.9, 0, 0.8]), 3.3, pal.hair, pal.hairFar, -0.03);
-    if (o.look % 3 === 0) R.ball(v3.add(head, [-0.4, 0, 2.3]), 2.6, '#6a4a2a', '#4a3420', 0.05);
-  }
+  // neck, head and face
+  R.seg(v3.add(sh, [0, 0, 0.4]), v3.add(head, [0.1, 0, -2.2]), 1.9, pal.skin, pal.skinFar, -0.1);
+  drawHead(R, head, pal, o, 0.02, !o.sex && o.look % 3 === 0 ? [-0.5, 2.55, 2.3, '#6a4a2a'] : null);
   // tool and load
   if (P.tool) drawTool(R, P.tool, P.grip, P.dir || [0, 0, 1], { blade: P.blade, line: P.line, full: P.full });
   if (o.carry && (o.anim === 'walk' || o.anim === 'idle')) drawLoad(R, o.carry, { handL: hL, handR: hR });
   R.end(g);
-  // a touch of sunlight on the head
-  const hp = R.P(head);
-  g.fillStyle = 'rgba(255,240,210,0.22)'; g.beginPath(); g.arc(hp[0] - 1, hp[1] - 1.1, 1.3, 0, TAU); g.fill();
 }
 
 /* ---------- mounted scout ---------- */
@@ -3976,9 +4709,11 @@ function drawRider(g, ax, ay, o) {
   R.seg(shL, eL, 2, pal.cloth, pal.clothFar, 0.6); R.seg(eL, hL, 1.7, pal.skin, pal.skinFar, 0.6);
   R.seg(shR, eR, 2, pal.cloth, pal.clothFar, 0.6); R.seg(eR, hR, 1.7, pal.skin, pal.skinFar, 0.6);
   R.thin(hL, body([10.4, 0, 19.6 + headUp]), 0.5, '#3a2616', 0.4);
-  R.ball(head, 3.1, pal.skin, pal.skinFar, 0.62);
-  R.ball(v3.add(head, [-0.4, 0, 0.9]), 3.25, '#9aa0a8', '#70767e', 0.63);
-  R.seg(v3.add(head, [2.8, 0, 1.2]), v3.add(head, [3.1, 0, -1.4]), 0.8, '#70767e', '#70767e', 0.64);
+  drawHead(R, head, pal, { sex: 0, look: o.look }, 0.62);
+  // an iron helmet with a nose guard
+  R.ball(v3.add(head, [-0.45, 0, 1.5]), 3.05, '#a4aab2', '#767c84', 0.63);
+  R.seg(v3.add(head, [-0.2, -2.9, 0.75]), v3.add(head, [-0.2, 2.9, 0.75]), 0.9, '#7c828a', '#5e636a', 0.635, false);
+  R.seg(v3.add(head, [2.75, 0, 1.3]), v3.add(head, [3.05, 0, -0.2]), 0.7, '#80868e', '#80868e', 0.64);
   if (fall < 0.6) drawTool(R, 'spear', hR, sdir);
   R.end(g);
 }
@@ -4082,7 +4817,7 @@ const UnitArt = {
       return this.keep(u, this.horse.get(key, (g, ax, ay) => drawRider(g, ax, ay, { color: col, look: u.look % 4, anim: a, frame: f, dir: u.dir }), this.clock, this.last(u, key)));
     }
     const a = HUMAN_ANIMS[anim] ? anim : 'idle', n = HUMAN_ANIMS[a];
-    const fps = a === 'walk' ? 11 : a === 'idle' ? 2 : a === 'fish' ? 3 : a === 'forage' ? 6 : a === 'throw' ? 10 : a === 'death' ? 5 : 8;
+    const fps = a === 'walk' ? 11 : a === 'idle' ? 2 : a === 'fish' ? 3 : a === 'forage' || a === 'harvest' ? 6 : a === 'till' ? 7 : a === 'throw' ? 10 : a === 'death' ? 5 : 8;
     const f = a === 'death' ? (u.corpse > 0 ? n - 1 : Math.min(n - 1, Math.floor(u.at * fps))) : Math.floor(u.at * fps) % n;
     const carry = a === 'walk' || a === 'idle' ? u.carryLook() : '';
     const tool = carry ? '' : a === 'walk' || a === 'idle' ? u.toolLook() : '';
@@ -4177,6 +4912,627 @@ function makeStump(species, withTrunk) {
   for (const r of [1.2, 2.4, 3.6]) { g.beginPath(); g.ellipse(ax, ay - 6 * S, r * S, r * 0.52 * S, 0, 0, TAU); g.stroke(); }
   return sprite(c, ax, ay, S, { hit: withTrunk ? [-9, -12, 26, 8] : [-7, -9, 7, 3] });
 }
+/* ======================== RENDERER · BUILDING ART ======================== */
+/* Hearth Age buildings in timber, plaster, thatch and stone, drawn once per team
+   colour from simple 3D shapes. Also the stages a building goes through while it
+   is put up (foundation, scaffolding), the rubble it leaves, and farm crops. */
+
+/** A canvas for a building with a w x h footprint; P(x, y, z) projects footprint tiles and height in pixels. */
+function bCanvas(w, h, top, seed) {
+  const S = SS, right = 62, left = 18, bottom = 14;
+  const W = (w + h) * 32 + left + right, H = top + (w + h) * 16 + bottom;
+  const ox = (h * 32 + left) * S, oy = top * S;
+  const c = mkCanvas(W * S, H * S), g = c.getContext('2d');
+  const P = (x, y, z) => [ox + (x - y) * 32 * S, oy + (x + y) * 16 * S - z * S];
+  g.lineJoin = 'round';
+  return { c, g, P, S, w, h, rng: new RNG(seed), A: P(w / 2, h / 2, 0), banners: [] };
+}
+/** Tap outline (from 3D points) and the finished sprite. */
+function bFinish(B, pts3, extra) {
+  const { P, A, S } = B;
+  const pts = pts3.map(([x, y, z]) => { const p = P(x, y, z); return [(p[0] - A[0]) / S, (p[1] - A[1]) / S]; });
+  const hitPoly = convexHull(pts);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of hitPoly) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  return sprite(B.c, A[0], A[1], S, Object.assign({ hitPoly, hit: [x0, y0, x1, y1], banners: B.banners }, extra || {}));
+}
+/** A soft shadow thrown to the lower right by boxes [x0, y0, x1, y1, height] and loose points [x, y, z]. */
+function bShadow(B, boxes, points = [], alpha = 0.42) {
+  const { g, P, S } = B, pts = [];
+  const lift = (x, y, z) => [x + z * 0.0115, y - z * 0.0035];
+  for (const [x0, y0, x1, y1, z] of boxes) for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { pts.push(P(x, y, 0)); const q = lift(x, y, z); pts.push(P(q[0], q[1], 0)); }
+  for (const [x, y, z] of points) { const q = lift(x, y, z); pts.push(P(q[0], q[1], 0)); }
+  const hull = convexHull(pts);
+  softShadow(g, () => polyPath(g, hull), `rgba(0,0,0,${alpha})`, 9 * S);
+}
+/** A stone face with four free corners (bottom-left, bottom-right, top-left, top-right). */
+function stoneQuad(g, P, a, b, c, d, f, rng, base = '#a39a89') {
+  const L = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+  const F = (s, t) => { const lo = L(a, b, s), hi = L(c, d, s), m = L(lo, hi, t); return P(m[0], m[1], m[2]); };
+  const pts = [F(0, 0), F(1, 0), F(1, 1), F(0, 1)];
+  g.fillStyle = shade(base, f); polyPath(g, pts); g.fill();
+  g.save(); polyPath(g, pts); g.clip();
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.6, rows = Math.max(2, Math.round(Math.abs(c[2] - a[2]) / 5));
+  for (let r = 0; r < rows; r++) {
+    const t0 = r / rows, t1 = (r + 1) / rows, n = Math.max(2, Math.round(len * 2.2)), off = (r % 2) * 0.5;
+    for (let q = -1; q < n; q++) {
+      const s0 = (q + off) / n, s1 = (q + off + 1) / n;
+      g.fillStyle = shade(base, f * (0.86 + rng.next() * 0.22));
+      polyPath(g, [F(s0 + 0.01, t0 + 0.06), F(s1 - 0.01, t0 + 0.06), F(s1 - 0.01, t1 - 0.04), F(s0 + 0.01, t1 - 0.04)]); g.fill();
+    }
+  }
+  g.restore();
+}
+/** A low stone plinth: the top and the two faces you can see. */
+function stoneBox(B, x0, y0, x1, y1, z0, z1, f = 1) {
+  const { g, P, rng } = B;
+  polyPath(g, [P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)]); g.fillStyle = shade('#9d9586', f * 1.02); g.fill();
+  stoneFace(g, P, [x0, y1, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], 0.95 * f, rng);
+  stoneFace(g, P, [x1, y1, z0], [0, y0 - y1, 0], [0, 0, z1 - z0], 0.68 * f, rng);
+}
+/** Vertical boards. */
+function plankFace(g, P, O, U, Vv, f, rng, base = '#8a6440') {
+  const F = (s, t) => P(O[0] + U[0] * s + Vv[0] * t, O[1] + U[1] * s + Vv[1] * t, O[2] + U[2] * s + Vv[2] * t);
+  const pts = [F(0, 0), F(1, 0), F(1, 1), F(0, 1)];
+  g.fillStyle = shade(base, f); polyPath(g, pts); g.fill();
+  const n = Math.max(3, Math.round(Math.hypot(U[0], U[1]) * 7));
+  for (let q = 0; q < n; q++) {
+    const s0 = q / n, s1 = (q + 1) / n;
+    g.fillStyle = shade(base, f * (0.85 + rng.next() * 0.25));
+    polyPath(g, [F(s0 + 0.008, 0.02), F(s1 - 0.008, 0.02), F(s1 - 0.008, 0.98), F(s0 + 0.008, 0.98)]); g.fill();
+  }
+  g.strokeStyle = shade('#3a2414', f, 0.8); g.lineWidth = 1.2 * SS;
+  for (const t of [0.2, 0.75]) { const a = F(0, t), b = F(1, t); line(g, a[0], a[1], b[0], b[1]); }
+}
+function post(B, x, y, z0, z1, w = 2.6) {
+  const { g, P, S } = B, a = P(x, y, z0), b = P(x, y, z1);
+  g.lineCap = 'butt';
+  g.strokeStyle = '#3a2414'; g.lineWidth = w * S; line(g, a[0], a[1], b[0], b[1]);
+  g.strokeStyle = 'rgba(160,120,80,0.6)'; g.lineWidth = w * 0.35 * S; line(g, a[0] - w * 0.25 * S, a[1], b[0] - w * 0.25 * S, b[1]);
+  g.lineCap = 'round';
+}
+/** A flag pole; kind 'hang' (banner) or 'pennant'. The waving cloth is drawn live on top. */
+function bPole(B, x, y, z0, z1, kind) {
+  const { g, P, S, A } = B, a = P(x, y, z0), b = P(x, y, z1);
+  g.strokeStyle = '#2a1a0c'; g.lineWidth = (kind === 'hang' ? 2.4 : 1.8) * S; line(g, a[0], a[1], b[0], b[1]);
+  g.strokeStyle = '#8a6a44'; g.lineWidth = 0.8 * S; line(g, a[0] - 0.5 * S, a[1], b[0] - 0.5 * S, b[1]);
+  g.fillStyle = '#e2b84a'; circle(g, b[0], b[1] - 1.2 * S, 1.7 * S); g.fill();
+  if (kind === 'hang') {
+    g.strokeStyle = '#2a1a0c'; g.lineWidth = 1.5 * S; line(g, b[0], b[1] + 3 * S, b[0] + 14 * S, b[1] + 3 * S);
+    B.banners.push({ x: (b[0] - A[0]) / S, y: (b[1] + 3 * S - A[1]) / S, kind });
+  } else B.banners.push({ x: (b[0] - A[0]) / S, y: (b[1] + 1 * S - A[1]) / S, kind });
+}
+function logEnd(g, x, y, r, f = 1) {
+  g.fillStyle = shade('#5e3d20', f); circle(g, x, y, r); g.fill();
+  g.fillStyle = shade('#d4ac74', f); circle(g, x - r * 0.12, y - r * 0.12, r * 0.76); g.fill();
+  g.strokeStyle = shade('#9a7448', f); g.lineWidth = 0.5 * SS; circle(g, x - r * 0.12, y - r * 0.12, r * 0.4); g.stroke();
+}
+/** Logs lying along x, stacked in rows, ends showing on the +x side. */
+function logPile(B, x0, x1, y0, y1, rows) {
+  const { g, P, S } = B, r = 2.6;
+  for (let row = 0; row < rows; row++) {
+    const n = Math.max(1, Math.round((y1 - y0) / 0.13) - row);
+    for (let q = 0; q < n; q++) {
+      const y = y0 + 0.065 + (q + row * 0.5) * 0.13, z = r + row * r * 1.7;
+      const a = P(x0, y, z), b = P(x1, y, z);
+      g.strokeStyle = shade('#3a2414', 1); g.lineWidth = r * 2 * S + 1.2 * S; g.lineCap = 'butt'; line(g, a[0], a[1], b[0], b[1]);
+      g.strokeStyle = shade('#7a5230', 0.9 + (q % 3) * 0.06); g.lineWidth = r * 2 * S - 0.6 * S; line(g, a[0], a[1], b[0], b[1]);
+      g.strokeStyle = 'rgba(30,18,8,0.35)'; g.lineWidth = 0.6 * S; line(g, a[0], a[1] + r * 0.4 * S, b[0], b[1] + r * 0.4 * S);
+      g.lineCap = 'round';
+      logEnd(g, b[0], b[1], r * S, 0.95);
+    }
+  }
+}
+function sack(g, x, y, s, col = '#c9a26a') {
+  g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x + 2 * s, y + 0.5 * s, 5 * s, 2 * s, 0, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(x - 4.5 * s, y); g.quadraticCurveTo(x - 6 * s, y - 7 * s, x - 2 * s, y - 9 * s); g.lineTo(x + 2 * s, y - 9 * s);
+  g.quadraticCurveTo(x + 6 * s, y - 7 * s, x + 4.5 * s, y); g.closePath();
+  const gr = g.createLinearGradient(x - 5 * s, 0, x + 5 * s, 0); gr.addColorStop(0, shade(col, 1.1)); gr.addColorStop(1, shade(col, 0.7));
+  g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(40,25,10,0.7)'; g.lineWidth = 0.7 * s; g.stroke();
+  g.strokeStyle = '#6a4a26'; g.lineWidth = 1 * s; line(g, x - 2 * s, y - 8.5 * s, x + 2 * s, y - 8.5 * s);
+}
+function oreLump(g, x, y, r, gold, rng) {
+  const pts = [];
+  for (let q = 0; q < 7; q++) { const a = (q / 7) * TAU, rr = r * (0.75 + rng.next() * 0.4); pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.7]); }
+  polyPath(g, pts);
+  const gr = g.createLinearGradient(x - r, y - r, x + r, y + r);
+  if (gold) { gr.addColorStop(0, '#fff0a0'); gr.addColorStop(0.5, '#e8b025'); gr.addColorStop(1, '#8a5a08'); }
+  else { gr.addColorStop(0, '#e4e0d6'); gr.addColorStop(0.6, '#a9a498'); gr.addColorStop(1, '#6a665e'); }
+  g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(30,20,10,0.6)'; g.lineWidth = 0.6 * SS; g.stroke();
+}
+
+/* ---------- House: a timber cottage with a thatched gable roof and a chimney ---------- */
+function makeHouse(col) {
+  const B = bCanvas(2, 2, 104, 5151), { g, P, S, rng } = B;
+  bShadow(B, [[0.25, 0.25, 1.75, 1.75, 35]], [[1.0, 0.1, 72], [1.0, 1.9, 72], [0.55, 0.58, 84]]);
+  stoneBox(B, 0.25, 0.25, 1.75, 1.75, 0, 5);
+  timberWall(g, P, [0.3, 1.7, 5], [1.4, 0, 0], [0, 0, 30], 0.97, rng, {
+    posts: [0, 0.5, 1], braces: [[0, 0.05, 0.22, 0.45], [1, 0.05, 0.78, 0.45]], windows: [[0.14, 0.32, 0.5, 0.82]], door: [0.6, 0.84, 0.82],
+  });
+  timberWall(g, P, [1.7, 1.7, 5], [0, -1.4, 0], [0, 0, 30], 0.7, rng, { posts: [0, 0.5, 1], braces: [[0.5, 0.05, 0.72, 0.45]], windows: [[0.2, 0.38, 0.5, 0.82], [0.62, 0.8, 0.5, 0.82]] });
+  // team-coloured shutters
+  for (const [s0, s1] of [[0.07, 0.12], [0.34, 0.39]]) {
+    const F = (s, t) => P(0.3 + 1.4 * s, 1.7, 5 + 30 * t);
+    polyPath(g, [F(s0, 0.48), F(s1, 0.48), F(s1, 0.84), F(s0, 0.84)]); g.fillStyle = shade(col.main, 0.95); g.fill();
+    g.strokeStyle = shade(col.dark, 0.8); g.lineWidth = 0.6 * S; g.stroke();
+  }
+  // gable end over the front wall
+  {
+    const pts = [P(0.3, 1.7, 35), P(1.7, 1.7, 35), P(1.0, 1.7, 68)];
+    polyPath(g, pts); g.fillStyle = shade('#e8dcbf', 0.95); g.fill();
+    g.strokeStyle = shade('#4a301c', 0.95); g.lineWidth = 2.4 * S;
+    const a = P(1.0, 1.7, 35), b = P(1.0, 1.7, 68); line(g, a[0], a[1], b[0], b[1]);
+    const c = P(0.65, 1.7, 35), d = P(1.0, 1.7, 58), e2 = P(1.35, 1.7, 35); line(g, c[0], c[1], d[0], d[1]); line(g, e2[0], e2[1], d[0], d[1]);
+    const l0 = P(0.3, 1.7, 35.5), l1 = P(1.7, 1.7, 35.5); g.lineWidth = 3 * S; line(g, l0[0], l0[1], l1[0], l1[1]);
+  }
+  const roofZ = (x) => 35 + 36 * Math.max(0, 1 - Math.abs(x - 1) / 0.85);
+  thatchFace(g, P, [[0.15, 0.1, 35], [0.15, 1.9, 35], [1.0, 1.9, 71], [1.0, 0.1, 71]], [-0.85, 0, -36], 0.92, rng);
+  // chimney on the back slope, cut off where it meets the thatch
+  stoneQuad(g, P, [0.4, 0.72, roofZ(0.4)], [0.68, 0.72, roofZ(0.68)], [0.4, 0.72, 84], [0.68, 0.72, 84], 0.95, rng);
+  stoneQuad(g, P, [0.68, 0.72, roofZ(0.68)], [0.68, 0.44, roofZ(0.68)], [0.68, 0.72, 84], [0.68, 0.44, 84], 0.66, rng);
+  polyPath(g, [P(0.38, 0.42, 84), P(0.7, 0.42, 84), P(0.7, 0.74, 84), P(0.38, 0.74, 84)]); g.fillStyle = '#8f877a'; g.fill();
+  polyPath(g, [P(0.46, 0.5, 84), P(0.62, 0.5, 84), P(0.62, 0.66, 84), P(0.46, 0.66, 84)]); g.fillStyle = '#1b1510'; g.fill();
+  thatchFace(g, P, [[1.85, 1.9, 35], [1.85, 0.1, 35], [1.0, 0.1, 71], [1.0, 1.9, 71]], [0.85, 0, -36], 0.68, rng);
+  g.strokeStyle = '#5a3f16'; g.lineWidth = 3 * S; { const a = P(1.0, 0.1, 72), b = P(1.0, 1.9, 72); line(g, a[0], a[1], b[0], b[1]); }
+  // a barrel and a bench by the door
+  { const p = P(1.95, 1.82, 0); drawBarrel(g, p[0], p[1], rng); }
+  bPole(B, 0.18, 1.86, 0, 52, 'pennant');
+  const ch = P(0.54, 0.58, 88);
+  return bFinish(B, [[0.25, 0.25, 0], [1.75, 0.25, 0], [1.75, 1.75, 0], [0.25, 1.75, 0], [0.15, 0.1, 35], [1.85, 0.1, 35], [1.85, 1.9, 35], [0.15, 1.9, 35],
+    [1.0, 0.1, 73], [1.0, 1.9, 73], [0.55, 0.58, 86], [0.18, 1.86, 56], [2.0, 1.85, 12]], { chimney: [(ch[0] - B.A[0]) / S, (ch[1] - B.A[1]) / S] });
+}
+
+/* ---------- Mill: a stone footing, a timber tower, a pointed thatch roof and turning sails ---------- */
+function makeMill(col) {
+  const B = bCanvas(2, 2, 132, 6262), { g, P, S, rng } = B;
+  bShadow(B, [[0.3, 0.3, 1.7, 1.7, 60]], [[1.0, 1.0, 100], [1.75, 0.6, 110], [1.75, 1.4, 30]]);
+  stoneBox(B, 0.3, 0.3, 1.7, 1.7, 0, 12);
+  timberWall(g, P, [0.42, 1.58, 12], [1.16, 0, 0], [0, 0, 48], 0.97, rng, {
+    posts: [0, 0.33, 0.67, 1], braces: [[0, 0.05, 0.33, 0.45], [1, 0.05, 0.67, 0.45]], windows: [[0.42, 0.58, 0.72, 0.9]], door: [0.38, 0.62, 0.52],
+  });
+  timberWall(g, P, [1.58, 1.58, 12], [0, -1.16, 0], [0, 0, 48], 0.7, rng, { posts: [0, 0.5, 1], braces: [[0, 0.05, 0.5, 0.45], [1, 0.05, 0.5, 0.45]], windows: [[0.38, 0.62, 0.55, 0.78]] });
+  thatchFace(g, P, [[0.32, 0.32, 60], [0.32, 1.68, 60], [1.0, 1.0, 102]], [-0.3, 0, -1], 1.04, rng, { courses: false });
+  thatchFace(g, P, [[0.32, 1.68, 60], [1.68, 1.68, 60], [1.0, 1.0, 102]], [0, 0.4, -1], 0.94, rng, { courses: false });
+  thatchFace(g, P, [[1.68, 1.68, 60], [1.68, 0.32, 60], [1.0, 1.0, 102]], [0.4, 0, -1], 0.64, rng, { courses: false });
+  // the axle that carries the sails
+  { const a = P(1.58, 1.0, 70), b = P(1.82, 1.0, 72); g.strokeStyle = '#2e1c0e'; g.lineWidth = 4 * S; line(g, a[0], a[1], b[0], b[1]); }
+  for (const [x, y] of [[0.62, 1.86], [0.86, 1.92], [0.74, 1.72]]) { const p = P(x, y, 0); sack(g, p[0], p[1], S); }
+  bPole(B, 1.0, 1.0, 100, 124, 'pennant');
+  const hub = P(1.84, 1.0, 72);
+  return bFinish(B, [[0.3, 0.3, 0], [1.7, 0.3, 0], [1.7, 1.7, 0], [0.3, 1.7, 0], [0.32, 0.32, 60], [1.68, 0.32, 60], [1.68, 1.68, 60], [0.32, 1.68, 60],
+    [1.0, 1.0, 126], [1.84, 0.0, 116], [1.84, 2.0, 30], [1.84, 0.0, 30], [1.84, 2.0, 116]], { hub: [(hub[0] - B.A[0]) / S, (hub[1] - B.A[1]) / S] });
+}
+/** Mill sails turning in the plane of the mill's right-hand wall; 8 frames for a quarter turn. */
+function makeMillSails() {
+  const S = SS, frames = [], R = 46, W = 2 * R + 12, H = 2 * R + 12;
+  const dy = [32 / 36, -16 / 36];          // screen direction of the wall plane (per pixel along it)
+  for (let f = 0; f < 8; f++) {
+    const c = mkCanvas(W * S, H * S), g = c.getContext('2d'), cx = (W / 2) * S, cy = (H / 2) * S;
+    const at = (u, v) => [cx + (u * dy[0]) * S, cy + (u * dy[1] - v) * S];
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let k = 0; k < 4; k++) {
+      const a = (f / 8) * (Math.PI / 2) + (k * Math.PI) / 2, ca = Math.cos(a), sa = Math.sin(a);
+      const pt = (r, side) => at(ca * r - sa * side, sa * r + ca * side);
+      // canvas sail on a lattice frame, set to one side of the spar
+      const q = [pt(10, 0), pt(R, 0), pt(R, 11), pt(10, 11)];
+      polyPath(g, q); g.fillStyle = k % 2 ? '#e9dfc6' : '#d9cdb0'; g.fill();
+      g.strokeStyle = 'rgba(90,64,36,0.85)'; g.lineWidth = 0.9 * S;
+      for (let r = 14; r < R; r += 6) { const p1 = pt(r, 0), p2 = pt(r, 11); line(g, p1[0], p1[1], p2[0], p2[1]); }
+      { const p1 = pt(10, 11), p2 = pt(R, 11); line(g, p1[0], p1[1], p2[0], p2[1]); }
+      g.strokeStyle = '#3a2414'; g.lineWidth = 2.4 * S; { const p1 = pt(0, 0), p2 = pt(R + 2, 0); line(g, p1[0], p1[1], p2[0], p2[1]); }
+    }
+    g.fillStyle = '#2a1a0c'; circle(g, cx, cy, 3.4 * S); g.fill();
+    g.fillStyle = '#8a6a44'; circle(g, cx - 0.8 * S, cy - 0.8 * S, 1.4 * S); g.fill();
+    frames.push(sprite(c, cx, cy, S));
+  }
+  return frames;
+}
+
+/* ---------- Lumber Camp: an open shed with a lean-to roof, logs, a saw horse and a chopping block ---------- */
+function makeLumberCamp(col) {
+  const B = bCanvas(2, 2, 70, 7373), { g, P, S, rng } = B;
+  bShadow(B, [[0.25, 0.35, 1.8, 1.4, 34]], [[1.85, 1.85, 12]], 0.36);
+  // trodden ground with wood chips
+  polyPath(g, [P(0.15, 0.3, 0), P(1.9, 0.3, 0), P(1.9, 1.95, 0), P(0.15, 1.95, 0)]); g.fillStyle = 'rgba(110,80,46,0.35)'; g.fill();
+  for (let q = 0; q < 140; q++) { const p = P(0.2 + rng.next() * 1.65, 0.4 + rng.next() * 1.5, 0); g.fillStyle = rng.next() < 0.5 ? '#d8b47c' : '#a77b48'; g.fillRect(p[0], p[1], 1.6 * S, 0.9 * S); }
+  plankFace(g, P, [0.3, 0.45, 0], [1.4, 0, 0], [0, 0, 36], 0.96, rng);
+  logPile(B, 0.42, 1.55, 0.5, 0.95, 3);
+  post(B, 0.32, 1.25, 0, 25); post(B, 1.68, 1.25, 0, 25);
+  thatchFace(g, P, [[0.18, 1.4, 24], [1.82, 1.4, 24], [1.82, 0.32, 40], [0.18, 0.32, 40]], [0, 1, -0.6], 0.95, rng, { courses: false });
+  // the open end of the roof
+  polyPath(g, [P(1.82, 1.4, 24), P(1.82, 0.32, 40), P(1.82, 0.32, 36.5), P(1.82, 1.4, 21)]); g.fillStyle = shade('#6a4a1e', 0.75); g.fill();
+  logPile(B, 1.25, 1.88, 1.45, 1.9, 3);
+  // saw horse with a log, chopping block with an axe
+  {
+    const a = P(0.75, 1.5, 0), b = P(0.75, 1.5, 9), c = P(1.05, 1.5, 0), d = P(1.05, 1.5, 9);
+    g.strokeStyle = '#3a2414'; g.lineWidth = 1.6 * S; line(g, a[0] - 3 * S, a[1], b[0] + 2 * S, b[1]); line(g, a[0] + 3 * S, a[1], b[0] - 2 * S, b[1]);
+    line(g, c[0] - 3 * S, c[1], d[0] + 2 * S, d[1]); line(g, c[0] + 3 * S, c[1], d[0] - 2 * S, d[1]);
+    const l0 = P(0.62, 1.5, 11), l1 = P(1.18, 1.5, 11);
+    g.strokeStyle = '#4a2e18'; g.lineWidth = 5 * S; g.lineCap = 'butt'; line(g, l0[0], l0[1], l1[0], l1[1]);
+    g.strokeStyle = '#8a5e36'; g.lineWidth = 3.6 * S; line(g, l0[0], l0[1], l1[0], l1[1]); g.lineCap = 'round';
+    logEnd(g, l1[0], l1[1], 2.5 * S);
+  }
+  {
+    const p = P(0.45, 1.75, 0), r = 4.2 * S;
+    g.fillStyle = '#4a2e18'; g.beginPath(); g.ellipse(p[0], p[1], r, r * 0.5, 0, 0, Math.PI); g.lineTo(p[0] - r, p[1] - 5 * S); g.ellipse(p[0], p[1] - 5 * S, r, r * 0.5, 0, Math.PI, 0, true); g.closePath(); g.fill();
+    g.fillStyle = '#d4ac74'; g.beginPath(); g.ellipse(p[0], p[1] - 5 * S, r, r * 0.5, 0, 0, TAU); g.fill();
+    g.strokeStyle = '#6a4a28'; g.lineWidth = 2 * S; line(g, p[0], p[1] - 6 * S, p[0] + 6 * S, p[1] - 14 * S);
+    polyPath(g, [[p[0] - 2 * S, p[1] - 7.5 * S], [p[0] + 1.5 * S, p[1] - 4 * S], [p[0] + 2.4 * S, p[1] - 8.5 * S]]); g.fillStyle = '#c8ccd2'; g.fill();
+  }
+  bPole(B, 0.18, 1.5, 0, 50, 'hang');
+  return bFinish(B, [[0.15, 0.3, 0], [1.9, 0.3, 0], [1.9, 1.95, 0], [0.15, 1.95, 0], [0.18, 0.32, 41], [1.82, 0.32, 41], [1.82, 1.4, 25], [0.18, 1.4, 25], [0.18, 1.5, 54], [0.5, 1.6, 50]]);
+}
+
+/* ---------- Mining Camp: a stone-backed shed with a plank roof, ore piles, a barrow and tools ---------- */
+function makeMiningCamp(col) {
+  const B = bCanvas(2, 2, 70, 8484), { g, P, S, rng } = B;
+  bShadow(B, [[0.25, 0.35, 1.8, 1.4, 32]], [[1.6, 1.8, 10]], 0.36);
+  polyPath(g, [P(0.15, 0.3, 0), P(1.9, 0.3, 0), P(1.9, 1.95, 0), P(0.15, 1.95, 0)]); g.fillStyle = 'rgba(96,86,74,0.35)'; g.fill();
+  for (let q = 0; q < 90; q++) { const p = P(0.2 + rng.next() * 1.65, 0.4 + rng.next() * 1.5, 0); g.fillStyle = rng.next() < 0.6 ? '#9a958a' : '#6e6a62'; g.fillRect(p[0], p[1], 1.4 * S, 1 * S); }
+  stoneFace(g, P, [0.3, 0.45, 0], [1.4, 0, 0], [0, 0, 32], 0.95, rng);
+  // tools and barrels under the roof
+  for (const [x, kind] of [[0.55, 'pick'], [0.75, 'pick'], [0.95, 'shovel']]) {
+    const a = P(x, 0.52, 0), b = P(x + 0.05, 0.5, 22);
+    g.strokeStyle = '#6a4a28'; g.lineWidth = 1.6 * S; line(g, a[0], a[1], b[0], b[1]);
+    if (kind === 'pick') { g.strokeStyle = '#9aa0a8'; g.lineWidth = 2 * S; g.beginPath(); g.moveTo(b[0] - 6 * S, b[1] + 3 * S); g.quadraticCurveTo(b[0], b[1] - 2 * S, b[0] + 6 * S, b[1] + 3 * S); g.stroke(); }
+    else { polyPath(g, [[a[0] - 2.5 * S, a[1] - 1 * S], [a[0] + 2.5 * S, a[1] - 1 * S], [a[0] + 2 * S, a[1] - 7 * S], [a[0] - 2 * S, a[1] - 7 * S]]); g.fillStyle = '#9aa0a8'; g.fill(); }
+  }
+  for (const [x, y] of [[1.3, 0.7], [1.52, 0.78]]) { const p = P(x, y, 0); drawBarrel(g, p[0], p[1], rng); }
+  post(B, 0.32, 1.25, 0, 23); post(B, 1.68, 1.25, 0, 23);
+  // plank lean-to roof
+  {
+    const pts = [[0.18, 1.38, 22], [1.82, 1.38, 22], [1.82, 0.32, 37], [0.18, 0.32, 37]], pp = pts.map(([x, y, z]) => P(x, y, z));
+    polyPath(g, pp); g.fillStyle = shade('#7a5634', 0.95); g.fill();
+    for (let q = 0; q < 12; q++) {
+      const s0 = q / 12, s1 = (q + 1) / 12, F = (s, t) => P(0.18 + 1.64 * s, 1.38 - 1.06 * t, 22 + 15 * t);
+      g.fillStyle = shade('#8a6440', 0.85 + rng.next() * 0.25); polyPath(g, [F(s0 + 0.004, 0), F(s1 - 0.004, 0), F(s1 - 0.004, 1), F(s0 + 0.004, 1)]); g.fill();
+    }
+    g.strokeStyle = '#3a2414'; g.lineWidth = 1.6 * S; line(g, pp[0][0], pp[0][1], pp[1][0], pp[1][1]);
+    polyPath(g, [P(1.82, 1.38, 22), P(1.82, 0.32, 37), P(1.82, 0.32, 34.5), P(1.82, 1.38, 19.5)]); g.fillStyle = '#3a2414'; g.fill();
+  }
+  // lantern
+  { const p = P(1.68, 1.28, 18); g.strokeStyle = '#2a1a0c'; g.lineWidth = 0.8 * S; line(g, p[0], p[1], p[0], p[1] + 3 * S); g.fillStyle = '#ffd36a'; g.fillRect(p[0] - 1.6 * S, p[1] + 3 * S, 3.2 * S, 4 * S); g.strokeRect(p[0] - 1.6 * S, p[1] + 3 * S, 3.2 * S, 4 * S); }
+  // ore piles
+  for (let q = 0; q < 16; q++) { const p = P(0.4 + rng.next() * 0.45, 1.5 + rng.next() * 0.38, 0); oreLump(g, p[0], p[1] - (q > 9 ? 3 * S : 0), (2.4 + rng.next() * 1.4) * S, true, rng); }
+  for (let q = 0; q < 14; q++) { const p = P(1.2 + rng.next() * 0.5, 1.5 + rng.next() * 0.38, 0); oreLump(g, p[0], p[1] - (q > 8 ? 3 * S : 0), (2.8 + rng.next() * 1.4) * S, false, rng); }
+  // a wheelbarrow of gold
+  {
+    const p = P(1.0, 1.85, 0);
+    g.strokeStyle = '#3a2414'; g.lineWidth = 1.4 * S; line(g, p[0] - 9 * S, p[1] - 2 * S, p[0] + 9 * S, p[1] - 9 * S);
+    polyPath(g, [[p[0] - 7 * S, p[1] - 4 * S], [p[0] + 4 * S, p[1] - 8 * S], [p[0] + 6 * S, p[1] - 3 * S], [p[0] - 4 * S, p[1] + 1 * S]]); g.fillStyle = '#6a4a28'; g.fill(); g.stroke();
+    for (let q = 0; q < 5; q++) oreLump(g, p[0] - 3 * S + q * 2 * S, p[1] - 6 * S - (q % 2) * S, 1.8 * S, true, rng);
+    g.fillStyle = '#2a1a0c'; circle(g, p[0] + 7 * S, p[1] - 1 * S, 2.6 * S); g.fill();
+  }
+  bPole(B, 0.18, 1.5, 0, 50, 'hang');
+  return bFinish(B, [[0.15, 0.3, 0], [1.9, 0.3, 0], [1.9, 1.95, 0], [0.15, 1.95, 0], [0.18, 0.32, 38], [1.82, 0.32, 38], [1.82, 1.38, 23], [0.18, 1.38, 23], [0.18, 1.5, 54], [0.5, 1.6, 50]]);
+}
+
+/* ---------- construction stages and rubble, for any footprint ---------- */
+function groundPatch(B, inset, col, alpha, dots) {
+  const { g, P, S, rng, w, h } = B;
+  polyPath(g, [P(inset, inset, 0), P(w - inset, inset, 0), P(w - inset, h - inset, 0), P(inset, h - inset, 0)]);
+  g.fillStyle = col; g.globalAlpha = alpha; g.fill(); g.globalAlpha = 1;
+  for (let q = 0; q < dots * w * h; q++) {
+    const p = P(inset + rng.next() * (w - 2 * inset), inset + rng.next() * (h - 2 * inset), 0);
+    g.fillStyle = rng.next() < 0.5 ? 'rgba(60,40,20,0.35)' : 'rgba(200,170,120,0.3)'; g.fillRect(p[0], p[1], 1.4 * S, 0.9 * S);
+  }
+}
+function makeFoundation(w, h) {
+  const B = bCanvas(w, h, 30, 900 + w * 7 + h), { g, P, S, rng } = B, m = 0.14;
+  groundPatch(B, 0.06, '#7a5a38', 0.75, 40);
+  // marker string between corner stakes
+  const corners = [[m, m], [w - m, m], [w - m, h - m], [m, h - m]];
+  g.strokeStyle = 'rgba(250,240,210,0.85)'; g.lineWidth = 0.8 * S;
+  polyPath(g, corners.map(([x, y]) => P(x, y, 5))); g.stroke();
+  // squared stones laid along the outline
+  const block = (x, y) => {
+    const s = 0.09, z = 4;
+    polyPath(g, [P(x - s, y - s, z), P(x + s, y - s, z), P(x + s, y + s, z), P(x - s, y + s, z)]); g.fillStyle = '#c4bcac'; g.fill();
+    polyPath(g, [P(x - s, y + s, 0), P(x + s, y + s, 0), P(x + s, y + s, z), P(x - s, y + s, z)]); g.fillStyle = '#958d7e'; g.fill();
+    polyPath(g, [P(x + s, y + s, 0), P(x + s, y - s, 0), P(x + s, y - s, z), P(x + s, y + s, z)]); g.fillStyle = '#6e685c'; g.fill();
+  };
+  for (let x = m + 0.2; x < w - m - 0.1; x += 0.24) { block(x, m + 0.05); block(x, h - m - 0.05); }
+  for (let y = m + 0.3; y < h - m - 0.1; y += 0.24) { block(m + 0.05, y); block(w - m - 0.05, y); }
+  for (const [x, y] of corners) post(B, x, y, 0, 10, 1.6);
+  // a stack of planks
+  for (let q = 0; q < 4; q++) {
+    const z = 1.6 * q + 1.5, y = h * 0.55;
+    const a = P(w * 0.3, y, z), b = P(w * 0.62, y, z);
+    g.strokeStyle = q % 2 ? '#a77d4c' : '#8a6440'; g.lineWidth = 3 * S; g.lineCap = 'butt'; line(g, a[0], a[1], b[0], b[1]); g.lineCap = 'round';
+  }
+  return bFinish(B, corners.map(([x, y]) => [x, y, 0]).concat([[m, m, 12], [w - m, h - m, 12]]));
+}
+function makeScaffold(w, h) {
+  const B = bCanvas(w, h, 64, 950 + w * 7 + h), { g, P, S, rng } = B, m = 0.25, top = 34;
+  groundPatch(B, 0.06, '#7a5a38', 0.7, 30);
+  const x0 = m, y0 = m, x1 = w - m, y1 = h - m;
+  bShadow(B, [[x0, y0, x1, y1, top * 0.6]], [], 0.3);
+  // back frame first, a little paler
+  for (const [a, b] of [[[x0, y0], [x1, y0]], [[x0, y0], [x0, y1]]]) {
+    for (let t = 0; t <= 1.001; t += 0.5) { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; post(B, x, y, 5, top, 2); }
+    const p = P(a[0], a[1], top), q = P(b[0], b[1], top); g.strokeStyle = '#4a301c'; g.lineWidth = 2 * S; line(g, p[0], p[1], q[0], q[1]);
+  }
+  stoneBox(B, x0, y0, x1, y1, 0, 5);
+  // a plank floor on the footing
+  for (let q = 0, n = Math.round((x1 - x0) * 7); q < n; q++) {
+    const s0 = x0 + ((x1 - x0) * q) / n, s1 = x0 + ((x1 - x0) * (q + 1)) / n;
+    polyPath(g, [P(s0 + 0.01, y0, 5), P(s1 - 0.01, y0, 5), P(s1 - 0.01, y1, 5), P(s0 + 0.01, y1, 5)]); g.fillStyle = shade('#9a7448', 0.85 + rng.next() * 0.25); g.fill();
+  }
+  // half-plastered front walls inside the timber frame
+  timberWall(g, P, [x0, y1, 5], [x1 - x0, 0, 0], [0, 0, 12], 0.97, rng, { posts: [0, 0.5, 1] });
+  timberWall(g, P, [x1, y1, 5], [0, y0 - y1, 0], [0, 0, 12], 0.7, rng, { posts: [0, 0.5, 1] });
+  for (const [a, b, f] of [[[x0, y1], [x1, y1], 0.95], [[x1, y1], [x1, y0], 0.7]]) {
+    for (let t = 0; t <= 1.001; t += 0.5) { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; post(B, x, y, 17, top, 2.4); }
+    const p = P(a[0], a[1], top), q = P(b[0], b[1], top), r = P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, top);
+    g.strokeStyle = shade('#4a301c', f); g.lineWidth = 2.6 * S; line(g, p[0], p[1], q[0], q[1]);
+    const lo = P(a[0], a[1], 17); g.lineWidth = 1.8 * S; line(g, lo[0], lo[1], r[0], r[1]);
+  }
+  // scaffolding poles, planks and a ladder outside the front corner
+  const sx = x1 + 0.16, sy = y1 + 0.16;
+  for (const [x, y] of [[sx, y0 + 0.2], [sx, sy], [x0 + 0.2, sy]]) post(B, x, y, 0, top + 10, 1.5);
+  for (const z of [16, top + 2]) {
+    g.strokeStyle = '#b08a5a'; g.lineWidth = 2.4 * S; g.lineCap = 'butt';
+    let a = P(sx, y0 + 0.2, z), b = P(sx, sy, z); line(g, a[0], a[1], b[0], b[1]);
+    a = P(x0 + 0.2, sy, z); b = P(sx, sy, z); line(g, a[0], a[1], b[0], b[1]);
+    g.lineCap = 'round';
+  }
+  {
+    const lx = (x0 + x1) / 2, a = P(lx - 0.08, sy + 0.1, 0), b = P(lx - 0.08, sy, top), c = P(lx + 0.08, sy + 0.1, 0), d = P(lx + 0.08, sy, top);
+    g.strokeStyle = '#6a4a28'; g.lineWidth = 1.2 * S; line(g, a[0], a[1], b[0], b[1]); line(g, c[0], c[1], d[0], d[1]);
+    for (let t = 0.1; t < 1; t += 0.14) line(g, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t);
+  }
+  return bFinish(B, [[0.06, 0.06, 0], [w - 0.06, 0.06, 0], [w - 0.06, h - 0.06, 0], [0.06, h - 0.06, 0], [x0, y0, top + 4], [x1, y0, top + 4], [sx, sy, top + 10], [x0, y1, top + 4]]);
+}
+function makeRubble(w, h) {
+  const B = bCanvas(w, h, 30, 990 + w * 7 + h), { g, P, S, rng } = B;
+  groundPatch(B, 0.1, '#3b2c1f', 0.75, 30);
+  const items = [];
+  for (let q = 0; q < 30 * w * h; q++) items.push([0.25 + rng.next() * (w - 0.5), 0.25 + rng.next() * (h - 0.5), rng.next()]);
+  items.sort((a, b) => a[0] + a[1] - (b[0] + b[1]));
+  for (const [x, y, k] of items) {
+    const p = P(x, y, 0);
+    if (k < 0.45) { // stone block
+      const s = (2.4 + rng.next() * 2.4) * S;
+      polyPath(g, [[p[0] - s, p[1]], [p[0], p[1] - s * 0.5], [p[0] + s, p[1]], [p[0], p[1] + s * 0.5]]); g.fillStyle = '#b4ac9c'; g.fill();
+      polyPath(g, [[p[0] - s, p[1]], [p[0], p[1] + s * 0.5], [p[0], p[1] + s * 1.1], [p[0] - s, p[1] + s * 0.6]]); g.fillStyle = '#857e70'; g.fill();
+    } else if (k < 0.75) { // broken beam
+      const a = rng.next() * TAU, L = (6 + rng.next() * 9) * S;
+      g.strokeStyle = '#2e1d10'; g.lineWidth = 2.6 * S; line(g, p[0], p[1], p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L * 0.5 - 2 * S);
+      g.strokeStyle = '#6a4626'; g.lineWidth = 1.2 * S; line(g, p[0], p[1] - 0.5 * S, p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L * 0.5 - 2.5 * S);
+    } else { // thatch scraps
+      g.strokeStyle = rng.next() < 0.5 ? '#a8823c' : '#6f521f'; g.lineWidth = 0.9 * S;
+      for (let s = 0; s < 5; s++) { const a = rng.next() * TAU; line(g, p[0], p[1], p[0] + Math.cos(a) * 4 * S, p[1] + Math.sin(a) * 2 * S); }
+    }
+  }
+  return bFinish(B, [[0.1, 0.1, 0], [w - 0.1, 0.1, 0], [w - 0.1, h - 0.1, 0], [0.1, h - 0.1, 0], [w / 2, h / 2, 8]]);
+}
+
+/* ---------- farms: soil, crops by row, dry soil and a scarecrow ---------- */
+const FARM_ROWS = 9;
+function farmCanvas(extra) {
+  const S = SS, W = 3 * 64 + 8, H = 96 + 8 + extra;
+  const c = mkCanvas(W * S, H * S), g = c.getContext('2d'), ox = (96 + 4) * S, oy = (4 + extra) * S;
+  const P = (x, y, z = 0) => [ox + (x - y) * 32 * S, oy + (x + y) * 16 * S - z * S];
+  return { c, g, P, S, A: P(1.5, 1.5) };
+}
+function makeFarmSoil(dry) {
+  const F = farmCanvas(0), { g, P, S } = F, rng = new RNG(dry ? 1717 : 1616);
+  const quad = [P(0.04, 0.04), P(2.96, 0.04), P(2.96, 2.96), P(0.04, 2.96)];
+  polyPath(g, quad); g.fillStyle = dry ? '#a48c66' : '#6b4a2b'; g.fill();
+  g.save(); polyPath(g, quad); g.clip();
+  for (let q = 0; q < 1400; q++) {
+    const p = P(rng.next() * 3, rng.next() * 3);
+    g.fillStyle = dry ? (rng.next() < 0.5 ? 'rgba(90,70,40,0.25)' : 'rgba(230,210,170,0.25)') : (rng.next() < 0.5 ? 'rgba(40,24,10,0.3)' : 'rgba(150,110,70,0.25)');
+    g.fillRect(p[0], p[1], 1.5 * S, 1 * S);
+  }
+  for (let r = 0; r < FARM_ROWS; r++) {
+    const y = (r + 0.5) / 3, a = P(0.12, y), b = P(2.88, y);
+    g.strokeStyle = dry ? 'rgba(110,90,60,0.6)' : 'rgba(40,24,10,0.65)'; g.lineWidth = 2.2 * S; line(g, a[0], a[1] + 1 * S, b[0], b[1] + 1 * S);
+    g.strokeStyle = dry ? 'rgba(220,200,160,0.5)' : 'rgba(160,118,74,0.55)'; g.lineWidth = 1.4 * S; line(g, a[0], a[1] - 0.8 * S, b[0], b[1] - 0.8 * S);
+  }
+  if (dry) {
+    g.strokeStyle = 'rgba(80,60,36,0.55)'; g.lineWidth = 0.7 * S;
+    for (let q = 0; q < 26; q++) { let p = P(rng.next() * 3, rng.next() * 3); g.beginPath(); g.moveTo(p[0], p[1]); for (let s = 0; s < 4; s++) { p = [p[0] + (rng.next() - 0.5) * 9 * S, p[1] + (rng.next() - 0.5) * 4 * S]; g.lineTo(p[0], p[1]); } g.stroke(); }
+    for (let q = 0; q < 40; q++) { const p = P(0.2 + rng.next() * 2.6, (Math.floor(rng.next() * FARM_ROWS) + 0.5) / 3); g.strokeStyle = '#7a6440'; g.lineWidth = 0.8 * S; line(g, p[0], p[1], p[0] + (rng.next() - 0.5) * 3 * S, p[1] - 4 * S); }
+  }
+  g.restore();
+  g.strokeStyle = dry ? 'rgba(90,70,40,0.6)' : 'rgba(50,32,14,0.7)'; g.lineWidth = 1.4 * S; polyPath(g, quad); g.stroke();
+  return sprite(F.c, F.A[0], F.A[1], S);
+}
+/** One row of crops at a stage (1 sprouts, 2 green, 3 golden, 4 dry stubble), as its own small sprite so rows can be harvested one by one. */
+function makeFarmRow(stage, r) {
+  const S = SS, rng = new RNG(2000 + stage * 31 + r), y = (r + 0.5) / 3, hgt = stage === 1 ? 4 : stage === 2 ? 9 : stage === 4 ? 6 : 13;
+  const W = 3 * 32 + 14, H = 3 * 16 + hgt + 10, ox = (8 + y * 32) * S, oy = (hgt + 6 - y * 16) * S;
+  const c = mkCanvas(W * S, H * S), g = c.getContext('2d');
+  const P = (x, yy, z = 0) => [ox + (x - yy) * 32 * S, oy + (x + yy) * 16 * S - z * S];
+  g.lineCap = 'round';
+  for (let x = 0.16; x < 2.86; x += stage === 1 ? 0.13 : stage === 4 ? 0.11 : 0.085) {
+    const p = P(x + (rng.next() - 0.5) * 0.03, y + (rng.next() - 0.5) * 0.06);
+    if (stage === 4) {
+      // short broken stalks, pale and dry
+      for (let s = 0; s < 2; s++) {
+        const a = -Math.PI / 2 + (rng.next() - 0.5) * 1.6, L = (2 + rng.next() * 4) * S;
+        g.strokeStyle = rng.next() < 0.5 ? '#b49a62' : '#8a7444'; g.lineWidth = 0.8 * S;
+        line(g, p[0] + (s - 0.5) * S, p[1], p[0] + (s - 0.5) * S + Math.cos(a) * L, p[1] + Math.sin(a) * L);
+      }
+    } else if (stage === 1) {
+      g.fillStyle = rng.next() < 0.5 ? '#7cc24a' : '#5c9a32';
+      g.beginPath(); g.ellipse(p[0] - 1.2 * S, p[1] - 1.6 * S, 1.6 * S, 0.9 * S, -0.5, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(p[0] + 1.2 * S, p[1] - 1.8 * S, 1.6 * S, 0.9 * S, 0.5, 0, TAU); g.fill();
+    } else if (stage === 2) {
+      for (let s = 0; s < 4; s++) {
+        const a = -Math.PI / 2 + (s - 1.5) * 0.45 + (rng.next() - 0.5) * 0.3, L = (6 + rng.next() * 4) * S;
+        g.strokeStyle = s % 2 ? '#4f8f2c' : '#76b844'; g.lineWidth = 1.5 * S;
+        g.beginPath(); g.moveTo(p[0], p[1]); g.quadraticCurveTo(p[0] + Math.cos(a) * L * 0.4, p[1] + Math.sin(a) * L * 0.8, p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L * 0.9); g.stroke();
+      }
+    } else {
+      for (let s = 0; s < 3; s++) {
+        const lean = (rng.next() - 0.5) * 3 * S + 1.2 * S, L = (10 + rng.next() * 3) * S, bx = p[0] + (s - 1) * 1.2 * S;
+        g.strokeStyle = s % 2 ? '#b8902e' : '#d9b24a'; g.lineWidth = 0.9 * S; line(g, bx, p[1], bx + lean, p[1] - L);
+        g.fillStyle = s % 2 ? '#e8c35a' : '#f3d77a';
+        g.beginPath(); g.ellipse(bx + lean, p[1] - L - 1.8 * S, 1.1 * S, 2.6 * S, lean / L, 0, TAU); g.fill();
+      }
+    }
+  }
+  const A = P(1.5, 1.5);
+  return sprite(c, A[0], A[1], S);
+}
+function makeScarecrow(col) {
+  const S = SS, W = 22, H = 38, c = mkCanvas(W * S, H * S), g = c.getContext('2d'), x = 11 * S, y = 36 * S;
+  g.lineCap = 'round';
+  g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x + 3 * S, y, 5 * S, 2 * S, 0, 0, TAU); g.fill();
+  g.strokeStyle = '#4a2e18'; g.lineWidth = 1.8 * S; line(g, x, y, x, y - 30 * S); line(g, x - 9 * S, y - 22 * S, x + 9 * S, y - 22 * S);
+  polyPath(g, [[x - 5 * S, y - 24 * S], [x + 5 * S, y - 24 * S], [x + 4 * S, y - 12 * S], [x - 4 * S, y - 12 * S]]); g.fillStyle = col.main; g.fill();
+  g.strokeStyle = col.dark; g.lineWidth = 0.7 * S; g.stroke();
+  g.strokeStyle = '#d9b24a'; g.lineWidth = 0.8 * S;
+  for (const s of [-1, 1]) for (let q = 0; q < 3; q++) line(g, x + s * 9 * S, y - 22 * S, x + s * (10 + q) * S, y - (19 + q) * S);
+  g.fillStyle = '#e6d6a8'; circle(g, x, y - 27 * S, 3.4 * S); g.fill();
+  g.fillStyle = '#b8902e'; g.beginPath(); g.ellipse(x, y - 29.5 * S, 6 * S, 1.6 * S, 0, 0, TAU); g.fill();
+  polyPath(g, [[x - 3 * S, y - 30 * S], [x + 3 * S, y - 30 * S], [x + 2 * S, y - 34 * S], [x - 2 * S, y - 34 * S]]); g.fill();
+  return sprite(c, x, y, S);
+}
+
+/** A small team flag planted where new units gather. */
+function makeRallyFlag(col) {
+  const S = SS, c = mkCanvas(30 * S, 40 * S), g = c.getContext('2d'), x = 8 * S, y = 37 * S;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x + 2 * S, y, 6 * S, 2.2 * S, 0, 0, TAU); g.fill();
+  g.strokeStyle = '#2a1a0c'; g.lineWidth = 2.4 * S; line(g, x, y, x, y - 32 * S);
+  g.strokeStyle = '#a07a4a'; g.lineWidth = 1 * S; line(g, x - 0.4 * S, y, x - 0.4 * S, y - 32 * S);
+  polyPath(g, [[x + 1 * S, y - 32 * S], [x + 20 * S, y - 28 * S], [x + 15 * S, y - 23.5 * S], [x + 20 * S, y - 19 * S], [x + 1 * S, y - 19 * S]]);
+  g.fillStyle = col.main; g.fill(); g.strokeStyle = col.dark; g.lineWidth = 1 * S; g.stroke();
+  g.fillStyle = col.light; polyPath(g, [[x + 1 * S, y - 31 * S], [x + 12 * S, y - 29 * S], [x + 1 * S, y - 27 * S]]); g.fill();
+  g.fillStyle = '#e2b84a'; circle(g, x, y - 33 * S, 1.6 * S); g.fill();
+  return sprite(c, x, y, S);
+}
+
+/* ---------- icons for building and command buttons ---------- */
+function iconFromSprite(sp) {
+  const Z = 64, c = mkCanvas(Z, Z), g = c.getContext('2d');
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of sp.hitPoly || [[-50, -50], [50, 20]]) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  const k = Math.min((Z - 4) / (x1 - x0), (Z - 4) / (y1 - y0));
+  const cx = Z / 2 - ((x0 + x1) / 2) * k, cy = Z / 2 - ((y0 + y1) / 2) * k;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(sp.c, cx - (sp.ax / sp.s) * k, cy - (sp.ay / sp.s) * k, (sp.w / sp.s) * k, (sp.h / sp.s) * k);
+  return c;
+}
+function makeCmdIcon(name) {
+  const Z = 64, c = mkCanvas(Z, Z), g = c.getContext('2d');
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  const outline = (w = 3) => { g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = w; g.stroke(); };
+  switch (name) {
+    case 'build': { // a hammer over a stack of planks
+      for (let q = 0; q < 3; q++) { g.beginPath(); g.rect(8, 44 - q * 7, 40, 6); g.fillStyle = q % 2 ? '#c9965a' : '#a77442'; g.fill(); outline(2); }
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 8; line(g, 22, 52, 50, 14);
+      g.strokeStyle = '#a07a4a'; g.lineWidth = 4.5; line(g, 22, 52, 50, 14);
+      polyPath(g, [[40, 6], [58, 18], [53, 25], [35, 13]]); g.fillStyle = '#c4c8cf'; g.fill(); outline(2.5);
+      break;
+    }
+    case 'train': { // a villager with a plus
+      g.beginPath(); g.arc(26, 18, 9, 0, TAU); g.fillStyle = '#f2d2a6'; g.fill(); outline(2.5);
+      g.beginPath(); g.arc(26, 15, 9.5, Math.PI * 1.05, Math.PI * 1.95); g.fillStyle = '#6a4524'; g.fill();
+      g.beginPath(); g.moveTo(10, 60); g.quadraticCurveTo(10, 30, 26, 30); g.quadraticCurveTo(42, 30, 42, 60); g.closePath(); g.fillStyle = '#5b7fc4'; g.fill(); outline(2.5);
+      g.beginPath(); g.arc(48, 44, 11, 0, TAU); g.fillStyle = '#6fbf4a'; g.fill(); outline(2.5);
+      g.strokeStyle = '#fff7df'; g.lineWidth = 4; line(g, 48, 37, 48, 51); line(g, 41, 44, 55, 44);
+      break;
+    }
+    case 'rally': { // a flag on a pole planted in the ground
+      g.beginPath(); g.ellipse(26, 56, 14, 4, 0, 0, TAU); g.fillStyle = 'rgba(60,40,20,0.6)'; g.fill();
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 7; line(g, 22, 58, 22, 8);
+      g.strokeStyle = '#a07a4a'; g.lineWidth = 3.5; line(g, 22, 58, 22, 8);
+      polyPath(g, [[23, 9], [54, 15], [44, 22], [54, 30], [23, 30]]); g.fillStyle = '#e2b84a'; g.fill(); outline(2.5);
+      break;
+    }
+    case 'reseed': { // a wheat ear and a circling arrow
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 8; g.beginPath(); g.arc(32, 34, 21, -0.4, Math.PI * 1.45); g.stroke();
+      g.strokeStyle = '#7fc35a'; g.lineWidth = 4; g.stroke();
+      polyPath(g, [[52, 18], [58, 34], [44, 30]]); g.fillStyle = '#7fc35a'; g.fill(); outline(2);
+      g.strokeStyle = '#8a6a2a'; g.lineWidth = 2.5; line(g, 32, 50, 32, 18);
+      for (let q = 0; q < 4; q++) for (const s of [-1, 1]) { g.beginPath(); g.ellipse(32 + s * 4, 22 + q * 6, 3, 5, s * 0.5, 0, TAU); g.fillStyle = '#f0c95a'; g.fill(); g.strokeStyle = 'rgba(20,10,2,0.7)'; g.lineWidth = 1.2; g.stroke(); }
+      break;
+    }
+    case 'back': {
+      g.beginPath(); g.moveTo(44, 12); g.lineTo(20, 32); g.lineTo(44, 52);
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 13; g.stroke(); g.strokeStyle = '#f6e7c1'; g.lineWidth = 7; g.stroke();
+      break;
+    }
+    case 'confirm': {
+      g.beginPath(); g.moveTo(12, 34); g.lineTo(26, 48); g.lineTo(52, 16);
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 14; g.stroke(); g.strokeStyle = '#8fe06a'; g.lineWidth = 8; g.stroke();
+      break;
+    }
+    case 'cancel': {
+      for (const [a, b, cc, d] of [[16, 16, 48, 48], [48, 16, 16, 48]]) {
+        g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 13; line(g, a, b, cc, d);
+        g.strokeStyle = '#e8735c'; g.lineWidth = 8; line(g, a, b, cc, d);
+      }
+      break;
+    }
+    default: break;
+  }
+  return c;
+}
+
+/* ---------- cache ---------- */
+const BuildArt = {
+  sprites: {}, stage: {}, rubble: {}, icons: {}, ready: false,
+  init() {
+    this.sprites = {}; this.stage = {}; this.rubble = {};
+    this.sails = makeMillSails();
+    this.farm = { soil: makeFarmSoil(false), dry: makeFarmSoil(true), rows: [null, [], [], []] };
+    this.farm.rows.push([]);
+    for (let s = 1; s <= 4; s++) for (let r = 0; r < FARM_ROWS; r++) this.farm.rows[s].push(makeFarmRow(s, r));
+    this.rallyFlags = {};
+    // farms are drawn flat under everything; this is only their tap outline
+    const fp = [[0, 0], [3, 0], [3, 3], [0, 3]].map(([x, y]) => [(x - y) * 32 - 0, (x + y) * 16 - 48]);
+    this.farmPick = { hitPoly: fp.map(([x, y]) => [x, y]), hit: [-96, -48, 96, 48], c: this.farm.soil.c, ax: this.farm.soil.ax, ay: this.farm.soil.ay, s: SS, w: this.farm.soil.w, h: this.farm.soil.h };
+    this.scarecrows = {};
+    this.ready = true;
+  },
+  /** The finished building in a team colour (drawn the first time it is needed). */
+  get(type, col) {
+    const key = `${type}|${col.id}`;
+    let sp = this.sprites[key];
+    if (!sp) {
+      const make = { house: makeHouse, mill: makeMill, lumberCamp: makeLumberCamp, miningCamp: makeMiningCamp }[type];
+      sp = this.sprites[key] = make ? make(col) : Art.getTownHall(col);
+    }
+    return sp;
+  },
+  foundation(w, h) { const k = `f${w}x${h}`; return this.stage[k] || (this.stage[k] = makeFoundation(w, h)); },
+  scaffold(w, h) { const k = `s${w}x${h}`; return this.stage[k] || (this.stage[k] = makeScaffold(w, h)); },
+  rubbleFor(w, h) { const k = `${w}x${h}`; return this.rubble[k] || (this.rubble[k] = makeRubble(w, h)); },
+  scarecrow(col) { return this.scarecrows[col.id] || (this.scarecrows[col.id] = makeScarecrow(col)); },
+  rallyFlag(col) { return this.rallyFlags[col.id] || (this.rallyFlags[col.id] = makeRallyFlag(col)); },
+  /** The picture for a building as it stands now: foundation, scaffolding or finished. */
+  spriteFor(e, world) {
+    if (e.type === 'farm') return this.farmPick;
+    if (e.progress < 1) return e.progress < CONFIG.construction.stages[0] ? this.foundation(e.w, e.h) : this.scaffold(e.w, e.h);
+    return this.get(e.type, world.players[e.owner].color);
+  },
+  /** Data-URL icons for the build menu, in the player's colour. */
+  icon(type, col) {
+    const key = `${type}|${col.id}`;
+    if (!this.icons[key]) {
+      let c;
+      if (type === 'farm') {
+        const F = farmCanvas(14), g = F.g, soil = this.farm.soil;
+        g.drawImage(soil.c, F.A[0] - soil.ax, F.A[1] - soil.ay);
+        for (const row of this.farm.rows[3]) g.drawImage(row.c, F.A[0] - row.ax, F.A[1] - row.ay);
+        const sc = this.scarecrow(col); g.drawImage(sc.c, F.A[0] - 30 * SS - sc.ax, F.A[1] - 10 * SS - sc.ay);
+        c = iconFromSprite(sprite(F.c, F.A[0], F.A[1], SS, { hitPoly: [[-96, -48], [96, -48], [96, 48], [-96, 48]] }));
+      } else c = iconFromSprite(this.get(type, col));
+      this.icons[key] = c.toDataURL();
+    }
+    return this.icons[key];
+  },
+  /** Draws the common buildings for the colours in play ahead of time. */
+  prewarm(world) {
+    for (const pl of world.players) for (const t of ['house', 'mill', 'lumberCamp', 'miningCamp']) this.get(t, pl.color);
+    this.foundation(2, 2); this.scaffold(2, 2); this.foundation(3, 3);
+  },
+};
 /* ======================= RENDERER · TERRAIN CHUNKS ====================== */
 /* The ground is painted pixel by pixel into 256-pixel chunks, only when a chunk
    comes into view. Chunks that haven't been seen for a while are released, and
@@ -4398,7 +5754,10 @@ class TerrainRenderer {
         }
       }
     };
+    const farmAt = this.world.farmAt;
     each((i, j, k) => {
+      const bl = map.blocker[k];
+      if (farmAt[k] >= 0 || (bl >= 0 && ents[bl].kind === KIND.BUILDING)) return;   // cleared ground under buildings and fields
       for (let q = map.decorStart[k]; q < map.decorStart[k + 1]; q++) {
         const x = map.decorX[q], y = map.decorY[q], p = isoProject(x, y, map.heightAt(x, y));
         const sp = D[map.decorKind[q]][map.decorVar[q]];
@@ -4456,7 +5815,8 @@ class TerrainRenderer {
   }
   /** Repaints the chunks around something that changed on the ground (a felled tree, an emptied mine). */
   invalidateAround(e) {
-    const CS = this.CS, x0 = e.sx - 110, x1 = e.sx + 110, y0 = e.sy - 70, y1 = e.sy + 60;
+    const CS = this.CS, ext = Math.max(2, (e.w || 1) + (e.h || 1)) * 16;
+    const x0 = e.sx - 78 - ext, x1 = e.sx + 78 + ext, y0 = e.sy - 54 - ext / 2, y1 = e.sy + 44 + ext / 2;
     const c0 = Math.max(0, Math.floor((x0 - this.minX) / CS)), c1 = Math.min(this.cols - 1, Math.floor((x1 - this.minX) / CS));
     const r0 = Math.max(0, Math.floor((y0 - this.minY) / CS)), r1 = Math.min(this.rows - 1, Math.floor((y1 - this.minY) / CS));
     // keep showing the old picture until the new one is painted in the frame's spare time
@@ -4533,7 +5893,8 @@ class Minimap {
     g.drawImage(this.base, 0, 0);
     for (const e of world.entities) {
       if (e.kind !== KIND.BUILDING || e.dead) continue;
-      const p = this.worldToMini((e.x - e.y) * 32, (e.x + e.y) * 16), s = Math.max(5, W / 36);
+      const p = this.worldToMini((e.x - e.y) * 32, (e.x + e.y) * 16), s = Math.max(5, (W / 36) * (e.w / 4 + 0.35));
+      if (e.type === 'farm') { g.fillStyle = e.dry ? '#9a8458' : '#c9a03e'; g.fillRect(p[0] - s / 2, p[1] - s / 4, s, s / 2); continue; }
       g.fillStyle = '#120a04'; g.fillRect(p[0] - s / 2 - dpr, p[1] - s / 2 - dpr, s + 2 * dpr, s + 2 * dpr);
       g.fillStyle = world.players[e.owner].color.main; g.fillRect(p[0] - s / 2, p[1] - s / 2, s, s);
     }
@@ -4576,7 +5937,7 @@ function pointPolyDist(px, py, poly) {
 }
 
 const Renderer = {
-  canvas: null, ctx: null, list: [], fish: [], water: [], sel: new Set(), shown: [],
+  canvas: null, ctx: null, list: [], fish: [], water: [], farms: [], sel: new Set(), shown: [],
   init(canvas) { this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: false }); },
   draw(world, terr, time, reduced, alpha = 0) {
     const ctx = this.ctx, cv = this.canvas, k = View.dpr * Camera.zoom;
@@ -4588,8 +5949,8 @@ const Renderer = {
     ctx.imageSmoothingEnabled = true;
     const x0 = -tx / k, y0 = -ty / k, x1 = x0 + cv.width / k, y1 = y0 + cv.height / k;
     terr.draw(ctx, x0, y0, x1, y1);
-    const map = world.map, N = map.N, ents = world.entities, list = this.list, fish = this.fish, water = this.water;
-    list.length = 0; fish.length = 0; water.length = 0;
+    const map = world.map, N = map.N, ents = world.entities, list = this.list, fish = this.fish, water = this.water, farms = this.farms;
+    list.length = 0; fish.length = 0; water.length = 0; farms.length = 0;
     const dMin = Math.max(0, Math.floor((y0 - 80) / 16) - 1), dMax = Math.min(2 * N - 2, Math.ceil((y1 + 260) / 16) + 1);
     const eMin = Math.max(-(N - 1), Math.floor((x0 - 160) / 32) - 1), eMax = Math.min(N - 1, Math.ceil((x1 + 160) / 32) + 1);
     for (let d = dMin; d <= dMax; d++) {
@@ -4600,7 +5961,7 @@ const Renderer = {
         const i = (d + e) >> 1, j = (d - e) >> 1;
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
         const kk = j * N + i, id = map.anchor[kk];
-        if (id >= 0) { const en = ents[id]; if (!en.dead) (en.kind === KIND.FISH ? fish : list).push(en); }
+        if (id >= 0) { const en = ents[id]; if (!en.dead) (en.kind === KIND.FISH ? fish : en.type === 'farm' ? farms : list).push(en); }
         if (waterRow && map.terrain[kk] <= T.SHALLOW) { const cx = e * 32; if (cx > x0 - 40 && cx < x1 + 40) water.push(kk); }
       }
     }
@@ -4621,8 +5982,10 @@ const Renderer = {
       u.depth = ix + iy - (u.carcass || u.state === 'corpse' ? 0.35 : 0);
       list.push(u); shown.push(u);
     }
+    this.drawGround(ctx, world, time, x0, y0, x1, y1);
     this.drawWater(ctx, map, time, reduced, world);
     this.drawMarkers(ctx, world, time, false);
+    if (Game.placing && Game.world === world) this.drawPlacement(ctx, world, time, false);
     list.sort((a, b) => a.depth - b.depth);
     UnitArt.clock++; UnitArt.refresh();
     for (let q = 0; q < list.length; q++) {
@@ -4633,6 +5996,8 @@ const Renderer = {
     UnitArt.unlimited();
     this.drawShots(ctx, world, alpha);
     this.drawMarkers(ctx, world, time, true);
+    this.drawRally(ctx, world, time);
+    if (Game.placing && Game.world === world) this.drawPlacement(ctx, world, time, true);
     this.drawParticles(ctx, world.particles, reduced);
     ctx.globalAlpha = 1;
   },
@@ -4784,13 +6149,22 @@ const Renderer = {
     const sp = Art.spriteFor(e, world), s = sp.s;
     if (this.sel.has(e.id)) {
       if (e.kind === KIND.BUILDING) {
-        const map = world.map, h = map.heightAt(e.x, e.y), pts = [[e.i, e.j], [e.i + e.w, e.j], [e.i + e.w, e.j + e.h], [e.i, e.j + e.h]].map(([x, y]) => isoProject(x, y, h));
+        const h = e.baseH, pts = [[e.i, e.j], [e.i + e.w, e.j], [e.i + e.w, e.j + e.h], [e.i, e.j + e.h]].map(([x, y]) => isoProject(x, y, h));
         const w = 2 / Camera.zoom;
         polyPath(ctx, pts); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = w * 2.2; ctx.stroke();
         polyPath(ctx, pts); ctx.strokeStyle = world.players[e.owner].color.light; ctx.lineWidth = w; ctx.stroke();
       } else this.drawRing(ctx, e.sx, e.sy, e.kind === KIND.TREE ? 15 : 19);
     }
     ctx.drawImage(sp.c, e.sx - sp.ax / s, e.sy - sp.ay / s, sp.w / s, sp.h / s);
+    if (e.kind === KIND.BUILDING && e.progress < 1) {
+      // a building site: how far along it is
+      if (e.owner === 0 || this.sel.has(e.id)) this.siteBar(ctx, e.sx, e.sy - (e.progress < CONFIG.construction.stages[0] ? 22 : 62) - (e.w - 2) * 14, e.progress);
+      return;
+    }
+    if (sp.hub) {
+      const fr = BuildArt.sails[Math.floor(time * 7 + e.id) & 7];
+      ctx.drawImage(fr.c, e.sx + sp.hub[0] - fr.ax / s, e.sy + sp.hub[1] - fr.ay / s, fr.w / s, fr.h / s);
+    }
     if (e.kind === KIND.BUILDING && sp.banners) {
       const bn = Art.banners[world.players[e.owner].color.id];
       for (let q = 0; q < sp.banners.length; q++) {
@@ -4798,6 +6172,134 @@ const Renderer = {
         ctx.drawImage(f.c, e.sx + b.x - f.ax / s, e.sy + b.y - f.ay / s, f.w / s, f.h / s);
       }
     }
+  },
+  siteBar(ctx, x, y, f) {
+    const w = 46, h = 6;
+    ctx.fillStyle = 'rgba(10,6,2,0.85)'; ctx.fillRect(x - w / 2 - 1.5, y - 1.5, w + 3, h + 3);
+    ctx.fillStyle = '#3a2a14'; ctx.fillRect(x - w / 2, y, w, h);
+    ctx.fillStyle = '#e8c24a'; ctx.fillRect(x - w / 2, y, w * clamp(f, 0, 1), h);
+  },
+  /** Flat things under everything else: fields and their crops, and rubble. */
+  drawGround(ctx, world, time, x0, y0, x1, y1) {
+    for (const r of world.rubble) {
+      if (r.sx < x0 - 160 || r.sx > x1 + 160 || r.sy < y0 - 100 || r.sy > y1 + 100) continue;
+      const sp = BuildArt.rubbleFor(r.w, r.h);
+      ctx.globalAlpha = clamp(r.t / 6, 0, 1);
+      ctx.drawImage(sp.c, r.sx - sp.ax / SS, r.sy - sp.ay / SS, sp.w / SS, sp.h / SS);
+    }
+    ctx.globalAlpha = 1;
+    for (const f of this.farms) this.drawFarm(ctx, f, world, time);
+  },
+  drawFarm(ctx, f, world, time) {
+    const map = world.map, A = BuildArt.farm, sel = this.sel.has(f.id), col = world.players[f.owner].color;
+    if (f.progress < 1) {
+      // staked out, the rows tilled one by one
+      const soil = A.soil, rows = Math.floor(f.progress * 9 + 0.0001);
+      if (rows > 0) {
+        ctx.save();
+        const p = (x, y) => [f.sx + (x - y) * 32, f.sy + (x + y - 3) * 16];
+        const a = p(0, 0), b = p(3, 0), c = p(3, rows / 3), d = p(0, rows / 3);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.clip();
+        ctx.drawImage(soil.c, f.sx - soil.ax / SS, f.sy - soil.ay / SS, soil.w / SS, soil.h / SS);
+        ctx.restore();
+      }
+      // pegs at the corners and along the edges, with twine between them
+      const V = map.N + 1, P = (a, b) => isoProject(f.i + a, f.j + b, map.hv[(f.j + b) * V + f.i + a]);
+      const ring = [];
+      for (let q = 0; q < 3; q++) ring.push(P(q, 0));
+      for (let q = 0; q < 3; q++) ring.push(P(3, q));
+      for (let q = 3; q > 0; q--) ring.push(P(q, 3));
+      for (let q = 3; q > 0; q--) ring.push(P(0, q));
+      ctx.beginPath(); ring.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1] - 5) : ctx.moveTo(p[0], p[1] - 5))); ctx.closePath();
+      ctx.strokeStyle = 'rgba(236,222,186,0.85)'; ctx.lineWidth = 0.9; ctx.stroke();
+      for (const p of ring) {
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(p[0] + 1.5, p[1] + 0.5, 2.2, 1, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#6e4c2c'; ctx.fillRect(p[0] - 0.9, p[1] - 7, 1.8, 7.5);
+        ctx.fillStyle = '#9a7246'; ctx.fillRect(p[0] - 0.9, p[1] - 7, 0.8, 7.5);
+      }
+      if (sel) this.footOutline(ctx, f, col);
+      if (f.owner === 0 || sel) this.siteBar(ctx, f.sx, f.sy - 30, f.progress);
+      return;
+    }
+    if (sel) this.footOutline(ctx, f, col);
+    let stage = 0, first = 0;
+    if (f.dry) stage = 4;
+    else if (f.grow >= 1) { stage = 3; first = 9 - Math.ceil((f.batch / CONFIG.farm.batchFood) * 9); }
+    else if (f.grow >= 0.65) stage = 2;
+    else if (f.grow >= 0.3) stage = 1;
+    if (stage) {
+      // each row in three pieces, lifted to follow the slope of the ground
+      const rows = A.rows[stage];
+      if (f.flat === undefined) {
+        const V = map.N + 1; f.flat = true;
+        for (let b = f.j; b <= f.j + 3; b++) for (let a = f.i; a <= f.i + 3; a++) if (map.hv[b * V + a] !== f.baseH) f.flat = false;
+      }
+      for (let r = Math.max(0, first); r < 9; r++) {
+        const sp = rows[r], y = (r + 0.5) / 3;
+        if (f.flat) { ctx.drawImage(sp.c, f.sx - sp.ax / SS, f.sy - sp.ay / SS, sp.w / SS, sp.h / SS); continue; }
+        for (let q = 0; q < 3; q++) {
+          const dh = (map.heightAt(f.i + q + 0.5, f.j + y) - f.baseH) * 16;
+          const cx = sp.ax + ((q - 1.5) - (y - 1.5)) * 32 * SS - 2 * SS, cw = 32 * SS + 4 * SS;
+          const sx0 = Math.max(0, cx), sx1 = Math.min(sp.w, cx + cw);
+          if (sx1 <= sx0) continue;
+          ctx.drawImage(sp.c, sx0, 0, sx1 - sx0, sp.h, f.sx + (sx0 - sp.ax) / SS, f.sy - sp.ay / SS - dh, (sx1 - sx0) / SS, sp.h / SS);
+        }
+      }
+    }
+    const sc = BuildArt.scarecrow(col), sh = (map.heightAt(f.i + 0.4, f.j + 0.4) - f.baseH) * 16;
+    ctx.drawImage(sc.c, f.sx - 74 - sc.ax / SS, f.sy - 4 - sh - sc.ay / SS, sc.w / SS, sc.h / SS);
+    if (sel && f.owner === 0 && !f.dry) this.hpBar(ctx, f.sx, f.sy - 34, f.amount / f.maxAmount, true);
+  },
+  footOutline(ctx, e, col) {
+    const pts = [[e.i, e.j], [e.i + e.w, e.j], [e.i + e.w, e.j + e.h], [e.i, e.j + e.h]].map(([x, y]) => isoProject(x, y, e.baseH));
+    const w = 2 / Camera.zoom;
+    polyPath(ctx, pts); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = w * 2.2; ctx.stroke();
+    polyPath(ctx, pts); ctx.strokeStyle = col.light; ctx.lineWidth = w; ctx.stroke();
+  },
+  /** The selected building's rally point: a flag and a dotted line to it. */
+  drawRally(ctx, world, time) {
+    if (world.selection.length !== 1) return;
+    const b = world.entities[world.selection[0]];
+    if (!b || b.kind !== KIND.BUILDING || b.dead || b.owner !== 0 || !b.rally) return;
+    const r = b.rally, t = r.target >= 0 ? world.entities[r.target] : null;
+    let x, y;
+    if (t && !t.dead && !t.gone) { x = t.sx; y = t.sy; } else { x = (r.x - r.y) * 32; y = (r.x + r.y) * 16 - world.map.heightAt(r.x, r.y) * 16; }
+    const w = 1.6 / Camera.zoom;
+    ctx.setLineDash([6 / Camera.zoom, 6 / Camera.zoom]); ctx.lineDashOffset = -time * 14;
+    ctx.beginPath(); ctx.moveTo(b.sx, b.sy - 10); ctx.lineTo(x, y);
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = w * 2.4; ctx.stroke();
+    ctx.strokeStyle = world.players[0].color.light; ctx.lineWidth = w; ctx.stroke();
+    ctx.setLineDash([]);
+    const fl = BuildArt.rallyFlag(world.players[0].color);
+    ctx.drawImage(fl.c, x - fl.ax / SS, y - fl.ay / SS, fl.w / SS, fl.h / SS);
+  },
+  /** The building you are placing: green or red tiles under it, and a see-through picture on top. */
+  drawPlacement(ctx, world, time, top) {
+    const P = Game.placing, def = CONFIG.buildings[P.type], [w, h] = def.size, map = world.map, V = map.N + 1;
+    const lo = world.footprintLow(clamp(P.i, 0, map.N - w), clamp(P.j, 0, map.N - h), w, h);
+    if (!top) {
+      for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) {
+        const i = P.i + a, j = P.j + b;
+        if (!map.inside(i, j)) continue;
+        const bad = P.bad[b * w + a];
+        const pts = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([x, y]) => isoProject(x, y, map.hv[Math.min(map.N, y) * V + Math.min(map.N, x)]));
+        polyPath(ctx, pts);
+        ctx.fillStyle = bad ? 'rgba(230,60,40,0.42)' : 'rgba(110,230,90,0.36)'; ctx.fill();
+        ctx.strokeStyle = bad ? 'rgba(255,120,100,0.9)' : 'rgba(190,255,170,0.85)'; ctx.lineWidth = 1.2 / Camera.zoom; ctx.stroke();
+      }
+      return;
+    }
+    const p = isoProject(P.i + w / 2, P.j + h / 2, lo);
+    const sp = P.type === 'farm' ? BuildArt.farm.rows[3] : BuildArt.get(P.type, world.players[0].color);
+    ctx.globalAlpha = P.why ? 0.45 : 0.62;
+    if (P.type === 'farm') { const so = BuildArt.farm.soil; ctx.drawImage(so.c, p[0] - so.ax / SS, p[1] - so.ay / SS, so.w / SS, so.h / SS); for (const r of sp) ctx.drawImage(r.c, p[0] - r.ax / SS, p[1] - r.ay / SS, r.w / SS, r.h / SS); }
+    else ctx.drawImage(sp.c, p[0] - sp.ax / SS, p[1] - sp.ay / SS, sp.w / SS, sp.h / SS);
+    ctx.globalAlpha = 1;
+    // a ring around it so it is easy to see where to grab it
+    const R = (w + h) * 17 + 10, pulse = 0.5 + 0.5 * Math.sin(time * 4);
+    ctx.beginPath(); ctx.ellipse(p[0], p[1], R, R * 0.5, 0, 0, TAU);
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 4 / Camera.zoom; ctx.stroke();
+    ctx.strokeStyle = P.why ? `rgba(255,140,110,${0.6 + 0.4 * pulse})` : `rgba(200,255,170,${0.6 + 0.4 * pulse})`; ctx.lineWidth = 2 / Camera.zoom; ctx.stroke();
   },
   drawParticles(ctx, pool, reduced) {
     const puff = Art.fx.puff;
@@ -4845,7 +6347,15 @@ const Renderer = {
     }
     if (unit && unitD <= NEAR) return unit;
     if (inside) return inside;
-    return unit && unitD - NEAR < bestD ? unit : best;
+    const near = unit && unitD - NEAR < bestD ? unit : best;
+    if (near) return near;
+    // fields lie under everything: they are picked only when nothing else is there
+    for (const f of this.farms) {
+      if (f.dead || (accept && !accept(f))) continue;
+      const p = Camera.toScreen(f.sx, f.sy);
+      if (pointPolyDist(sx, sy, BuildArt.farmPick.hitPoly.map(([x, y]) => [p[0] + x * z, p[1] + y * z])) <= 0) return f;
+    }
+    return null;
   },
 };
 /* ================================ INPUT ================================ */
@@ -4853,7 +6363,9 @@ const Renderer = {
    Two fingers: pinch to zoom around the pinch centre, move together to pan.
    Hold one finger still for 300 ms, then drag: a selection box. Keep holding: what the ground is.
    Select Mode: every one-finger drag draws a box. A drag of more than 10 px is never a tap,
-   and a second finger always cancels a tap or a box. */
+   and a second finger always cancels a tap or a box.
+   Placing a building: drag the preview to move it (a drag anywhere else moves the map),
+   or tap the ground to put it there. */
 const Input = {
   ptrs: new Map(), mode: 'idle', canvas: null, longTimer: 0, infoTimer: 0, samples: [], lastTap: null, pinch: null,
   mmId: null, selectMode: false, boxEl: null,
@@ -4912,6 +6424,11 @@ const Input = {
     if (this.ptrs.size === 1) {
       this.mode = 'press';
       Camera.vx = Camera.vy = 0;
+      if (Game.placing) {
+        const c = Game.placementScreen(), [bw, bh] = CONFIG.buildings[Game.placing.type].size;
+        const R = Math.max(54, (bw + bh) * 18 * Camera.zoom);
+        if (Math.abs(p.x - c[0]) < R && Math.abs(p.y - c[1]) < R * 0.75) { this.mode = 'place'; p.ox = c[0] - p.x; p.oy = c[1] - p.y; return; }
+      }
       this.samples.length = 0;
       clearTimeout(this.longTimer); clearTimeout(this.infoTimer);
       this.longTimer = setTimeout(() => this.longPress(p), CONFIG.touch.longPressMs);
@@ -4926,11 +6443,12 @@ const Input = {
     const p = this.ptrs.get(e.pointerId);
     if (!p) return;
     p.x = e.clientX; p.y = e.clientY;
+    if (this.mode === 'place') { if (this.ptrs.size === 1) Game.movePlacement(p.x + p.ox, p.y + p.oy); p.lx = p.x; p.ly = p.y; return; }
     if (this.mode === 'press' || this.mode === 'hold') {
       if (Math.hypot(p.x - p.sx, p.y - p.sy) > CONFIG.touch.tapSlop) {
         clearTimeout(this.longTimer); clearTimeout(this.infoTimer);
         Tooltip.hide();
-        if (this.mode === 'hold' || this.selectMode) { this.mode = 'box'; Sound.play('tick'); }
+        if ((this.mode === 'hold' || this.selectMode) && !Game.placing && Game.rallying < 0) { this.mode = 'box'; Sound.play('tick'); }
         else {
           this.mode = 'pan';
           p.lx = p.sx; p.ly = p.sy;     // the map sticks to the finger from where it touched
@@ -4998,7 +6516,7 @@ const Input = {
   },
   /** Holding still arms the selection box; holding a little longer tells you about the ground. */
   longPress(p) {
-    if (this.mode !== 'press' || this.ptrs.size !== 1) return;
+    if (this.mode !== 'press' || this.ptrs.size !== 1 || Game.placing || Game.rallying >= 0) return;
     this.mode = 'hold';
     this.showBox(p.x, p.y, 0, 0, true);
     Sound.play('tick');
@@ -5071,8 +6589,25 @@ const TIPS = {
   army: () => ({ title: 'All military', text: 'Select every soldier and scout you have, wherever they are.' }),
   stop: () => ({ title: 'Stop', text: 'The selected units stop what they are doing and wait.' }),
   return: () => ({ title: 'Return resources', text: 'Villagers carrying food, wood, gold or stone take it to the nearest drop-off, then go back to work.' }),
-  delete: () => ({ title: 'Delete', text: 'Remove the selection for good. You are asked to confirm first.' }),
+  delete: () => ({ title: 'Delete', text: 'Remove the selection for good. You are asked to confirm first. A building site nobody has started is paid back.' }),
+  build: () => ({ title: 'Build', text: 'Choose a building for the selected villagers to put up. Hold a building button to see what it costs and does.' }),
+  back: () => ({ title: 'Back', text: 'Back to the villager commands.' }),
+  train: () => {
+    const w = Game.world, b = UI.selBuilding(), q = b ? b.queue.length : 0, def = CONFIG.units.villager;
+    return { title: 'Train villager', costs: costParts(def.cost, w.players[0]), text: `Takes ${def.trainSeconds} seconds. Up to ${CONFIG.production.queueMax} can wait in line${q ? ` (${q} now)` : ''}. Needs room: ${w.players[0].pop}/${w.popCap(0)} people.` };
+  },
+  rally: () => ({ title: 'Rally point', text: 'Choose where new villagers go when they are trained. Point it at a tree, mine, bush or farm and they start work there.' }),
+  reseed: () => ({ title: 'Reseed', costs: costParts(CONFIG.farm.reseedCost, Game.world.players[0]), text: 'Replant this spent farm so it gives another 250 food.' }),
+  auto: () => ({ title: `Auto-reseed (${Game.world.players[0].autoReseed ? 'on' : 'off'})`, text: `When on, spent farms are replanted by themselves for ${CONFIG.farm.reseedCost.wood} wood whenever you have it. Tap to switch.` }),
 };
+/** A cost as parts, with the ones you can't pay yet marked. */
+function costParts(cost, pl) { return Object.entries(cost).map(([r, v]) => ({ text: `${v} ${r}`, no: pl.res[r] < v })); }
+for (const type of CONFIG.buildMenu) {
+  TIPS[`b_${type}`] = () => {
+    const def = CONFIG.buildings[type], w = Game.world, lock = Build.locked(w, 0, type);
+    return { title: def.name, costs: costParts(def.cost, w.players[0]), text: def.desc, hint: lock || `${def.size[0]}x${def.size[1]} tiles. One builder takes ${def.buildSeconds} seconds.` };
+  };
+}
 const RES_NAME = { food: 'food', wood: 'wood', gold: 'gold', stone: 'stone' };
 const UNIT_INFO = {
   villager: 'Gathers food, wood, gold and stone, and carries it home.',
@@ -5086,6 +6621,15 @@ const Tooltip = {
     el.innerHTML = '';
     const b = document.createElement('b'); b.textContent = info.title; el.appendChild(b);
     if (info.cost) { const c = document.createElement('div'); c.className = 'cost'; c.textContent = info.cost; el.appendChild(c); }
+    if (info.costs) {
+      const c = document.createElement('div'); c.className = 'cost';
+      info.costs.forEach((part, k) => {
+        const sp = document.createElement('span'); sp.textContent = (k ? ', ' : 'Cost: ') + part.text + (part.no ? ' (not enough)' : '');
+        if (part.no) sp.className = 'no';
+        c.appendChild(sp);
+      });
+      el.appendChild(c);
+    }
     const t = document.createElement('div'); t.textContent = info.text; el.appendChild(t);
     if (info.hint) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = info.hint; el.appendChild(h); }
     el.hidden = false;
@@ -5120,7 +6664,7 @@ const Tooltip = {
 };
 
 const UI = {
-  last: {}, nextUpdate: 0, screenStack: [],
+  last: {}, nextUpdate: 0, screenStack: [], cmdMode: '', bbKey: '',
   init() {
     // Chips are not buttons: a tap or a hold shows what they mean.
     for (const chip of document.querySelectorAll('#topbar .chip:not(.tap)')) {
@@ -5149,6 +6693,15 @@ const UI = {
     onTap($('stopBtn'), () => Game.stopSelected());
     onTap($('returnBtn'), () => Game.returnSelected());
     onTap($('deleteBtn'), () => Game.deleteSelected());
+    onTap($('buildBtn'), () => { this.cmdMode = 'build'; this.showInfo(true); Tutorial.event('buildMenu'); });
+    onTap($('backBtn'), () => { this.cmdMode = ''; this.showInfo(true); });
+    onTap($('trainBtn'), () => { const b = this.selBuilding(); if (b) Game.train(b, 'villager'); });
+    onTap($('rallyBtn'), () => { const b = this.selBuilding(); if (b) Game.startRally(b); });
+    onTap($('reseedBtn'), () => { const b = this.selBuilding(); if (b) Game.reseed(b); });
+    onTap($('autoBtn'), () => Game.toggleAutoReseed());
+    onTap($('placeYes'), () => Game.confirmPlacement());
+    onTap($('placeNo'), () => Game.cancelPlacement());
+    onTap($('rallyNo'), () => Game.endRally());
     onTap($('resumeBtn'), () => Game.resume('user'));
     onTap($('tutSkip'), () => Tutorial.finish(true));
 
@@ -5243,11 +6796,34 @@ const UI = {
       const c = Object.entries(carry).map(([r, v]) => `${v} ${r}`).join(', ');
       if (c) stats.push(['Carrying', c]);
     } else if (e.kind === KIND.BUILDING) {
-      const def = CONFIG.buildings[e.type], pl = w.players[e.owner];
+      const def = CONFIG.buildings[e.type], pl = w.players[e.owner], mine = e.owner === 0;
       name = def.name;
-      sub = e.owner === 0 ? 'Your building. Villagers drop off everything here.' : `Belongs to ${pl.name}`;
-      bar = { v: e.hp, max: e.maxHp, cls: '', label: `${e.hp} / ${e.maxHp}` };
-      stats = [['Attack', def.attack], ['Range', def.range], ['Armour', `${def.armor.melee} / ${def.armor.pierce}`], ['Housing', `+${def.housing}`], ['Garrison', def.garrison]];
+      const hp = Math.round(e.hp);
+      bar = { v: hp, max: e.maxHp, cls: '', label: `${hp} / ${e.maxHp}` };
+      if (e.progress < 1) {
+        name = `${def.name} (building site)`;
+        let n = 0;
+        for (const u of w.units) if (u.alive && u.order && u.order.type === 'build' && u.order.target === e.id) n++;
+        sub = !mine ? `Belongs to ${pl.name}` : n ? `${n === 1 ? 'One villager is' : `${n} villagers are`} building it. More builders finish sooner.` : 'Nobody is building it. Select villagers, then tap it.';
+        bar = { v: e.progress, max: 1, cls: 'res', label: `${Math.floor(e.progress * 100)}% built` };
+        stats = [['Builders', n]];
+      } else if (e.type === 'farm') {
+        const F = CONFIG.farm, farmer = Build.farmerOk(w, e);
+        sub = e.dry ? (mine ? `Spent: dry soil. Reseed it for ${F.reseedCost.wood} wood.` : 'Spent.')
+          : !farmer ? 'Nobody is farming it. Select a villager, then tap it.'
+            : e.grow >= 1 ? 'Ripe: the farmer is harvesting the wheat.' : e.grow >= 0.65 ? 'Growing well: the farmer tends the crop.' : e.grow >= 0.3 ? 'Sprouting: the farmer tends the rows.' : 'Bare soil: the farmer is planting.';
+        bar = { v: e.amount, max: e.maxAmount, cls: 'res', label: `${Math.floor(e.amount)} food left` };
+        stats = [['Farmer', farmer ? 'yes' : 'none'], ['Ripe crop', e.grow >= 1 ? `${e.batch} food` : `${Math.floor(e.grow * 100)}% grown`]];
+        if (mine) stats.push(['Auto-reseed', pl.autoReseed ? 'on' : 'off']);
+      } else {
+        const what = {
+          townHall: 'Trains villagers. Villagers drop off everything here.',
+          house: 'Gives room for 5 more people.',
+        }[e.type] || def.desc;
+        sub = mine ? what : `Belongs to ${pl.name}`;
+        stats = [['Attack', def.attack], ['Range', def.range], ['Armour', def.armor ? `${def.armor.melee} / ${def.armor.pierce}` : undefined], ['Housing', def.housing ? `+${def.housing}` : undefined], ['Garrison', def.garrison]].filter((q) => q[1] !== undefined);
+        if (def.dropoff) stats.unshift(['Takes', def.dropoff.join(', ')]);
+      }
     } else if (e.kind === KIND.UNIT) {
       name = this.nameOf(e);
       sub = this.unitStatus(e, w);
@@ -5289,12 +6865,50 @@ const UI = {
       st.innerHTML = '';
       for (const [k, v] of stats) { const sp = document.createElement('span'); sp.textContent = `${k} `; const b = document.createElement('b'); b.textContent = v; sp.appendChild(b); st.appendChild(sp); }
     }
-    const pk = `${ents.map((q) => q.id).join('.')}|${e.kind === KIND.UNIT ? `${e.carcass}${e.owner}` : `${e.felled}${e.amount > 0}`}`;
+    this.renderQueue(n === 1 && e.kind === KIND.BUILDING && e.owner === 0 ? e : null);
+    const stage = e.kind === KIND.BUILDING ? (e.progress >= 1 ? `f${e.dry}${e.grow >= 1}` : e.progress < CONFIG.construction.stages[0] ? 'a' : 'b') : '';
+    const pk = `${ents.map((q) => q.id).join('.')}|${e.kind === KIND.UNIT ? `${e.carcass}${e.owner}` : `${e.felled}${e.amount > 0}${stage}`}`;
     if (force || pk !== this.infoSig) {
       this.infoSig = pk;
       this.drawPortrait(e);
       this.renderGroup(n > 1 ? ents : []);
     } else if (n > 1) this.updateGroup(ents);
+  },
+  /** The people waiting to be trained: tap one to take it out of the line and get its cost back. */
+  renderQueue(b) {
+    const box = $('iqueue'), q = b ? b.queue : [];
+    const sig = b ? `${b.id}|${q.length}|${b.housed ? 1 : 0}` : '';
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      box.innerHTML = '';
+      box.hidden = !q.length;
+      if (!q.length) return;
+      const thumb = this.queueThumb();
+      q.forEach((type, k) => {
+        const bt = document.createElement('button');
+        bt.style.backgroundImage = `url(${thumb})`;
+        bt.setAttribute('aria-label', `Cancel ${CONFIG.units[type].name} ${k + 1}`);
+        if (k === 0) { bt.appendChild(document.createElement('i')); bt.appendChild(document.createElement('b')); }
+        onTap(bt, () => Game.cancelTrain(b, k));
+        box.appendChild(bt);
+      });
+      if (b.housed) { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Waiting for room: build a House.'; box.appendChild(n); }
+    }
+    if (q.length) {
+      const first = box.firstElementChild, f = b.trainT / CONFIG.units[q[0]].trainSeconds;
+      first.firstElementChild.style.width = `${Math.round(f * 34)}px`;
+      this.setText(first.lastElementChild, `${Math.ceil(Production.left(b))}s`);
+    }
+  },
+  queueThumb() {
+    const col = Game.world.players[0].color.id;
+    if (this.qThumbKey !== col) {
+      const c = mkCanvas(60, 60), g = c.getContext('2d');
+      g.setTransform(1.5, 0, 0, 1.5, 0, 0);
+      drawHuman(g, 20, 36, { color: col, sex: 0, look: 1, anim: 'idle', frame: 0, dir: 1, tool: '', carry: '' });
+      this.qThumb = c.toDataURL(); this.qThumbKey = col;
+    }
+    return this.qThumb;
   },
   nameOf(e) {
     if (e.kind === KIND.BUILDING) return CONFIG.buildings[e.type].name;
@@ -5320,6 +6934,18 @@ const UI = {
       const t = w.entities[o.target];
       return t && t.alive ? `Hunting a ${CONFIG.animals[t.type].name.toLowerCase()}${c}.` : `Hunting${c}.`;
     }
+    if (o.type === 'build') {
+      const b = w.entities[o.target];
+      const nm = b ? CONFIG.buildings[b.type].name.toLowerCase() : 'building';
+      return u.state === 'work' ? `Building a ${nm}${b ? ` (${Math.floor(b.progress * 100)}%)` : ''}.` : `Walking to build a ${nm}.`;
+    }
+    if (o.type === 'farm') {
+      const f = w.entities[o.target];
+      if (u.state === 'toDrop') return `Taking ${u.carry} food to the drop-off.`;
+      if (u.state !== 'work' && u.state !== 'farmStep') return `Walking to the farm${c}.`;
+      if (f && f.dry) return 'Waiting for the farm to be replanted.';
+      return f && f.grow >= 1 ? `Harvesting wheat${c}.` : `Tending the crop${c}.`;
+    }
     if (o.type === 'gather') {
       if (u.state === 'work') {
         const t = w.entities[o.target];
@@ -5330,18 +6956,87 @@ const UI = {
     }
     return 'Busy.';
   },
+  /** The one building of yours that is selected, if that is the selection. */
+  selBuilding() {
+    const w = Game.world;
+    if (!w || w.selection.length !== 1) return null;
+    const b = w.entities[w.selection[0]];
+    return b && b.kind === KIND.BUILDING && b.owner === 0 && !b.dead ? b : null;
+  },
+  /** One button per building in the build menu, drawn in the player's colour. */
+  makeBuildButtons() {
+    const w = Game.world, col = w.players[0].color, key = col.id, cm = $('cmds');
+    if (this.bbKey === key) return;
+    this.bbKey = key;
+    for (const old of cm.querySelectorAll('.bbtn')) old.remove();
+    for (const type of CONFIG.buildMenu) {
+      const def = CONFIG.buildings[type], b = document.createElement('button');
+      b.className = 'btn bbtn'; b.id = `b_${type}`; b.dataset.tip = `b_${type}`; b.setAttribute('aria-label', `Build ${def.name}`);
+      const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${BuildArt.icon(type, col)})`; b.appendChild(ic);
+      const c = document.createElement('span'); c.className = 'c';
+      for (const [r, v] of Object.entries(def.cost)) { const ri = document.createElement('i'); ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`; c.appendChild(ri); c.appendChild(document.createTextNode(String(v))); }
+      b.appendChild(c);
+      b.hidden = true;
+      onTap(b, () => Game.startPlacement(type));
+      cm.insertBefore(b, $('backBtn'));
+    }
+  },
   /** Command buttons at the bottom right; only the ones that can do something are shown. */
   renderCmds(ents) {
+    const w = Game.world, pl = w.players[0];
     const own = ents.filter((e) => e.owner === 0 && (e.kind === KIND.UNIT ? e.alive : !e.dead));
     const units = own.filter((e) => e.kind === KIND.UNIT);
     const vills = units.filter((u) => u.type === 'villager');
-    const show = { stopBtn: units.length > 0, returnBtn: vills.length > 0, deleteBtn: own.length > 0 };
-    let any = false;
-    for (const [id, on] of Object.entries(show)) { const b = $(id); if (b.hidden === on) b.hidden = !on; any = any || on; }
-    $('returnBtn').classList.toggle('dim', !vills.some((u) => u.carry > 0));
-    const cm = $('cmds');
+    const b = own.length === 1 && own[0].kind === KIND.BUILDING ? own[0] : null, done = b && b.progress >= 1;
+    if (this.cmdMode === 'build' && !vills.length) this.cmdMode = '';
+    const mode = this.cmdMode;
+    this.makeBuildButtons();
+    const list = [];
+    if (mode === 'build') { for (const type of CONFIG.buildMenu) list.push(`b_${type}`); list.push('backBtn'); }
+    else if (mode === '') {
+      if (vills.length) list.push('buildBtn');
+      if (done && CONFIG.buildings[b.type].trains) list.push('trainBtn', 'rallyBtn');
+      if (done && b.type === 'farm') { if (b.dry) list.push('reseedBtn'); list.push('autoBtn'); }
+      if (units.length) list.push('stopBtn');
+      if (vills.length) list.push('returnBtn');
+      if (own.length) list.push('deleteBtn');
+    }
+    const cm = $('cmds'), on = new Set(list);
+    for (const el of cm.children) { const show = on.has(el.id); if (el.hidden === show) el.hidden = !show; }
+    list.forEach((id, k) => { const el = $(id); if (el.style.order !== String(k)) el.style.order = String(k); });
+    const any = list.length > 0;
     if (cm.hidden === any) cm.hidden = !any;
     $('hud').classList.toggle('cmds', any);
+    const cc = Math.max(1, Math.min(window.innerWidth <= 420 ? 1 : window.innerWidth <= 820 ? 2 : 3, list.length));
+    if (this.cc !== cc) { this.cc = cc; document.documentElement.style.setProperty('--cc', String(cc)); }
+    // states of the buttons that are showing
+    if (on.has('returnBtn')) $('returnBtn').classList.toggle('dim', !vills.some((u) => u.carry > 0));
+    if (mode === 'build') for (const type of CONFIG.buildMenu) {
+      const el = $(`b_${type}`), def = CONFIG.buildings[type], lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, def.cost);
+      el.classList.toggle('locked', lock); el.classList.toggle('short', short);
+    }
+    if (on.has('trainBtn')) {
+      const t = $('trainBtn'), q = b.queue.length, badge = t.lastElementChild;
+      t.classList.toggle('short', !!Build.missing(pl, CONFIG.units.villager.cost));
+      if (badge.hidden === (q > 0)) badge.hidden = q <= 0;
+      this.setText(badge, String(q));
+      $('rallyBtn').classList.toggle('on', !!b.rally);
+    }
+    if (on.has('reseedBtn')) $('reseedBtn').classList.toggle('short', !!Build.missing(pl, CONFIG.farm.reseedCost));
+    if (on.has('autoBtn')) { $('autoBtn').classList.toggle('on', pl.autoReseed); $('autoBtn').setAttribute('aria-pressed', pl.autoReseed ? 'true' : 'false'); }
+    const pb = $('placeBar'), rb = $('rallyBar');
+    $('hud').classList.toggle('placing', mode === 'place' || mode === 'rally');
+    if (pb.hidden === (mode === 'place')) pb.hidden = mode !== 'place';
+    if (rb.hidden === (mode === 'rally')) rb.hidden = mode !== 'rally';
+    if (mode === 'place') this.renderPlaceBar();
+  },
+  renderPlaceBar() {
+    const P = Game.placing;
+    if (!P) return;
+    const def = CONFIG.buildings[P.type], t = $('placeText');
+    this.setText(t, P.why ? `${def.name}: ${P.why}` : `${def.name}: drag it, or tap the ground, then tap Build here.`);
+    t.classList.toggle('bad', !!P.why);
+    $('placeYes').classList.toggle('dim', !!P.why);
   },
   renderGroup(ents) {
     const box = $('igroup');
@@ -5386,7 +7081,14 @@ const UI = {
     this.drawSprite(g, e, W, H);
   },
   drawSprite(g, e, W, H) {
-    const w = Game.world, sp = Art.spriteFor(e, w);
+    const w = Game.world;
+    if (e.type === 'farm') {
+      const src = BuildArt.icon('farm', w.players[e.owner].color), im = new Image();
+      im.onload = () => g.drawImage(im, W * 0.05, H * 0.05, W * 0.9, H * 0.9);
+      im.src = src;
+      return;
+    }
+    const sp = Art.spriteFor(e, w);
     const s = Math.min((W * 0.9) / sp.w, (H * 0.9) / sp.h) * (e.kind === KIND.FISH ? 1.1 : 1);
     const ox = (W - sp.w * s) / 2, oy = (H - sp.h * s) / 2 + (e.kind === KIND.BUILDING ? H * 0.06 : 0);
     g.drawImage(sp.c, ox, oy, sp.w * s, sp.h * s);
@@ -5496,6 +7198,8 @@ const Tutorial = {
     { id: 'move', need: 0, title: 'Move', text: 'With villagers selected, tap open ground to send them there.' },
     { id: 'gatherCmd', need: 0, title: 'Gather', text: 'With villagers selected, tap a tree, berry bush or mine. They work until their hands are full.' },
     { id: 'gather', need: 0, title: 'Drop off', text: 'Full villagers carry their load to the Town Hall by themselves, then go back to work. Wait for the first delivery.' },
+    { id: 'placed', need: 0, title: 'Build', text: 'Select a villager and tap the hammer button (bottom right). Pick the House, drag it to a green spot, then tap Build here.' },
+    { id: 'train', need: 0, title: 'Train', text: 'Tap your Town Hall, then the villager button to train a new villager for 50 food.' },
   ],
   i: -1, active: false, progress: 0, pending: false,
   maybeStart() {
@@ -5734,6 +7438,50 @@ const Sound = {
       case 'start':
         [392, 523, 659, 784].forEach((f, k) => this.tone('triangle', f, f, t + k * 0.11, 0.5, 0.15));
         break;
+      case 'place': // picking a building to place: a light wooden knock
+        this.tone('triangle', 300, 240, t, 0.07, 0.22);
+        this.tone('triangle', 450, 450, t + 0.06, 0.08, 0.12);
+        break;
+      case 'build': // a foundation laid: two hammer taps
+        for (let q = 0; q < 2; q++) { this.tone('triangle', 240, 120, t + q * 0.13, 0.07, 0.28); this.hiss(t + q * 0.13, 0.05, 0.14, 'bandpass', 2400, 1400, 3); }
+        break;
+      case 'buildCmd': // villagers sent to build: one tap and a rising note
+        this.tone('triangle', 240, 120, t, 0.07, 0.26);
+        this.hiss(t, 0.05, 0.12, 'bandpass', 2400, 1400, 3);
+        this.tone('sine', 523, 659, t + 0.08, 0.14, 0.1);
+        break;
+      case 'built': // a building finished: a short horn call
+        [392, 523, 659].forEach((f, k) => this.tone('sawtooth', f, f, t + k * 0.12, k === 2 ? 0.45 : 0.16, 0.06));
+        [392, 523, 659].forEach((f, k) => this.tone('triangle', f, f, t + k * 0.12, k === 2 ? 0.5 : 0.18, 0.12));
+        break;
+      case 'ready': // a villager trained
+        this.tone('triangle', 523, 523, t, 0.12, 0.16);
+        this.tone('triangle', 784, 784, t + 0.1, 0.22, 0.15);
+        break;
+      case 'queue':
+        this.tone('sine', 700, 880, t, 0.09, 0.14);
+        this.hiss(t, 0.04, 0.05, 'bandpass', 2600, 2600, 3);
+        break;
+      case 'cancel':
+        this.tone('sine', 620, 420, t, 0.12, 0.13);
+        break;
+      case 'denied': // can't do that: two low buzzes
+        this.tone('square', 196, 180, t, 0.09, 0.07);
+        this.tone('square', 165, 150, t + 0.11, 0.12, 0.07);
+        break;
+      case 'housing': // a warning bell
+        this.tone('sine', 880, 860, t, 0.5, 0.12);
+        this.tone('sine', 1320, 1300, t, 0.35, 0.05);
+        this.tone('sine', 880, 860, t + 0.32, 0.5, 0.1);
+        break;
+      case 'rally': // a flag planted
+        this.hiss(t, 0.12, 0.1, 'bandpass', 900, 1800, 1.5);
+        this.tone('triangle', 330, 494, t + 0.04, 0.16, 0.14);
+        break;
+      case 'reseed': // seed scattered on soil
+        for (let q = 0; q < 4; q++) this.hiss(t + q * 0.05, 0.06, 0.07, 'highpass', 3500, 4500, 0.8);
+        this.tone('sine', 440, 550, t + 0.05, 0.14, 0.06);
+        break;
       default:
         this.tone('square', 160, 120, t, 0.12, 0.05);
     }
@@ -5767,32 +7515,43 @@ const Save = {
       if (e.kind === KIND.BUILDING || (e.amount === e.maxAmount && !e.dead && !e.felled)) continue;
       res.push([id, e.amount, (e.felled ? 1 : 0) | (e.dead ? 2 : 0), e.stumpT | 0]);
     }
+    const built = w.buildings.filter((b) => b.id >= w.staticCount && !b.dead);
+    const bindex = new Map(built.map((b, n) => [b.id, n]));
+    const ref = (id) => (id < 0 ? null : id < w.staticCount ? { s: id } : index.has(id) ? { u: index.get(id) } : bindex.has(id) ? { b: bindex.get(id) } : null);
     const order = (u) => {
       const o = u.order;
       if (!o) return null;
       if (o.type === 'move') return { m: [+o.x.toFixed(2), +o.y.toFixed(2)] };
-      const ref = (id) => (id < w.staticCount ? { s: id } : index.has(id) ? { u: index.get(id) } : null);
-      if (o.type === 'gather' || o.type === 'hunt') { const r = ref(o.target); return r ? Object.assign({ t: o.type }, r) : null; }
+      if (o.type === 'gather' || o.type === 'hunt' || o.type === 'farm') { const r = ref(o.target); return r ? Object.assign({ t: o.type }, r) : null; }
+      if (o.type === 'build') { const r = ref(o.target); return r ? Object.assign({ t: 'build', rs: o.resume ? { t: o.resume.type, r: ref(o.resume.target) } : null }, r) : null; }
       if (o.type === 'drop') return { t: 'drop', r: o.resume ? ref(o.resume.target) : null };
       return null;
+    };
+    const bstate = (b) => {
+      const o = { hp: Math.round(b.hp), q: b.queue.slice(), tt: +b.trainT.toFixed(2), r: b.rally ? { x: +b.rally.x.toFixed(2), y: +b.rally.y.toFixed(2), t: ref(b.rally.target) } : null };
+      if (b.type === 'farm') Object.assign(o, { a: b.amount, g: +b.grow.toFixed(3), ba: b.batch, dry: b.dry ? 1 : 0, sp: 0 });
+      return o;
     };
     return {
       v: CONFIG.saveVersion, savedAt: Date.now(), setup: w.setup, tick: w.tick, speedIdx: Game.speedIdx,
       cam: { x: Camera.x, y: Camera.y, zoom: Camera.zoom },
-      players: w.players.map((p) => ({ res: Object.assign({}, p.res), age: p.age })),
+      players: w.players.map((p) => ({ res: Object.assign({}, p.res), age: p.age, ar: p.autoReseed ? 1 : 0 })),
       res,
+      // the buildings the map started with (Town Halls), then the ones put up since
+      start: w.buildings.filter((b) => b.id < w.staticCount).map((b) => (b.dead ? { dead: 1 } : bstate(b))),
+      built: built.map((b) => Object.assign({ t: b.type, o: b.owner, i: b.i, j: b.j, p: +b.progress.toFixed(4) }, bstate(b))),
       units: units.map((u) => ({
         t: u.type, o: u.owner, x: +u.x.toFixed(3), y: +u.y.toFixed(3), d: u.dir, hp: +u.hp.toFixed(2), s: u.sex, l: u.look, v: u.variant,
         c: u.carry, cr: u.carryRes, j: u.job, cc: u.carcass ? 1 : 0, a: u.amount, h: u.home ? [+u.home.x.toFixed(2), +u.home.y.toFixed(2)] : null,
-        st: u.state === 'dying' ? 'dying' : u.state === 'flee' ? 'flee' : '', last: u.last, ord: order(u),
+        st: u.state === 'dying' ? 'dying' : u.state === 'flee' ? 'flee' : '', last: u.last, ord: order(u), sp: u.spot | 0,
       })),
     };
   },
   write() { const d = this.data(); if (d) Store.set('save', d); return !!d; },
-  load() { const d = Store.get('save', null); return d && (d.v === CONFIG.saveVersion || d.v === 1) && d.setup ? d : null; },
+  load() { const d = Store.get('save', null); return d && d.v >= 1 && d.v <= CONFIG.saveVersion && d.setup ? d : null; },
   apply(world, d) {
     world.tick = d.tick | 0;
-    d.players.forEach((p, i) => { if (world.players[i]) { Object.assign(world.players[i].res, p.res); world.players[i].age = p.age || 1; } });
+    d.players.forEach((p, i) => { if (world.players[i]) { Object.assign(world.players[i].res, p.res); world.players[i].age = p.age || 1; if (p.ar !== undefined) world.players[i].autoReseed = !!p.ar; } });
     for (const [id, amount, flags, stumpT] of d.res || []) {
       const e = world.entities[id];
       if (!e || e.kind === KIND.BUILDING || e.kind === KIND.UNIT) continue;
@@ -5803,6 +7562,17 @@ const Save = {
         if (e.type === 'tree') { if (flags & 2) { e.dead = true; world.stumps = world.stumps.filter((q) => q !== e); } else e.stumpT = stumpT || 1; }
       }
     }
+    // buildings: the starting ones keep their state; the rest are put back up
+    const startB = world.buildings.filter((b) => b.id < world.staticCount);
+    const builtB = [];
+    for (const s of d.built || []) {
+      const b = world.addBuilding(s.t, s.i, s.j, s.o, { progress: s.p });
+      const N = world.map.N;
+      for (let y = b.j; y < b.j + b.h; y++) for (let x = b.i; x < b.i + b.w; x++) Nav.refresh(y * N + x);
+      world.setGround(b, s.t === 'farm' && s.p >= 1 ? T.FARM : T.DIRT);
+      builtB.push(b);
+    }
+    (d.start || []).forEach((s, n) => { const b = startB[n]; if (b && s.dead) world.removeBuilding(b); });
     if (!d.units) return;     // a save from before units existed keeps the fresh start
     for (const u of world.units) { u.gone = true; if (!u.animal && u.owner >= 0) world.players[u.owner].pop--; }
     world.units = [];
@@ -5815,7 +7585,15 @@ const Save = {
       else if (s.st === 'dying' || u.hp <= 0) { u.hp = Math.max(0.01, u.hp); Sim.kill(world, u); }
       return u;
     });
-    const resolve = (r) => (!r ? null : r.s !== undefined ? world.entities[r.s] : made[r.u]);
+    const resolve = (r) => (!r ? null : r.s !== undefined ? world.entities[r.s] : r.b !== undefined ? builtB[r.b] : made[r.u]);
+    const restore = (b, s) => {
+      if (!b || b.dead || !s || s.dead) return;
+      b.hp = s.hp; b.queue = (s.q || []).filter((t) => CONFIG.units[t]); b.trainT = s.tt || 0;
+      if (s.r) { const t = resolve(s.r.t); b.rally = { x: s.r.x, y: s.r.y, target: t ? t.id : -1 }; }
+      if (b.type === 'farm' && s.a !== undefined) { b.amount = s.a; b.grow = s.g || 0; b.batch = s.ba || 0; b.dry = !!s.dry; }
+    };
+    (d.start || []).forEach((s, n) => restore(startB[n], s));
+    (d.built || []).forEach((s, n) => restore(builtB[n], s));
     d.units.forEach((s, n) => {
       const u = made[n], o = s.ord;
       if (!o || !u.alive) return;
@@ -5827,9 +7605,21 @@ const Save = {
         else Orders.hunt(world, [u], t);
       } else if (o.t === 'drop') {
         const t = resolve(o.r);
-        if (t) Orders.gather(world, [u], t);
+        if (t && t.type === 'farm') Build.claimFarm(u, t); else if (t) Orders.gather(world, [u], t);
         u.carry = s.c | 0; u.carryRes = s.cr || '';
         Orders.drop(world, [u]);
+      } else if (o.t === 'build') {
+        const t = resolve(o);
+        if (!t || t.dead) return;
+        Orders.build(world, [u], t);
+        const rt = o.rs ? resolve(o.rs.r) : null;
+        if (rt) u.order.resume = { type: o.rs.t, target: rt.id };
+        u.carry = s.c | 0; u.carryRes = s.cr || '';
+      } else if (o.t === 'farm') {
+        const t = resolve(o);
+        if (!t || t.dead) return;
+        Build.claimFarm(u, t);
+        u.spot = s.sp | 0; u.carry = s.c | 0; u.carryRes = s.cr || '';
       }
     });
   },
@@ -5867,7 +7657,7 @@ const Game = {
   state: 'boot', world: null, terr: null, mini: null, inGame: false, bgIsSave: false, busy: false,
   paused: new Set(), speedIdx: 0, acc: 0, alpha: 0, visTime: 0, last: 0, lastDrawn: 0, lastSave: 0,
   fps: 60, fFrames: 0, fStart: 0, fWork: false, drawKey: '', driftA: 0, drawGen: 0, markers: [], idleIdx: 0,
-  sfxAt: {}, noteAt: {},
+  sfxAt: {}, noteAt: {}, placing: null, rallying: -1, housedAt: -1e9,
   settings: { saver: false, fps: false, vol: 70 },
 
   async boot(hot) {
@@ -5927,6 +7717,7 @@ const Game = {
     const tb = $('topbar');
     if (!$('hud').hidden && tb.offsetHeight) document.documentElement.style.setProperty('--top', `${tb.offsetHeight}px`);
     this.fitLeftbar();
+    if (this.inGame && this.world) UI.showInfo(true);
   },
   /** The left buttons wrap into a second column when a short or narrow window would push them into the minimap or the info panel. */
   fitLeftbar() {
@@ -6104,6 +7895,9 @@ const Game = {
   },
   select(ids, quiet) {
     const w = this.world;
+    if (this.placing) this.cancelPlacement(true);
+    if (this.rallying >= 0) this.endRally(true);
+    UI.cmdMode = '';
     w.selection = ids;
     this.drawGen++;
     UI.showInfo(true);
@@ -6138,6 +7932,8 @@ const Game = {
   },
   /** A tap on the map: a command for selected units, or a new selection. Returns what was tapped. */
   tapAt(x, y, prevId) {
+    if (this.placing) { this.movePlacement(x, y); Sound.play('tick'); return -3; }
+    if (this.rallying >= 0) { this.rallyAt(x, y); return -3; }
     const w = this.world, e = Renderer.pick(x, y, w);
     if (e && prevId === e.id && e.kind === KIND.UNIT && e.owner === 0 && e.alive) { this.selectAllOfType(e); return -3; }
     const units = this.ownUnits();
@@ -6170,6 +7966,20 @@ const Game = {
         this.mark(e, 0, 0, '#ffd36a');
         Sound.play(vills.length ? { tree: 'gatherWood', gold: 'gatherRock', stone: 'gatherRock', berry: 'gatherFood', fish: 'gatherWater' }[e.type] : 'move');
         if (vills.length) Tutorial.event('gatherCmd');
+        return true;
+      }
+      if (e.kind === KIND.BUILDING && e.owner === 0 && vills.length && e.progress < 1) {
+        Orders.build(w, vills, e);
+        if (others.length) { const p = this.besideTarget(e, others); Orders.move(w, others, p[0], p[1]); }
+        this.mark(e, 0, 0, '#ffd36a');
+        Sound.play('buildCmd');
+        return true;
+      }
+      if (e.kind === KIND.BUILDING && e.owner === 0 && vills.length && e.type === 'farm') {
+        Orders.farm(w, vills, e);
+        if (others.length) { const p = this.besideTarget(e, others); Orders.move(w, others, p[0], p[1]); }
+        this.mark(e, 0, 0, '#ffd36a');
+        Sound.play('gatherFood');
         return true;
       }
       if (e.kind === KIND.BUILDING && e.owner === 0) {
@@ -6245,15 +8055,135 @@ const Game = {
     if (!ents.length) return;
     const n = ents.length, e0 = ents[0];
     const what = e0.kind === KIND.BUILDING ? CONFIG.buildings[e0.type].name : (CONFIG.units[e0.type] || CONFIG.animals[e0.type]).name;
-    const label = n === 1 ? `this ${what}` : `these ${n}`;
-    UI.confirm(`Delete ${label}?`, e0.kind === KIND.BUILDING ? 'The building is torn down for good. You get nothing back.' : n === 1 ? 'It is lost for good.' : 'They are lost for good.', 'Delete', () => {
+    const site = e0.kind === KIND.BUILDING && e0.progress < 1;
+    const label = n === 1 ? `this ${what}${site ? ' site' : ''}` : `these ${n}`;
+    const text = e0.kind !== KIND.BUILDING ? (n === 1 ? 'It is lost for good.' : 'They are lost for good.')
+      : site && e0.progress <= 0 ? `Nobody has started on it yet, so you get the ${Build.costText(CONFIG.buildings[e0.type].cost)} back.`
+        : e0.queue.length ? 'The building is torn down for good. People waiting to be trained are paid back.' : 'The building is torn down for good. You get nothing back.';
+    UI.confirm(`Delete ${label}?`, text, 'Delete', () => {
       for (const e of ents) {
-        if (e.kind === KIND.BUILDING) w.removeBuilding(e);
+        if (e.kind === KIND.BUILDING) Build.demolish(w, e);
         else Sim.kill(w, e);
       }
       this.select([]);
       Sound.play('delete');
     });
+  },
+  /* ------------------------------ building ------------------------------ */
+  /** Opens the placement preview for a building, in the middle of the screen. */
+  startPlacement(type) {
+    const w = this.world, pl = w.players[0], def = CONFIG.buildings[type];
+    const lock = Build.locked(w, 0, type);
+    if (lock) { UI.msg(`${def.name}: ${lock}`); Sound.play('denied'); return; }
+    const miss = Build.missing(pl, def.cost);
+    if (miss) { UI.msg(`Not enough ${Object.entries(miss).map(([r, v]) => `${r}: ${v} more needed`).join(', ')} for a ${def.name}.`); Sound.play('denied'); return; }
+    this.placing = { type, i: 0, j: 0, bad: new Uint8Array(def.size[0] * def.size[1]), why: '' };
+    this.movePlacement(View.w / 2, View.h * 0.45);
+    UI.cmdMode = 'place';
+    UI.showInfo(true);
+    Sound.play('place');
+    Tutorial.event('buildMenu');
+  },
+  /** Puts the preview's centre under a screen point (snapped to the tiles). */
+  movePlacement(sx, sy) {
+    const P = this.placing;
+    if (!P) return;
+    const w = this.world, map = w.map, [bw, bh] = CONFIG.buildings[P.type].size;
+    const wp = Camera.toWorld(sx, sy), g = pickGround(map, wp[0], wp[1]);
+    const i = clamp(Math.round(g.x - bw / 2), 0, map.N - bw), j = clamp(Math.round(g.y - bh / 2), 0, map.N - bh);
+    if (i === P.i && j === P.j && P.checked) return;
+    P.i = i; P.j = j; P.checked = true;
+    P.why = Build.check(w, P.type, i, j, P.bad);
+    this.drawGen++;
+    UI.renderPlaceBar();
+  },
+  /** Screen position of the preview's centre (for grabbing it with a finger). */
+  placementScreen() {
+    const P = this.placing, [bw, bh] = CONFIG.buildings[P.type].size, map = this.world.map;
+    const p = isoProject(P.i + bw / 2, P.j + bh / 2, this.world.footprintLow(P.i, P.j, bw, bh));
+    return Camera.toScreen(p[0], p[1]);
+  },
+  confirmPlacement() {
+    const P = this.placing, w = this.world;
+    if (!P) return;
+    P.why = Build.check(w, P.type, P.i, P.j, P.bad);
+    if (P.why) { UI.msg(P.why); Sound.play('denied'); this.drawGen++; return; }
+    const b = Build.place(w, P.type, P.i, P.j, 0);
+    if (!b) { const miss = Build.missing(w.players[0], CONFIG.buildings[P.type].cost); UI.msg(miss ? 'Not enough resources any more.' : 'It cannot go there.'); Sound.play('denied'); return; }
+    this.placing = null;
+    UI.cmdMode = '';
+    const vills = this.ownUnits().filter((u) => u.type === 'villager');
+    if (vills.length) Orders.build(w, vills, b);
+    this.mark(b, 0, 0, '#ffd36a');
+    Sound.play('build');
+    Tutorial.event('placed');
+    this.drawGen++;
+    UI.showInfo(true);
+  },
+  cancelPlacement(quiet) {
+    if (!this.placing) return;
+    this.placing = null;
+    UI.cmdMode = '';
+    this.drawGen++;
+    if (!quiet) { Sound.play('cancel'); UI.showInfo(true); }
+  },
+  /* ------------------------------ training ------------------------------ */
+  train(b, type) {
+    const why = Production.enqueue(this.world, b, type);
+    if (why) { UI.msg(why); Sound.play('denied'); return; }
+    Sound.play('queue');
+    UI.showInfo(true);
+    Tutorial.event('train');
+  },
+  cancelTrain(b, q) {
+    if (Production.cancel(this.world, b, q)) { Sound.play('cancel'); UI.showInfo(true); }
+  },
+  /** Training is waiting for room: say so now and then. */
+  housed(b) {
+    const now = performance.now();
+    if (now - this.housedAt < 15000) return;
+    this.housedAt = now;
+    const w = this.world;
+    UI.msg(`Population limit reached (${w.players[0].pop}/${w.popCap(0)}). Build a House to train more villagers.`, 3600);
+    Sound.play('housing');
+  },
+  startRally(b) {
+    this.rallying = b.id;
+    UI.cmdMode = 'rally';
+    UI.showInfo(true);
+    UI.msg('Tap the map where new villagers should go. Tap a tree, mine, bush or farm to send them to work.', 3000);
+  },
+  rallyAt(x, y) {
+    const w = this.world, b = w.entities[this.rallying];
+    if (!b || b.dead) { this.endRally(); return; }
+    const e = Renderer.pick(x, y, w, (o) => o.id !== b.id && (o.kind === KIND.BUILDING ? o.owner === 0 && (o.progress < 1 || o.type === 'farm') : o.kind === KIND.UNIT ? o.animal : RES_TYPES[o.type]));
+    let rx, ry;
+    if (e) { rx = e.x; ry = e.y; } else {
+      const wp = Camera.toWorld(x, y), g = pickGround(w.map, wp[0], wp[1]);
+      rx = clamp(g.x, 0.5, w.map.N - 0.5); ry = clamp(g.y, 0.5, w.map.N - 0.5);
+    }
+    b.rally = { x: rx, y: ry, target: e ? e.id : -1 };
+    this.mark(e || null, rx, ry, '#ffd36a');
+    Sound.play('rally');
+    this.endRally(true);
+    UI.showInfo(true);
+  },
+  endRally(quiet) {
+    this.rallying = -1;
+    UI.cmdMode = '';
+    this.drawGen++;
+    if (!quiet) { Sound.play('cancel'); UI.showInfo(true); }
+  },
+  /* ------------------------------ farms ------------------------------ */
+  reseed(f) {
+    if (Build.reseed(this.world, f, false)) UI.showInfo(true);
+  },
+  toggleAutoReseed() {
+    const pl = this.world.players[0];
+    pl.autoReseed = !pl.autoReseed;
+    UI.msg(pl.autoReseed ? `Auto-reseed on: spent farms are replanted for ${CONFIG.farm.reseedCost.wood} wood when you have it.` : 'Auto-reseed off: replant spent farms yourself.', 2600);
+    UI.showInfo(true);
+    if (pl.autoReseed) for (const f of this.world.buildings) if (f.type === 'farm' && f.owner === 0 && f.dry) Build.reseed(this.world, f, true);
   },
   goHome() {
     const w = this.world, th = w.entities[w.players[0].townHall];
@@ -6268,13 +8198,13 @@ const Game = {
     const p = Camera.toScreen(u.sx, u.sy);
     if (p[0] < -60 || p[1] < -60 || p[0] > View.w + 60 || p[1] > View.h + 60) return;
     const now = performance.now();
-    if (now - (this.sfxAt[name] || 0) < 70) return;
+    if (now - (this.sfxAt[name] ?? -1e9) < 70) return;
     this.sfxAt[name] = now;
     Sound.play(name, 0.55 + 0.45 * Math.min(1, Camera.zoom));
   },
   notify(text) {
     const now = performance.now();
-    if (this.state !== 'play' || now - (this.noteAt[text] || 0) < 9000) return;
+    if (this.state !== 'play' || now - (this.noteAt[text] ?? -1e9) < 9000) return;
     this.noteAt[text] = now;
     UI.msg(text, 3200);
   },

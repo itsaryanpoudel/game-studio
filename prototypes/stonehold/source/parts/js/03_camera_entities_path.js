@@ -1,0 +1,275 @@
+/* =============================== CAMERA ============================== */
+/** World pixels: sx = (x - y) * 32, sy = (x + y) * 16 - elevation * 16. */
+function isoProject(x, y, h) { return [(x - y) * 32, (x + y) * 16 - h * 16]; }
+
+const View = { w: 1, h: 1, dpr: 1, dprCap: CONFIG.render.dprMax };
+
+const Camera = {
+  x: 0, y: 0, zoom: CONFIG.camera.zoomStart, vx: 0, vy: 0, N: 80,
+  setMap(N) { this.N = N; this.vx = this.vy = 0; },
+  toWorld(sx, sy) { return [(sx - View.w / 2) / this.zoom + this.x, (sy - View.h / 2) / this.zoom + this.y]; },
+  toScreen(wx, wy) { return [(wx - this.x) * this.zoom + View.w / 2, (wy - this.y) * this.zoom + View.h / 2]; },
+  /** Keeps the middle of the screen over the map. Returns true when it had to move the camera. */
+  clamp() {
+    const N = this.N;
+    const tx = (this.y / 16 + this.x / 32) / 2, ty = (this.y / 16 - this.x / 32) / 2;
+    const cx = clamp(tx, 0, N), cy = clamp(ty, 0, N);
+    if (cx === tx && cy === ty) return false;
+    this.x = (cx - cy) * 32; this.y = (cx + cy) * 16;
+    return true;
+  },
+  centerOn(x, y, h = 0) { const p = isoProject(x, y, h); this.x = p[0]; this.y = p[1]; this.vx = this.vy = 0; this.clamp(); },
+  zoomAround(sx, sy, z) {
+    const w = this.toWorld(sx, sy);
+    this.zoom = clamp(z, CONFIG.camera.zoomMin, CONFIG.camera.zoomMax);
+    this.x = w[0] - (sx - View.w / 2) / this.zoom;
+    this.y = w[1] - (sy - View.h / 2) / this.zoom;
+    this.clamp();
+  },
+  /** Glide after a flick. dt in ms. */
+  update(dt) {
+    if (!this.vx && !this.vy) return;
+    this.x += this.vx * dt; this.y += this.vy * dt;
+    const f = Math.pow(CONFIG.camera.friction, dt / 16.67);
+    this.vx *= f; this.vy *= f;
+    if (this.clamp() || Math.hypot(this.vx, this.vy) * this.zoom < CONFIG.camera.minSpeed) this.vx = this.vy = 0;
+  },
+};
+
+/** Exact inverse of the projection including hills: the ground point under a world pixel.
+    Walks along the screen column from the highest possible ground down, then refines. */
+function pickGround(map, wx, wy) {
+  const d = wx / 32, base = wy / 16, maxE = CONFIG.map.maxElevation;
+  const f = (s) => s - map.heightAt((s + d) / 2, (s - d) / 2) - base;
+  let hi = base + maxE + 0.01, prev = f(hi);
+  for (let s = hi - 0.1; s >= base - 0.11; s -= 0.1) {
+    const v = f(s);
+    if (v <= 0 && prev >= 0) {
+      let a = s, b = s + 0.1;
+      for (let it = 0; it < 14; it++) { const m = (a + b) / 2; if (f(m) > 0) b = m; else a = m; }
+      const sm = (a + b) / 2;
+      return { x: (sm + d) / 2, y: (sm - d) / 2 };
+    }
+    prev = v;
+  }
+  return { x: (base + d) / 2, y: (base - d) / 2 };
+}
+
+/* ============================== ENTITIES ============================= */
+const KIND = { TREE: 1, GOLD: 2, STONE: 3, BERRY: 4, FISH: 5, BUILDING: 10, UNIT: 20 };
+const RES_KIND = { tree: KIND.TREE, gold: KIND.GOLD, stone: KIND.STONE, berry: KIND.BERRY, fish: KIND.FISH };
+
+class Entity {
+  constructor(props) {
+    Object.assign(this, {
+      id: -1, kind: 0, type: '', i: 0, j: 0, w: 1, h: 1, x: 0, y: 0, owner: -1,
+      variant: 0, amount: 0, maxAmount: 0, hp: 0, maxHp: 0, dead: false,
+      sx: 0, sy: 0, depth: 0, blocks: true,
+    }, props);
+  }
+}
+
+class World {
+  constructor(setup, map, objects) {
+    this.setup = setup;
+    this.map = map;
+    this.entities = [];
+    this.tick = 0;
+    this.selection = [];
+    this.players = [];
+    this.emitters = [];
+    this.particles = new ParticlePool(320);
+    this.units = []; this.buildings = []; this.stumps = []; this.rubble = [];
+    this.farmAt = new Int32Array(map.N * map.N).fill(-1);   // the farm on each tile (farms can be walked on, so they don't block)
+    this.shots = new ShotPool(64);
+    const N = map.N;
+    const chosen = CONFIG.players.colors.find((c) => c.id === setup.colorId) || CONFIG.players.colors[0];
+    const others = CONFIG.players.colors.filter((c) => c !== chosen);
+    const res = CONFIG.startResources[setup.startRes] || CONFIG.startResources.standard;
+    map.starts.forEach((s, p) => {
+      this.players.push({
+        id: p, human: p === 0, name: p === 0 ? 'You' : CONFIG.players.rivalNames[(p - 1 + (setup.seed % 3)) % CONFIG.players.rivalNames.length],
+        color: p === 0 ? chosen : others[(p - 1) % others.length],
+        res: { food: res.food, wood: res.wood, gold: res.gold, stone: res.stone },
+        age: 1, start: { x: s.x, y: s.y }, townHall: -1, pop: 0, housing: 0, autoReseed: true,
+      });
+    });
+    const animals = [];
+    for (const o of objects) {
+      if (o.type === 'townHall') this.addBuilding('townHall', o.i, o.j, o.owner);
+      else if (CONFIG.animals[o.type]) animals.push(o);
+      else this.addResource(o.type, o.i, o.j, o.v);
+    }
+    this.N = N;
+    this.staticCount = this.entities.length;
+    Nav.init(map);
+    for (const a of animals) this.addUnit(a.type, -1, a.x, a.y, { variant: a.v, dir: a.v });
+    this.spawnStartUnits();
+  }
+  register(e) {
+    e.id = this.entities.length;
+    this.entities.push(e);
+    const map = this.map, N = map.N;
+    if (e.blocks) for (let j = e.j; j < e.j + e.h; j++) for (let i = e.i; i < e.i + e.w; i++) map.blocker[j * N + i] = e.id;
+    const ai = clamp(Math.floor(e.x), 0, N - 1), aj = clamp(Math.floor(e.y), 0, N - 1);
+    map.anchor[aj * N + ai] = e.id;
+    const p = isoProject(e.x, e.y, map.heightAt(e.x, e.y));
+    e.sx = p[0]; e.sy = p[1]; e.depth = e.x + e.y;
+    return e;
+  }
+  addResource(type, i, j, v) {
+    const amount = CONFIG.resources[type][type === 'tree' ? 'wood' : type === 'gold' ? 'gold' : type === 'stone' ? 'stone' : 'food'];
+    const jx = type === 'tree' ? (hash2(i, j, 21) - 0.5) * 0.3 : 0, jy = type === 'tree' ? (hash2(i, j, 22) - 0.5) * 0.3 : 0;
+    return this.register(new Entity({
+      kind: RES_KIND[type], type, i, j, x: i + 0.5 + jx, y: j + 0.5 + jy, variant: v | 0,
+      amount, maxAmount: amount, blocks: type !== 'fish',
+    }));
+  }
+  /** A building or a foundation (progress 0). Foundations block the ground at once; farms never do. */
+  addBuilding(type, i, j, owner, opts = {}) {
+    const def = CONFIG.buildings[type];
+    const [w, h] = def.size;
+    const progress = opts.progress === undefined ? 1 : opts.progress;
+    const e = new Entity({
+      kind: KIND.BUILDING, type, i, j, w, h, x: i + w / 2, y: j + h / 2, owner, maxHp: def.hp,
+      hp: progress >= 1 ? def.hp : Math.max(1, Math.round(def.hp * progress)), blocks: !def.walkable,
+      progress, workers: 0, queue: [], trainT: 0, rally: null, blockedMsg: 0,
+    });
+    if (type === 'farm') Object.assign(e, { amount: def.food, maxAmount: def.food, grow: 0, batch: 0, dry: false, farmer: -1, tended: false });
+    this.register(e);
+    // stand on the lowest corner of the footprint, so the base never floats on a slope
+    e.baseH = this.footprintLow(i, j, w, h);
+    const p = isoProject(e.x, e.y, e.baseH);
+    e.sx = p[0]; e.sy = p[1];
+    this.buildings.push(e);
+    if (type === 'farm') { const N = this.map.N; for (let b = j; b < j + h; b++) for (let a = i; a < i + w; a++) this.farmAt[b * N + a] = e.id; }
+    if (progress >= 1) this.finishBuilding(e);
+    return e;
+  }
+  footprintLow(i, j, w, h) {
+    const map = this.map, V = map.N + 1;
+    let lo = 99;
+    for (let b = j; b <= j + h; b++) for (let a = i; a <= i + w; a++) lo = Math.min(lo, map.hv[b * V + a]);
+    return lo;
+  }
+  /** A building is ready: it gives housing, takes drop-offs, and smokes from its chimney. */
+  finishBuilding(e) {
+    const def = CONFIG.buildings[e.type], pl = this.players[e.owner];
+    e.progress = 1;
+    if (e.type === 'townHall' && pl.townHall < 0) pl.townHall = e.id;
+    pl.housing += def.housing || 0;
+    const ch = e.type === 'townHall' ? Art.townHallInfo.chimney : e.type === 'house' ? BuildArt.get('house', pl.color).chimney : null;
+    if (ch) this.emitters.push({ x: e.sx + ch[0], y: e.sy + ch[1], acc: hash2(e.i, e.j, 1), rate: e.type === 'townHall' ? 6 : 2.2, owner: e.owner, bid: e.id });
+  }
+  popCap(p) { return Math.min(this.players[p].housing, this.setup.popLimit); }
+}
+
+/** Reused smoke particles, so nothing is allocated while playing. */
+class ParticlePool {
+  constructor(n) {
+    this.n = n; this.x = new Float32Array(n); this.y = new Float32Array(n); this.vx = new Float32Array(n); this.vy = new Float32Array(n);
+    this.life = new Float32Array(n); this.max = new Float32Array(n); this.size = new Float32Array(n); this.next = 0;
+  }
+  spawn(x, y, vx, vy, life, size) {
+    const k = this.next; this.next = (this.next + 1) % this.n;
+    this.x[k] = x; this.y[k] = y; this.vx[k] = vx; this.vy[k] = vy; this.life[k] = life; this.max[k] = life; this.size[k] = size;
+  }
+  update(dt) {
+    for (let k = 0; k < this.n; k++) {
+      if (this.life[k] <= 0) continue;
+      this.life[k] -= dt;
+      this.x[k] += this.vx[k] * dt; this.y[k] += this.vy[k] * dt;
+      this.vx[k] += 3.5 * dt;          // a light breeze to the east
+      this.vy[k] *= 1 - 0.25 * dt;
+    }
+  }
+}
+
+/* ============================ PATHFINDING ============================ */
+class MinHeap {
+  constructor(cap = 1024) { this.k = new Float64Array(cap); this.v = new Int32Array(cap); this.n = 0; }
+  clear() { this.n = 0; }
+  push(key, val) {
+    if (this.n === this.k.length) {
+      const k2 = new Float64Array(this.n * 2), v2 = new Int32Array(this.n * 2);
+      k2.set(this.k); v2.set(this.v); this.k = k2; this.v = v2;
+    }
+    let i = this.n++;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (this.k[p] <= key) break;
+      this.k[i] = this.k[p]; this.v[i] = this.v[p]; i = p;
+    }
+    this.k[i] = key; this.v[i] = val;
+  }
+  pop() {
+    const top = this.v[0], n = --this.n;
+    if (n > 0) {
+      const key = this.k[n], val = this.v[n];
+      let i = 0;
+      for (;;) {
+        let c = 2 * i + 1;
+        if (c >= n) break;
+        if (c + 1 < n && this.k[c + 1] < this.k[c]) c++;
+        if (this.k[c] >= key) break;
+        this.k[i] = this.k[c]; this.v[i] = this.v[c]; i = c;
+      }
+      this.k[i] = key; this.v[i] = val;
+    }
+    return top;
+  }
+}
+
+const Pathfinding = {
+  N: 0, g: null, from: null, stamp: null, closed: null, gen: 0, heap: new MinHeap(4096),
+  ensure(N) {
+    if (this.N === N) return;
+    this.N = N;
+    this.g = new Float32Array(N * N); this.from = new Int32Array(N * N);
+    this.stamp = new Uint32Array(N * N); this.closed = new Uint32Array(N * N); this.gen = 0;
+  },
+  /** A* on the tile grid with 8 directions and no corner cutting.
+      cost(k) is the price of entering tile k (Infinity = blocked).
+      Returns the tile path from start to goal; if the goal can't be reached it returns
+      the path to the closest reachable tile. maxNodes caps the work done per call. */
+  search(N, start, goal, cost, maxNodes = Infinity, isGoal = null) {
+    this.ensure(N);
+    const gen = ++this.gen, heap = this.heap, g = this.g, from = this.from, stamp = this.stamp, closed = this.closed;
+    const gi = goal % N, gj = (goal / N) | 0, SQ2 = Math.SQRT2;
+    const hfn = (k) => { const dx = Math.abs(k % N - gi), dy = Math.abs(((k / N) | 0) - gj); return dx + dy + (SQ2 - 2) * Math.min(dx, dy); };
+    heap.clear();
+    g[start] = 0; from[start] = -1; stamp[start] = gen;
+    heap.push(hfn(start), start);
+    let best = start, bestH = hfn(start), expanded = 0;
+    this.found = false;
+    while (heap.n > 0) {
+      const k = heap.pop();
+      if (closed[k] === gen) continue;
+      closed[k] = gen;
+      if (k === goal || (isGoal && isGoal(k))) { best = k; this.found = true; break; }
+      const hk = hfn(k);
+      if (hk < bestH) { bestH = hk; best = k; }
+      if (++expanded > maxNodes) break;
+      const i = k % N, j = (k / N) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const ni = i + di, nj = j + dj;
+        if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
+        const nk = nj * N + ni;
+        if (closed[nk] === gen) continue;
+        const c = cost(nk);
+        if (c === Infinity) continue;
+        if (di && dj && (cost(j * N + ni) === Infinity || cost(nj * N + i) === Infinity)) continue;
+        const ng = g[k] + c * (di && dj ? SQ2 : 1);
+        if (stamp[nk] === gen && ng >= g[nk]) continue;
+        stamp[nk] = gen; g[nk] = ng; from[nk] = k;
+        heap.push(ng + hfn(nk), nk);
+      }
+    }
+    this.expanded = expanded;
+    const path = [];
+    for (let k = best; k !== -1; k = from[k]) { path.push(k); if (path.length > N * N) break; }
+    path.reverse();
+    return path.length ? path : null;
+  },
+};
