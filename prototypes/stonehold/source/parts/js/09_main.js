@@ -31,7 +31,7 @@ const Game = {
   state: 'boot', world: null, terr: null, mini: null, inGame: false, bgIsSave: false, busy: false,
   paused: new Set(), speedIdx: 0, acc: 0, alpha: 0, visTime: 0, last: 0, lastDrawn: 0, lastSave: 0,
   fps: 60, fFrames: 0, fStart: 0, fWork: false, drawKey: '', driftA: 0, drawGen: 0, markers: [], idleIdx: 0,
-  sfxAt: {}, noteAt: {}, placing: null, rallying: -1, housedAt: -1e9,
+  sfxAt: {}, noteAt: {}, placing: null, rallying: -1, housedAt: -1e9, alerts: [], lastAlert: null, armyTap: {},
   settings: { saver: false, fps: false, vol: 70 },
 
   async boot(hot) {
@@ -83,7 +83,8 @@ const Game = {
     doc.addEventListener('webkitfullscreenchange', () => UI.renderSettings());
     if (window.ResizeObserver) {
       new ResizeObserver(() => this.layout()).observe($('topbar'));
-      new ResizeObserver(() => this.fitLeftbar()).observe($('info'));
+      const fit = new ResizeObserver(() => this.fitLeftbar());
+      for (const id of ['info', 'placeBar', 'aimBar']) fit.observe($(id));
       new ResizeObserver(() => { if (this.mini && !$('hud').hidden) this.mini.resize(); }).observe($('minimap'));
     }
   },
@@ -102,7 +103,11 @@ const Game = {
     const btn = first.height || 56, gap = parseFloat(getComputedStyle(lb).rowGap) || 8, right = first.left + btn * 2 + gap;
     let limit = $('mmBox').getBoundingClientRect().top;
     const info = $('info');
-    if (!info.hidden) { const r = info.getBoundingClientRect(); if (r.left < right && r.height) limit = Math.min(limit, r.top); }
+    for (const el of [info, $('placeBar'), $('aimBar')]) {
+      if (el.hidden) continue;
+      const r = el.getBoundingClientRect();
+      if (r.left < right && r.height) limit = Math.min(limit, r.top);
+    }
     const rows = clamp(Math.floor((limit - 8 - top + gap) / (btn + gap)), 2, n);
     if (this.lbRows !== rows) { this.lbRows = rows; root.style.setProperty('--lbrows', rows); }
   },
@@ -141,11 +146,13 @@ const Game = {
   },
   disposeWorld() {
     if (this.terr) this.terr.dispose();
+    if (this.world && this.world.fogLayer) this.world.fogLayer.dispose();
     if (this.mini && this.mini.base) this.mini.base.width = this.mini.base.height = 0;
     this.terr = null; this.mini = null; this.world = null;
   },
   showMainMenu() {
     this.state = 'menu';
+    Fog.on = false;
     $('loading').hidden = true; $('hud').hidden = true;
     $('mainMenu').hidden = false;
     $('mContinue').hidden = !Save.load();
@@ -188,6 +195,9 @@ const Game = {
       this.speedIdx = 0;
     }
     Camera.clamp();
+    this.alerts.length = 0; this.lastAlert = null;
+    Fog.on = true; Fog.update(w);
+    if (!w.fogLayer) w.fogLayer = new FogLayer(w);
     UI.loadProgress(0.95);
     await nextFrame();
     const hw = View.w / 2 / Camera.zoom, hh = View.h / 2 / Camera.zoom;
@@ -272,13 +282,14 @@ const Game = {
     if (this.placing) this.cancelPlacement(true);
     if (this.rallying >= 0) this.endRally(true);
     UI.cmdMode = '';
+    ids = ids.filter((id) => { const e = w.entities[id]; return e && !(e.kind === KIND.UNIT && e.inside >= 0); });
     w.selection = ids;
     this.drawGen++;
     UI.showInfo(true);
     UI.update(performance.now(), true);
     if (!ids.length || quiet) return;
     const e = w.entities[ids[0]];
-    if (e.kind === KIND.UNIT) Sound.play(e.carcass ? 'selectFood' : e.animal ? (e.type === 'sheep' ? 'bleat' : e.type === 'boar' ? 'grunt' : 'selectDeer') : e.type === 'scout' ? 'selectScout' : 'selectVillager');
+    if (e.kind === KIND.UNIT) Sound.play(e.carcass ? 'selectFood' : e.animal ? (e.type === 'sheep' ? 'bleat' : e.type === 'boar' ? 'grunt' : 'selectDeer') : e.type === 'scout' ? 'selectScout' : e.type === 'villager' ? 'selectVillager' : 'selectSoldier');
     else Sound.play({ [KIND.TREE]: 'selectWood', [KIND.GOLD]: 'selectRock', [KIND.STONE]: 'selectRock', [KIND.FISH]: 'selectWater', [KIND.BUILDING]: 'selectBuilding' }[e.kind] || 'select');
     Tutorial.event('select');
     if (e.kind === KIND.UNIT && e.owner === 0 && !e.animal) Tutorial.event('selectUnit');
@@ -308,6 +319,7 @@ const Game = {
   tapAt(x, y, prevId) {
     if (this.placing) { this.movePlacement(x, y); Sound.play('tick'); return -3; }
     if (this.rallying >= 0) { this.rallyAt(x, y); return -3; }
+    if (UI.cmdMode === 'amove' || UI.cmdMode === 'patrol' || UI.cmdMode === 'garrison') { this.aimAt(x, y); return -3; }
     const w = this.world, e = Renderer.pick(x, y, w);
     if (e && prevId === e.id && e.kind === KIND.UNIT && e.owner === 0 && e.alive) { this.selectAllOfType(e); return -3; }
     const units = this.ownUnits();
@@ -321,11 +333,19 @@ const Game = {
     const w = this.world, vills = units.filter((u) => u.type === 'villager'), others = units.filter((u) => u.type !== 'villager');
     if (e) {
       if (e.kind === KIND.UNIT && !e.animal && e.owner === 0) return false;
+      // an enemy person or building: everyone who can fight goes for it
+      if ((e.kind === KIND.UNIT && !e.animal && e.alive && Combat.enemies(0, e.owner)) || (e.kind === KIND.BUILDING && !e.dead && Combat.enemies(0, e.owner))) {
+        const fighters = Orders.attack(w, units, e);
+        const rest = units.filter((u) => !fighters.includes(u));
+        if (rest.length) { const p = this.besideTarget(e, rest); Orders.move(w, rest, p[0], p[1]); }
+        this.mark(e, 0, 0, '#ff5a40');
+        Sound.play(fighters.length ? 'attackCmd' : 'move');
+        return true;
+      }
       if (e.kind === KIND.UNIT && e.animal && !e.carcass && e.type === 'sheep' && e.owner === 0 && !vills.length) return false;
       if (e.kind === KIND.UNIT && e.animal && (e.alive || e.carcass)) {
         if (vills.length) Orders.gather(w, vills, e);
-        const fighters = others.filter((u) => !u.animal && e.alive && CONFIG.units[u.type].attack > 0);
-        if (fighters.length) Orders.hunt(w, fighters, e);
+        const fighters = e.alive ? Orders.attack(w, others, e) : [];
         const rest = others.filter((u) => !fighters.includes(u));
         if (rest.length) Orders.move(w, rest, e.x, e.y);
         const hunting = e.alive && (vills.length || fighters.length);
@@ -347,6 +367,14 @@ const Game = {
         if (others.length) { const p = this.besideTarget(e, others); Orders.move(w, others, p[0], p[1]); }
         this.mark(e, 0, 0, '#ffd36a');
         Sound.play('buildCmd');
+        return true;
+      }
+      if (e.kind === KIND.BUILDING && e.owner === 0 && vills.length && e.type !== 'farm' && e.hp < e.maxHp) {
+        Orders.repair(w, vills, e);
+        if (others.length) { const p = this.besideTarget(e, others); Orders.move(w, others, p[0], p[1]); }
+        this.mark(e, 0, 0, '#ffd36a');
+        Sound.play('buildCmd');
+        UI.msg(`Repairing the ${CONFIG.buildings[e.type].name}. Repairs cost a little ${Object.keys(CONFIG.buildings[e.type].cost).join(' and ')}.`, 2200);
         return true;
       }
       if (e.kind === KIND.BUILDING && e.owner === 0 && vills.length && e.type === 'farm') {
@@ -396,7 +424,7 @@ const Game = {
   },
   idleVillagers() {
     const out = [];
-    for (const u of this.world.units) if (u.owner === 0 && u.type === 'villager' && u.alive && !u.order) out.push(u);
+    for (const u of this.world.units) if (u.owner === 0 && u.type === 'villager' && u.alive && !u.order && u.inside < 0) out.push(u);
     return out;
   },
   /** Each tap jumps to the next villager with nothing to do. */
@@ -409,7 +437,7 @@ const Game = {
   },
   selectArmy() {
     const ids = [];
-    for (const u of this.world.units) if (u.owner === 0 && u.alive && isMilitaryType(u.type)) ids.push(u.id);
+    for (const u of this.world.units) if (u.owner === 0 && u.alive && u.inside < 0 && isMilitaryType(u.type)) ids.push(u.id);
     if (!ids.length) { UI.msg('You have no soldiers yet.'); Sound.play('deselect'); return; }
     this.select(ids);
   },
@@ -518,7 +546,7 @@ const Game = {
     if (now - this.housedAt < 15000) return;
     this.housedAt = now;
     const w = this.world;
-    UI.msg(`Population limit reached (${w.players[0].pop}/${w.popCap(0)}). Build a House to train more villagers.`, 3600);
+    UI.msg(`Population limit reached (${w.players[0].pop}/${w.popCap(0)}). Build a House to make room for more people.`, 3600);
     Sound.play('housing');
   },
   startRally(b) {
@@ -569,7 +597,10 @@ const Game = {
   /** A sound from the world, only when it happens on screen. */
   sfx(name, u) {
     if (this.state !== 'play' || !Sound.ready()) return;
-    const p = Camera.toScreen(u.sx, u.sy);
+    // things happening in the fog stay silent, so sounds never give away where an enemy is
+    if (Fog.on && Fog.w === this.world && u.owner !== 0 && !(u.kind === KIND.BUILDING ? Fog.seen(0, u) : Fog.sees(0, u.x, u.y))) return;
+    const sx = u.sx ?? (u.x - u.y) * 32, sy = u.sy ?? (u.x + u.y) * 16;
+    const p = Camera.toScreen(sx, sy);
     if (p[0] < -60 || p[1] < -60 || p[0] > View.w + 60 || p[1] > View.h + 60) return;
     const now = performance.now();
     if (now - (this.sfxAt[name] ?? -1e9) < 70) return;
@@ -583,6 +614,133 @@ const Game = {
     UI.msg(text, 3200);
   },
   unitLost(u) { this.notify(u.type === 'villager' ? 'One of your villagers has died.' : `Your ${CONFIG.units[u.type].name.toLowerCase()} has died.`); },
+  /** Something of yours is being hit: one message and horn per place and time, a ping on the minimap,
+      and the message can be tapped to look. */
+  underAttack(e, src) {
+    if (this.state !== 'play' || this.world !== Fog.w) return;
+    const now = this.world.tick / TPS, C = CONFIG.combat;
+    for (const a of this.alerts) if (now - a.t < C.alertSeconds && Math.hypot(a.x - e.x, a.y - e.y) < C.alertRadius) return;
+    this.alerts = this.alerts.filter((a) => now - a.t < C.alertSeconds);
+    this.alerts.push({ x: e.x, y: e.y, t: now });
+    this.lastAlert = { x: e.x, y: e.y };
+    const text = e.kind === KIND.BUILDING ? `Your ${CONFIG.buildings[e.type].name} is under attack!` : e.type === 'villager' ? 'Your villagers are under attack!' : 'Your soldiers are under attack!';
+    const x = e.x, y = e.y;
+    UI.msg(`${text} Tap here to look.`, 4200, () => this.lookAt(x, y));
+    Sound.play('alarm');
+    if (this.mini) this.mini.ping(x, y);
+  },
+  buildingLost(b) {
+    UI.msg(`Your ${CONFIG.buildings[b.type].name} has been destroyed.`, 3200);
+    Sound.play('collapse');
+  },
+  lookAt(x, y) {
+    const w = this.world;
+    if (!w) return;
+    Camera.centerOn(x, y, w.map.heightAt(x, y));
+    this.drawGen++;
+    Sound.play('tick');
+  },
+  /* ------------------------------ soldiers ------------------------------ */
+  /** Attack-Move, Patrol and Garrison wait for a tap on the map. */
+  startAim(mode) {
+    const units = this.ownUnits();
+    if (!units.length) return;
+    if (mode === 'garrison' && !this.world.buildings.some((b) => !b.dead && b.owner === 0 && Combat.capacity(b) > 0)) { UI.msg('You have no building that people can shelter in.'); Sound.play('denied'); return; }
+    UI.cmdMode = mode;
+    UI.showInfo(true);
+    Sound.play('tap');
+  },
+  aimAt(x, y) {
+    const w = this.world, mode = UI.cmdMode, units = this.ownUnits();
+    if (!units.length) { this.endAim(true); return; }
+    if (mode === 'garrison') {
+      const b = Renderer.pick(x, y, w, (o) => o.kind === KIND.BUILDING && o.owner === 0 && Combat.capacity(o) > 0);
+      if (!b) { UI.msg('Tap one of your buildings that people can shelter in, such as the Town Hall.'); Sound.play('denied'); return; }
+      this.garrisonInto(b, units);
+      return;
+    }
+    const wp = Camera.toWorld(x, y), g = pickGround(w.map, wp[0], wp[1]);
+    const gx = clamp(g.x, 0.5, w.map.N - 0.5), gy = clamp(g.y, 0.5, w.map.N - 0.5);
+    const n = mode === 'amove' ? Orders.amove(w, units, gx, gy) : Orders.patrol(w, units, gx, gy);
+    if (!n) { UI.msg('Only people who can fight can do that.'); Sound.play('denied'); this.endAim(true); return; }
+    this.mark(null, gx, gy, mode === 'amove' ? '#ff7a52' : '#7ac8ff');
+    Sound.play(mode === 'amove' ? 'attackCmd' : 'move');
+    this.endAim(true);
+  },
+  garrisonNearest() {
+    const units = this.ownUnits();
+    if (!units.length) { this.endAim(true); return; }
+    let cx = 0, cy = 0;
+    for (const u of units) { cx += u.x; cy += u.y; }
+    const b = Combat.shelterFor(this.world, 0, cx / units.length, cy / units.length);
+    if (!b) { UI.msg('Every building that people can shelter in is full.'); Sound.play('denied'); return; }
+    this.garrisonInto(b, units);
+  },
+  garrisonInto(b, units) {
+    const room = Combat.room(b);
+    if (room <= 0) { UI.msg(`The ${CONFIG.buildings[b.type].name} is full.`); Sound.play('denied'); return; }
+    const go = units.slice().sort((a, c) => rectDist(a.x, a.y, b.i, b.j, b.w, b.h) - rectDist(c.x, c.y, b.i, b.j, b.w, b.h)).slice(0, room);
+    Orders.garrison(this.world, go, b);
+    this.mark(b, 0, 0, '#9fe08a');
+    Sound.play('move');
+    if (go.length < units.length) UI.msg(`Only ${room} more can fit in the ${CONFIG.buildings[b.type].name}.`, 2400);
+    this.endAim(true);
+  },
+  endAim(quiet) {
+    UI.cmdMode = '';
+    this.drawGen++;
+    if (!quiet) Sound.play('cancel');
+    UI.showInfo(true);
+  },
+  ungarrison(b) {
+    const n = Combat.ungarrison(this.world, b);
+    if (n) UI.showInfo(true);
+  },
+  cycleStance() {
+    const units = this.ownUnits().filter((u) => isMilitaryType(u.type));
+    if (!units.length) return;
+    const S = CONFIG.stances, next = S[(S.indexOf(units[0].stance) + 1) % S.length];
+    for (const u of units) { u.stance = next; u.scanT = 0; if (u.order && u.order.auto) { Orders.reset(u); Sim.idle(u); } }
+    const why = { aggressive: 'they attack any enemy they see and chase it.', defensive: 'they fight enemies close by, but do not chase far.', stand: 'they hold their place and only strike what is in reach.', passive: 'they never fight back. Use it to run away.' }[next];
+    UI.msg(`${CONFIG.stanceNames[next]}: ${why}`, 2600);
+    UI.showInfo(true);
+  },
+  cycleFormation() {
+    const units = this.ownUnits().filter((u) => isMilitaryType(u.type));
+    if (!units.length) return;
+    const F = CONFIG.formations, next = F[(F.indexOf(units[0].formation) + 1) % F.length];
+    for (const u of units) u.formation = next;
+    const why = { line: 'a wide line, fighters in front and archers behind.', box: 'a tight square, archers in the back half.', spread: 'a loose line with gaps, safer against catapults and arrows.' }[next];
+    UI.msg(`${CONFIG.formationNames[next]} formation: ${why} Used on the next move.`, 2600);
+    UI.showInfo(true);
+  },
+  /** Army buttons: hold to keep the selected people as army n, tap to select them, tap twice quickly to look at them. */
+  saveArmy(n) {
+    const units = this.ownUnits();
+    if (!units.length) { Tooltip.flash(`army${n + 1}`, $(`army${n + 1}`)); return; }
+    this.world.players[0].armies[n] = units.map((u) => u.id);
+    UI.msg(`Army ${n + 1} saved: ${units.length} ${units.length === 1 ? 'unit' : 'units'}. Tap the button to select them again.`, 2400);
+    Sound.play('rally');
+    UI.update(performance.now(), true);
+  },
+  armyUnits(n) {
+    const w = this.world, ids = w.players[0].armies[n] || [];
+    return ids.map((id) => w.entities[id]).filter((u) => u && u.kind === KIND.UNIT && u.alive && u.owner === 0);
+  },
+  tapArmy(n) {
+    const list = this.armyUnits(n).filter((u) => u.inside < 0);
+    if (!list.length) { UI.msg(`Army ${n + 1} is empty. Select some people, then hold this button to save them.`, 2600); Sound.play('deselect'); return; }
+    const now = performance.now(), last = this.armyTap[n] || -1e9;
+    this.armyTap[n] = now;
+    this.select(list.map((u) => u.id));
+    if (now - last < CONFIG.touch.doubleTapMs + 80) {
+      let cx = 0, cy = 0;
+      for (const u of list) { cx += u.x; cy += u.y; }
+      cx /= list.length; cy /= list.length;
+      Camera.centerOn(cx, cy, this.world.map.heightAt(cx, cy));
+      this.drawGen++;
+    }
+  },
   terrainChanged(e) {
     if (this.terr && this.world && this.terr.world === this.world) this.terr.invalidateAround(e);
     if (this.mini) this.mini.dirty = true;
@@ -594,6 +752,16 @@ const Game = {
     w.tick++;
     Sim.step(w);
     const k = this.settings.saver ? 0.5 : 1;
+    // smoke from burning buildings; more of it when badly hurt
+    if (w.tick % 2 === 0) for (const b of w.buildings) {
+      if (!Combat.burning(b) || !Fog.shows(b, 0)) continue;
+      const heavy = b.hp < b.maxHp * CONFIG.damage.heavyFire, pts = Renderer.firePoints(b, w);
+      const n = Math.random() < (heavy ? 0.9 : 0.45) * k ? 1 : 0;
+      for (let q = 0; q < n; q++) {
+        const p = pts[Math.floor(Math.random() * pts.length)];
+        w.particles.spawn(b.sx + p[0] + (Math.random() - 0.5) * 4, b.sy + p[1] - 14, (Math.random() - 0.5) * 4, -16 - Math.random() * 8, 3 + Math.random() * 1.2, (heavy ? 24 : 17) + Math.random() * 6, 1);
+      }
+    }
     for (const em of w.emitters) {
       em.acc += (em.rate / CONFIG.sim.ticksPerSecond) * k;
       while (em.acc >= 1) {

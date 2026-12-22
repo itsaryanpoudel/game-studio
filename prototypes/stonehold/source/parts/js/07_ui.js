@@ -26,6 +26,28 @@ function onTap(el, fn, tipKey) {
   el.addEventListener('pointercancel', (e) => end(e, false));
 }
 
+/** Army buttons: a tap does one thing, holding does another (or shows what the button does). */
+function onHold(el, tapFn, holdFn) {
+  let id = null, timer = 0, held = false;
+  el.addEventListener('pointerdown', (e) => {
+    if (id !== null) return;
+    e.preventDefault(); e.stopPropagation();
+    id = e.pointerId; held = false;
+    try { el.setPointerCapture(id); } catch (err) { /* capture is optional */ }
+    el.classList.add('pressed');
+    timer = setTimeout(() => { held = true; el.classList.remove('pressed'); holdFn(); }, CONFIG.touch.tooltipMs);
+  });
+  const end = (e, ok) => {
+    if (e.pointerId !== id) return;
+    clearTimeout(timer); el.classList.remove('pressed'); id = null;
+    if (held || !ok) return;
+    const r = el.getBoundingClientRect(), m = 12;
+    if (e.clientX >= r.left - m && e.clientX <= r.right + m && e.clientY >= r.top - m && e.clientY <= r.bottom + m) { Sound.play('tap'); tapFn(e); }
+  };
+  el.addEventListener('pointerup', (e) => end(e, true));
+  el.addEventListener('pointercancel', (e) => end(e, false));
+}
+
 const TIPS = {
   food: () => ({ title: 'Food', text: 'Trains villagers and soldiers and pays for new ages. Comes from berry bushes, hunting, fishing and farms.' }),
   wood: () => ({ title: 'Wood', text: 'Pays for most buildings, archers and ships. Villagers chop it from trees.' }),
@@ -48,6 +70,21 @@ const TIPS = {
   delete: () => ({ title: 'Delete', text: 'Remove the selection for good. You are asked to confirm first. A building site nobody has started is paid back.' }),
   build: () => ({ title: 'Build', text: 'Choose a building for the selected villagers to put up. Hold a building button to see what it costs and does.' }),
   back: () => ({ title: 'Back', text: 'Back to the villager commands.' }),
+  amove: () => ({ title: 'Attack-Move', text: 'Tap this, then tap the map. Your soldiers march there and fight every enemy they meet on the way.' }),
+  patrol: () => ({ title: 'Patrol', text: 'Tap this, then tap the map. Your soldiers walk back and forth between here and there, fighting any enemy they see.' }),
+  stance: () => {
+    const u = UI.selMilitary()[0], s = u ? u.stance : 'aggressive';
+    return { title: `Stance: ${CONFIG.stanceNames[s]}`, text: 'How your soldiers react to enemies. Aggressive: attack and chase. Defensive: fight nearby, chase only a little. Stand ground: never move, strike what is in reach. Passive: never fight back. Tap to switch.' };
+  },
+  formation: () => {
+    const u = UI.selMilitary()[0], f = u ? u.formation : 'line';
+    return { title: `Formation: ${CONFIG.formationNames[f]}`, text: 'How a group lines up when you move it. Line: wide, fighters in front, archers behind. Box: a tight square. Spread: loose, with gaps. Tap to switch.' };
+  },
+  garrison: () => ({ title: 'Garrison', text: 'Tap this, then tap a Town Hall to send the selected people inside. They are safe there, heal slowly, and each 3 inside add an arrow. Or tap Nearest.' }),
+  ungarrison: () => {
+    const b = UI.selBuilding();
+    return { title: 'Let everyone out', text: `Everyone inside comes out and goes to the rally point, if there is one.${b ? ` Inside now: ${b.garrison.length} of ${Combat.capacity(b)}.` : ''}` };
+  },
   train: () => {
     const w = Game.world, b = UI.selBuilding(), q = b ? b.queue.length : 0, def = CONFIG.units.villager;
     return { title: 'Train villager', costs: costParts(def.cost, w.players[0]), text: `Takes ${def.trainSeconds} seconds. Up to ${CONFIG.production.queueMax} can wait in line${q ? ` (${q} now)` : ''}. Needs room: ${w.players[0].pop}/${w.popCap(0)} people.` };
@@ -67,7 +104,36 @@ for (const type of CONFIG.buildMenu) {
 const RES_NAME = { food: 'food', wood: 'wood', gold: 'gold', stone: 'stone' };
 const UNIT_INFO = {
   villager: 'Gathers food, wood, gold and stone, and carries it home.',
+  militia: 'A cheap foot soldier with a sword and shield. Good against buildings.',
+  spearman: 'Holds a long spear. Weak alone, but deadly against riders.',
+  archer: 'Shoots arrows from a distance. Strong against foot soldiers; keep it behind them.',
+  skirmisher: 'Throws javelins. Hard to hurt with arrows and strong against archers.',
   scout: 'A fast rider for exploring. Can hunt animals and lead an angry boar to your villagers.',
+};
+for (let n = 1; n <= CONFIG.armies; n++) {
+  TIPS[`army${n}`] = () => {
+    const k = Game.world ? Game.armyUnits(n - 1).length : 0;
+    return { title: `Army ${n}${k ? ` (${k})` : ''}`, text: 'Hold this button to keep the people you have selected as an army. Tap it to select them again; tap twice quickly to look at them.' };
+  };
+}
+for (const type of ['villager', 'militia', 'spearman', 'archer', 'skirmisher', 'scout']) {
+  TIPS[`t_${type}`] = () => {
+    const w = Game.world, b = UI.selBuilding(), q = b ? b.queue.length : 0, def = CONFIG.units[type];
+    const stats = def.range ? `Range ${def.range}, attack ${def.attack}.` : `Attack ${def.attack}, ${def.hp} hit points.`;
+    return { title: `Train ${def.name.toLowerCase()}`, costs: costParts(def.cost, w.players[0]), text: `${UNIT_INFO[type]} ${stats}`, hint: `Takes ${def.trainSeconds} seconds. Up to ${CONFIG.production.queueMax} can wait in line${q ? ` (${q} now)` : ''}. Needs room: ${w.players[0].pop}/${w.popCap(0)}.` };
+  };
+}
+/** A small picture of a unit type in a team colour, for buttons and the training line. */
+const UnitIcons = {
+  cache: {},
+  get(type, col, size = 64) {
+    const key = `${type}|${col}|${size}`;
+    if (this.cache[key]) return this.cache[key];
+    const c = mkCanvas(size, size), g = c.getContext('2d');
+    if (type === 'scout') { const k = size / 44; g.setTransform(k, 0, 0, k, 0, 0); drawRider(g, size / k / 2, size / k * 0.92, { color: col, look: 1, anim: 'idle', frame: 0, dir: 1 }); }
+    else { const k = size / 40; g.setTransform(k, 0, 0, k, 0, 0); drawHuman(g, size / k / 2, size / k * 0.93, { color: col, sex: 0, look: 1, anim: 'idle', frame: 0, dir: 1, tool: '', carry: '', kit: KITS[type] || '' }); }
+    return (this.cache[key] = c.toDataURL());
+  },
 };
 
 const Tooltip = {
@@ -151,13 +217,20 @@ const UI = {
     onTap($('deleteBtn'), () => Game.deleteSelected());
     onTap($('buildBtn'), () => { this.cmdMode = 'build'; this.showInfo(true); Tutorial.event('buildMenu'); });
     onTap($('backBtn'), () => { this.cmdMode = ''; this.showInfo(true); });
-    onTap($('trainBtn'), () => { const b = this.selBuilding(); if (b) Game.train(b, 'villager'); });
     onTap($('rallyBtn'), () => { const b = this.selBuilding(); if (b) Game.startRally(b); });
+    onTap($('ungarrisonBtn'), () => { const b = this.selBuilding(); if (b) Game.ungarrison(b); });
+    onTap($('amoveBtn'), () => Game.startAim('amove'));
+    onTap($('patrolBtn'), () => Game.startAim('patrol'));
+    onTap($('stanceBtn'), () => Game.cycleStance());
+    onTap($('formationBtn'), () => Game.cycleFormation());
+    onTap($('garrisonBtn'), () => Game.startAim('garrison'));
+    onTap($('aimAlt'), () => Game.garrisonNearest());
+    for (let n = 0; n < CONFIG.armies; n++) onHold($(`army${n + 1}`), () => Game.tapArmy(n), () => Game.saveArmy(n));
     onTap($('reseedBtn'), () => { const b = this.selBuilding(); if (b) Game.reseed(b); });
     onTap($('autoBtn'), () => Game.toggleAutoReseed());
     onTap($('placeYes'), () => Game.confirmPlacement());
     onTap($('placeNo'), () => Game.cancelPlacement());
-    onTap($('rallyNo'), () => Game.endRally());
+    onTap($('aimNo'), () => { if (this.cmdMode === 'rally') Game.endRally(); else Game.endAim(); });
     onTap($('resumeBtn'), () => Game.resume('user'));
     onTap($('tutSkip'), () => Tutorial.finish(true));
 
@@ -196,6 +269,7 @@ const UI = {
     root.setProperty('--wood', `url(${Art.materials.wood})`);
     root.setProperty('--stone', `url(${Art.materials.stone})`);
     root.setProperty('--parch', `url(${Art.materials.parch})`);
+    root.setProperty('--armyico', `url(${Art.icons.army})`);
     for (const el of document.querySelectorAll('.ico[data-icon]')) el.style.backgroundImage = `url(${Art.icons[el.dataset.icon]})`;
   },
   setIcon(el, name) { const i = el.querySelector('.ico'); if (i && i.dataset.icon !== name) { i.dataset.icon = name; i.style.backgroundImage = `url(${Art.icons[name]})`; } },
@@ -221,6 +295,12 @@ const UI = {
     let army = false;
     for (const u of w.units) if (u.owner === 0 && u.alive && isMilitaryType(u.type)) { army = true; break; }
     $('armyBtn').classList.toggle('dim', !army);
+    for (let n = 0; n < CONFIG.armies; n++) {
+      const el = $(`army${n + 1}`), k = Game.armyUnits(n).length, badge = el.lastElementChild;
+      el.classList.toggle('empty', !k);
+      if (badge.hidden === (k > 0)) badge.hidden = k <= 0;
+      this.setText(badge, String(k));
+    }
     const pop = $('cPop');
     pop.classList.toggle('warn', pl.pop >= w.popCap(0));
     if (w.selection.length) this.showInfo(false);
@@ -277,7 +357,7 @@ const UI = {
           house: 'Gives room for 5 more people.',
         }[e.type] || def.desc;
         sub = mine ? what : `Belongs to ${pl.name}`;
-        stats = [['Attack', def.attack], ['Range', def.range], ['Armour', def.armor ? `${def.armor.melee} / ${def.armor.pierce}` : undefined], ['Housing', def.housing ? `+${def.housing}` : undefined], ['Garrison', def.garrison]].filter((q) => q[1] !== undefined);
+        stats = [['Attack', def.attack], ['Range', def.range], ['Armour', def.armor ? `${def.armor.melee} / ${def.armor.pierce}` : undefined], ['Housing', def.housing ? `+${def.housing}` : undefined], ['Inside', def.garrison ? `${e.garrison.length}/${Combat.capacity(e)}` : undefined]].filter((q) => q[1] !== undefined);
         if (def.dropoff) stats.unshift(['Takes', def.dropoff.join(', ')]);
       }
     } else if (e.kind === KIND.UNIT) {
@@ -288,7 +368,11 @@ const UI = {
       if (!e.carcass) {
         const def = e.animal ? CONFIG.animals[e.type] : CONFIG.units[e.type];
         if (e.animal) stats = [['Food', def.food], ['Speed', def.speed]];
-        else stats = [['Attack', def.attack], ['Armour', `${def.armor.melee} / ${def.armor.pierce}`], ['Speed', def.speed]];
+        else {
+          const bonus = def.bonus ? ` +${Object.entries(def.bonus).map(([k, v]) => `${v} vs ${k === 'building' ? 'buildings' : k}`).join(', ')}` : '';
+          stats = [['Attack', `${def.attack}${bonus}`], ['Range', def.range || undefined], ['Armour', `${def.armor.melee} / ${def.armor.pierce}`], ['Speed', def.speed]].filter((q) => q[1] !== undefined);
+          if (isMilitaryType(e.type) && e.owner === 0) stats.push(['Stance', CONFIG.stanceNames[e.stance]]);
+        }
         if (e.type === 'boar') stats.splice(1, 0, ['Attack', def.attack]);
         if (e.type === 'villager') stats.push(['Carry', e.carry ? `${e.carry}/${def.carry} ${e.carryRes}` : `0/${def.carry}`]);
       }
@@ -339,10 +423,9 @@ const UI = {
       box.innerHTML = '';
       box.hidden = !q.length;
       if (!q.length) return;
-      const thumb = this.queueThumb();
       q.forEach((type, k) => {
         const bt = document.createElement('button');
-        bt.style.backgroundImage = `url(${thumb})`;
+        bt.style.backgroundImage = `url(${this.queueThumb(type)})`;
         bt.setAttribute('aria-label', `Cancel ${CONFIG.units[type].name} ${k + 1}`);
         if (k === 0) { bt.appendChild(document.createElement('i')); bt.appendChild(document.createElement('b')); }
         onTap(bt, () => Game.cancelTrain(b, k));
@@ -356,15 +439,12 @@ const UI = {
       this.setText(first.lastElementChild, `${Math.ceil(Production.left(b))}s`);
     }
   },
-  queueThumb() {
-    const col = Game.world.players[0].color.id;
-    if (this.qThumbKey !== col) {
-      const c = mkCanvas(60, 60), g = c.getContext('2d');
-      g.setTransform(1.5, 0, 0, 1.5, 0, 0);
-      drawHuman(g, 20, 36, { color: col, sex: 0, look: 1, anim: 'idle', frame: 0, dir: 1, tool: '', carry: '' });
-      this.qThumb = c.toDataURL(); this.qThumbKey = col;
-    }
-    return this.qThumb;
+  queueThumb(type = 'villager') { return UnitIcons.get(type, Game.world.players[0].color.id, 60); },
+  /** Your soldiers among the selection. */
+  selMilitary() {
+    const w = Game.world;
+    if (!w) return [];
+    return w.selection.map((id) => w.entities[id]).filter((u) => u && u.kind === KIND.UNIT && u.alive && u.owner === 0 && isMilitaryType(u.type));
   },
   nameOf(e) {
     if (e.kind === KIND.BUILDING) return CONFIG.buildings[e.type].name;
@@ -385,6 +465,19 @@ const UI = {
     const o = u.order, c = u.carry ? ` (carrying ${u.carry} ${u.carryRes})` : '';
     if (!o) return u.type === 'villager' ? (u.carry ? `Idle, carrying ${u.carry} ${u.carryRes}.` : 'Idle. Tap a resource to put them to work.') : UNIT_INFO[u.type] || 'Waiting for orders.';
     if (o.type === 'move') return 'Walking.';
+    if (o.type === 'attack') {
+      const t = w.entities[o.target];
+      const nm = !t ? 'the enemy' : t.kind === KIND.BUILDING ? `a ${CONFIG.buildings[t.type].name}` : t.animal ? `a ${CONFIG.animals[t.type].name.toLowerCase()}` : `a ${CONFIG.units[t.type].name.toLowerCase()}`;
+      return u.state === 'strike' || u.state === 'aim' ? `Fighting ${nm}.` : `Going to attack ${nm}.`;
+    }
+    if (o.type === 'amove') return 'Marching, ready to fight anyone on the way.';
+    if (o.type === 'patrol') return 'On patrol, watching for enemies.';
+    if (o.type === 'garrison') { const b = w.entities[o.target]; return `Going inside the ${b ? CONFIG.buildings[b.type].name : 'building'}.`; }
+    if (o.type === 'repair') {
+      const b = w.entities[o.target], nm = b ? CONFIG.buildings[b.type].name.toLowerCase() : 'building';
+      if (u.state === 'work') return Combat.repairBlocked(w, u.owner, b) ? `Waiting for wood or stone to repair the ${nm}.` : `Repairing the ${nm}${b ? ` (${Math.floor((b.hp / b.maxHp) * 100)}%)` : ''}.`;
+      return `Walking to repair the ${nm}.`;
+    }
     if (o.type === 'drop' || u.state === 'toDrop') return `Taking ${u.carry} ${u.carryRes} to the drop-off.`;
     if (o.type === 'hunt' || u.job === 'hunt') {
       const t = w.entities[o.target];
@@ -419,6 +512,25 @@ const UI = {
     const b = w.entities[w.selection[0]];
     return b && b.kind === KIND.BUILDING && b.owner === 0 && !b.dead ? b : null;
   },
+  /** One training button per kind of person, drawn in the player's colour. */
+  makeTrainButtons() {
+    const w = Game.world, col = w.players[0].color, cm = $('cmds');
+    if (this.tbKey === col.id) return;
+    this.tbKey = col.id;
+    for (const old of cm.querySelectorAll('.tbtn')) old.remove();
+    for (const type of ['villager', 'militia', 'spearman', 'archer', 'skirmisher', 'scout']) {
+      const def = CONFIG.units[type], b = document.createElement('button');
+      b.className = 'btn cost tbtn'; b.id = `t_${type}`; b.dataset.tip = `t_${type}`; b.setAttribute('aria-label', `Train ${def.name.toLowerCase()}`);
+      const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${UnitIcons.get(type, col.id)})`; b.appendChild(ic);
+      const c = document.createElement('span'); c.className = 'c';
+      for (const [r, v] of Object.entries(def.cost)) { const ri = document.createElement('i'); ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`; c.appendChild(ri); c.appendChild(document.createTextNode(String(v))); }
+      b.appendChild(c);
+      const badge = document.createElement('em'); badge.hidden = true; b.appendChild(badge);
+      b.hidden = true;
+      onTap(b, () => { const s = this.selBuilding(); if (s) Game.train(s, type); });
+      cm.insertBefore(b, $('rallyBtn'));
+    }
+  },
   /** One button per building in the build menu, drawn in the player's colour. */
   makeBuildButtons() {
     const w = Game.world, col = w.players[0].color, key = col.id, cm = $('cmds');
@@ -444,15 +556,23 @@ const UI = {
     const units = own.filter((e) => e.kind === KIND.UNIT);
     const vills = units.filter((u) => u.type === 'villager');
     const b = own.length === 1 && own[0].kind === KIND.BUILDING ? own[0] : null, done = b && b.progress >= 1;
+    const mil = units.filter((u) => isMilitaryType(u.type));
     if (this.cmdMode === 'build' && !vills.length) this.cmdMode = '';
+    if ((this.cmdMode === 'amove' || this.cmdMode === 'patrol') && !mil.length) this.cmdMode = '';
+    if (this.cmdMode === 'garrison' && !units.length) this.cmdMode = '';
     const mode = this.cmdMode;
     this.makeBuildButtons();
+    this.makeTrainButtons();
     const list = [];
     if (mode === 'build') { for (const type of CONFIG.buildMenu) list.push(`b_${type}`); list.push('backBtn'); }
     else if (mode === '') {
       if (vills.length) list.push('buildBtn');
-      if (done && CONFIG.buildings[b.type].trains) list.push('trainBtn', 'rallyBtn');
+      const trains = done ? CONFIG.buildings[b.type].trains : null;
+      if (trains) { for (const t of trains) list.push(`t_${t}`); list.push('rallyBtn'); }
+      if (done && b.garrison.length) list.push('ungarrisonBtn');
       if (done && b.type === 'farm') { if (b.dry) list.push('reseedBtn'); list.push('autoBtn'); }
+      if (mil.length) list.push('amoveBtn', 'patrolBtn', 'stanceBtn', 'formationBtn');
+      if (units.length) list.push('garrisonBtn');
       if (units.length) list.push('stopBtn');
       if (vills.length) list.push('returnBtn');
       if (own.length) list.push('deleteBtn');
@@ -471,19 +591,38 @@ const UI = {
       const el = $(`b_${type}`), def = CONFIG.buildings[type], lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, def.cost);
       el.classList.toggle('locked', lock); el.classList.toggle('short', short);
     }
-    if (on.has('trainBtn')) {
-      const t = $('trainBtn'), q = b.queue.length, badge = t.lastElementChild;
-      t.classList.toggle('short', !!Build.missing(pl, CONFIG.units.villager.cost));
-      if (badge.hidden === (q > 0)) badge.hidden = q <= 0;
-      this.setText(badge, String(q));
+    if (on.has('rallyBtn')) {
+      for (const type of CONFIG.buildings[b.type].trains) {
+        const t = $(`t_${type}`), q = b.queue.filter((x) => x === type).length, badge = t.lastElementChild;
+        t.classList.toggle('short', !!Build.missing(pl, CONFIG.units[type].cost));
+        if (badge.hidden === (q > 0)) badge.hidden = q <= 0;
+        this.setText(badge, String(q));
+      }
       $('rallyBtn').classList.toggle('on', !!b.rally);
     }
+    if (on.has('ungarrisonBtn')) { const badge = $('ungarrisonBtn').lastElementChild; badge.hidden = false; this.setText(badge, String(b.garrison.length)); }
+    if (on.has('stanceBtn')) {
+      const s = mil[0].stance, f = mil[0].formation;
+      this.setText($('stanceBtn').lastElementChild, { aggressive: 'AGGR', defensive: 'DEF', stand: 'HOLD', passive: 'PASS' }[s]);
+      $('stanceBtn').classList.toggle('on', s !== 'aggressive');
+      this.setText($('formationBtn').lastElementChild, f.toUpperCase());
+    }
+    if (on.has('garrisonBtn')) $('garrisonBtn').classList.toggle('dim', !w.buildings.some((q) => !q.dead && q.owner === 0 && Combat.room(q) > 0));
     if (on.has('reseedBtn')) $('reseedBtn').classList.toggle('short', !!Build.missing(pl, CONFIG.farm.reseedCost));
     if (on.has('autoBtn')) { $('autoBtn').classList.toggle('on', pl.autoReseed); $('autoBtn').setAttribute('aria-pressed', pl.autoReseed ? 'true' : 'false'); }
-    const pb = $('placeBar'), rb = $('rallyBar');
-    $('hud').classList.toggle('placing', mode === 'place' || mode === 'rally');
+    const pb = $('placeBar'), rb = $('aimBar'), aim = mode === 'rally' || mode === 'amove' || mode === 'patrol' || mode === 'garrison';
+    $('hud').classList.toggle('placing', mode === 'place' || aim);
+    const barsBefore = pb.hidden + rb.hidden * 2;
     if (pb.hidden === (mode === 'place')) pb.hidden = mode !== 'place';
-    if (rb.hidden === (mode === 'rally')) rb.hidden = mode !== 'rally';
+    if (rb.hidden === aim) rb.hidden = !aim;
+    if (barsBefore !== pb.hidden + rb.hidden * 2) Game.fitLeftbar();
+    if (aim) {
+      const rb2 = mode === 'rally' ? w.entities[Game.rallying] : null;
+      const who = rb2 && rb2.kind === KIND.BUILDING && CONFIG.buildings[rb2.type].trains[0] !== 'villager' ? 'soldiers' : 'villagers';
+      this.setText($('aimText'), { rally: `Tap where new ${who} should go.`, amove: 'Tap where to march. They fight anyone on the way.', patrol: 'Tap the far end of the patrol.', garrison: 'Tap a building to go inside, or tap Nearest.' }[mode]);
+      const alt = $('aimAlt');
+      if (alt.hidden === (mode === 'garrison')) alt.hidden = mode !== 'garrison';
+    }
     if (mode === 'place') this.renderPlaceBar();
   },
   renderPlaceBar() {
@@ -556,9 +695,11 @@ const UI = {
       }
     }
   },
-  msg(text, ms = 2600) {
+  /** A short message at the top. With onTap it can be tapped (for example to look at an attack). */
+  msg(text, ms = 2600, tap) {
     const box = $('messages'), m = document.createElement('div');
-    m.className = 'msg'; m.textContent = text;
+    m.className = tap ? 'msg link alarm' : 'msg'; m.textContent = text;
+    if (tap) onTap(m, () => { tap(); m.remove(); });
     box.appendChild(m);
     while (box.children.length > 3) box.firstElementChild.remove();
     setTimeout(() => { m.style.opacity = '0'; setTimeout(() => m.remove(), 450); }, ms);

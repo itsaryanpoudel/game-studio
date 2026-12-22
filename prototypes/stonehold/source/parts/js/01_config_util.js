@@ -8,7 +8,7 @@
 
 /* =============================== CONFIG ============================== */
 const CONFIG = {
-  saveVersion: 3,
+  saveVersion: 4,
   sim: { ticksPerSecond: 20, speeds: [1, 1.5, 2] },
   tile: { w: 64, h: 32, elevationPx: 16 },
   camera: { zoomMin: 0.6, zoomMax: 1.8, zoomStart: 1, friction: 0.9, minSpeed: 0.015, menuDriftPxPerSec: 16 },
@@ -74,7 +74,30 @@ const CONFIG = {
   },
   startUnits: { villagers: 3, scouts: 1 },
   population: { limits: [50, 75, 100, 150, 200], defaultLimit: 100 },
-  combat: { highGroundBonus: 0.25, minDamage: 1 },
+  combat: {
+    highGroundBonus: 0.25, minDamage: 1,
+    scanSeconds: 0.5,             // how often idle soldiers look around for enemies
+    leash: 7,                     // defensive units chase this far from where they stood, then go back
+    strikeAt: 0.32,               // seconds into a swing when the blow lands
+    alertSeconds: 12, alertRadius: 12,   // one "under attack" message per place and time
+    garrisonHeal: 0.5,            // hit points a second for people inside a building
+    arrowsPerGarrison: 3,         // one more Town Hall arrow for every 3 people inside (5 more at most)
+  },
+  projectiles: {
+    arrow: { speed: 10, arc: 0.55, hitRadius: 0.5 },
+    javelin: { speed: 8, arc: 0.4, hitRadius: 0.5 },
+    spear: { speed: 9, arc: 0.6, hitRadius: 0.6 },
+    stuckSeconds: 3,              // a missed arrow stays in the ground this long
+  },
+  fog: { updateTicks: 5, exploredAlpha: 0.5 },
+  // Repairs cost half the building's price for all the hit points, and go at half its build speed.
+  repair: { costFactor: 0.5, speed: 0.5 },
+  damage: { fire: 0.5, heavyFire: 0.25 },
+  stances: ['aggressive', 'defensive', 'stand', 'passive'],
+  stanceNames: { aggressive: 'Aggressive', defensive: 'Defensive', stand: 'Stand ground', passive: 'Passive' },
+  formations: ['line', 'box', 'spread'],
+  formationNames: { line: 'Line', box: 'Box', spread: 'Spread' },
+  armies: 4,
   ages: [
     { id: 1, name: 'Hearth Age' },
     { id: 2, name: 'Banner Age', cost: { food: 500 }, seconds: 130 },
@@ -84,9 +107,9 @@ const CONFIG = {
   ageAdvanceNeedsBuildings: 2,
   buildings: {
     townHall: { name: 'Town Hall', age: 1, size: [4, 4], cost: { wood: 275, stone: 100 }, hp: 2400, garrison: 15, housing: 5, buildSeconds: 150, trains: ['villager'],
-      attack: 5, range: 6, armor: { melee: 3, pierce: 5 }, extraNeedsAge: 3,
+      attack: 5, range: 6, reload: 2, sight: 8, armor: { melee: 3, pierce: 5 }, extraNeedsAge: 3,
       desc: 'Trains villagers, accepts all resources, advances ages and fires arrows at enemies.' },
-    house: { name: 'House', age: 1, size: [2, 2], cost: { wood: 25 }, hp: 550, housing: 5, buildSeconds: 25, armor: { melee: 0, pierce: 7 },
+    house: { name: 'House', age: 1, size: [2, 2], cost: { wood: 25 }, hp: 550, housing: 5, buildSeconds: 25, sight: 2, armor: { melee: 0, pierce: 7 },
       desc: 'Gives room for 5 more people.' },
     mill: { name: 'Mill', age: 1, size: [2, 2], cost: { wood: 100 }, hp: 600, dropoff: ['food'], buildSeconds: 35, armor: { melee: 1, pierce: 7 },
       desc: 'Villagers drop off food here. Unlocks farms. Build it near berry bushes or farms.' },
@@ -94,13 +117,16 @@ const CONFIG = {
       desc: 'Villagers drop off wood here. Build it next to a forest.' },
     miningCamp: { name: 'Mining Camp', age: 1, size: [2, 2], cost: { wood: 100 }, hp: 600, dropoff: ['gold', 'stone'], buildSeconds: 35, armor: { melee: 1, pierce: 7 },
       desc: 'Villagers drop off gold and stone here. Build it next to a mine.' },
-    barracks: { name: 'Barracks', age: 1, size: [3, 3], cost: { wood: 175 }, hp: 1200, desc: 'Trains infantry.' },
+    barracks: { name: 'Barracks', age: 1, size: [3, 3], cost: { wood: 175 }, hp: 1200, buildSeconds: 50, sight: 5, armor: { melee: 0, pierce: 7 }, trains: ['militia', 'spearman'],
+      desc: 'Trains foot soldiers: Militia, who are good against buildings, and Spearmen, who beat horsemen.' },
     dock: { name: 'Dock', age: 1, size: [3, 3], cost: { wood: 150 }, hp: 1500, onShore: true, dropoff: ['food'], desc: 'Builds boats; fish drop-off.' },
     palisade: { name: 'Palisade', age: 1, size: [1, 1], cost: { wood: 2 }, hp: 250, desc: 'Cheap wall.' },
     farm: { name: 'Farm', age: 1, needs: 'mill', size: [3, 3], cost: { wood: 60 }, hp: 480, food: 250, buildSeconds: 15, walkable: true, armor: { melee: 0, pierce: 0 },
       desc: 'One farmer grows and harvests 250 food. Put it next to a Mill or the Town Hall for short walks.' },
-    archeryRange: { name: 'Archery Range', age: 2, size: [3, 3], cost: { wood: 175 }, hp: 1200, desc: 'Trains archers.' },
-    stable: { name: 'Stable', age: 2, size: [3, 3], cost: { wood: 175 }, hp: 1200, desc: 'Trains cavalry.' },
+    archeryRange: { name: 'Archery Range', age: 1, size: [3, 3], cost: { wood: 175 }, hp: 1200, buildSeconds: 50, sight: 5, armor: { melee: 0, pierce: 7 }, trains: ['archer', 'skirmisher'],
+      desc: 'Trains Archers, who shoot foot soldiers from afar, and Skirmishers, who beat archers.' },
+    stable: { name: 'Stable', age: 1, size: [3, 3], cost: { wood: 175 }, hp: 1200, buildSeconds: 50, sight: 5, armor: { melee: 0, pierce: 7 }, trains: ['scout'],
+      desc: 'Trains Scouts: fast riders for exploring, raiding and running down archers.' },
     blacksmith: { name: 'Blacksmith', age: 2, size: [3, 3], cost: { wood: 150 }, hp: 1500, desc: 'Attack and armour upgrades.' },
     market: { name: 'Market', age: 2, size: [4, 4], cost: { wood: 175 }, hp: 1800, desc: 'Buy and sell resources.' },
     watchTower: { name: 'Watch Tower', age: 2, size: [1, 1], cost: { wood: 25, stone: 125 }, hp: 1000, attack: 5, range: 8, desc: 'Fires arrows.' },
@@ -113,14 +139,19 @@ const CONFIG = {
     wonder: { name: 'Wonder', age: 4, size: [5, 5], cost: { wood: 1000, gold: 1000, stone: 1000 }, hp: 4800, victorySeconds: 600, desc: 'Defend it for 10 minutes to win.' },
   },
   units: {
+    // cls: what a unit counts as for bonus damage (bonus: { class: extra damage })
     villager: { name: 'Villager', cost: { food: 50 }, trainSeconds: 25, hp: 25, attack: 3, range: 0, speed: 0.8, armor: { melee: 0, pierce: 0 }, carry: 10,
-      radius: 0.2, huntDamage: 4, huntRange: 3, huntReload: 1.4 },
-    militia: { name: 'Militia', cost: { food: 60, gold: 20 }, hp: 45, attack: 5, range: 0, speed: 0.9, armor: { melee: 0, pierce: 1 }, bonus: { building: 3 } },
-    spearman: { name: 'Spearman', cost: { food: 35, wood: 25 }, hp: 45, attack: 3, range: 0, speed: 1.0, armor: { melee: 0, pierce: 0 }, bonus: { cavalry: 15 } },
+      radius: 0.2, huntDamage: 4, huntRange: 3, huntReload: 1.4, reload: 2, sight: 4, cls: ['villager'] },
+    militia: { name: 'Militia', cost: { food: 60, gold: 20 }, trainSeconds: 21, hp: 45, attack: 5, range: 0, speed: 0.9, armor: { melee: 0, pierce: 1 }, bonus: { building: 3 },
+      reload: 2, sight: 4, radius: 0.22, cls: ['infantry'] },
+    spearman: { name: 'Spearman', cost: { food: 35, wood: 25 }, trainSeconds: 22, hp: 45, attack: 3, range: 0, speed: 1.0, armor: { melee: 0, pierce: 0 }, bonus: { cavalry: 15 },
+      reload: 3, sight: 4, radius: 0.22, cls: ['infantry', 'spear'] },
     swordsman: { name: 'Swordsman', age: 3, cost: { food: 60, gold: 20 }, hp: 60, attack: 9, range: 0, speed: 0.9, armor: { melee: 1, pierce: 1 }, bonus: { infantry: 3 } },
-    archer: { name: 'Archer', cost: { wood: 25, gold: 45 }, hp: 30, attack: 4, range: 4, speed: 0.96, armor: { melee: 0, pierce: 0 }, bonus: { infantry: 2 } },
-    skirmisher: { name: 'Skirmisher', cost: { food: 25, wood: 35 }, hp: 30, attack: 2, range: 4, speed: 0.96, armor: { melee: 0, pierce: 3 }, bonus: { archer: 4 } },
-    scout: { name: 'Scout', cost: { food: 80 }, hp: 45, attack: 3, range: 0, speed: 1.5, armor: { melee: 0, pierce: 2 }, radius: 0.3, reload: 2, cavalry: true },
+    archer: { name: 'Archer', cost: { wood: 25, gold: 45 }, trainSeconds: 35, hp: 30, attack: 4, range: 4, speed: 0.96, armor: { melee: 0, pierce: 0 }, bonus: { infantry: 2 },
+      reload: 2, sight: 6, radius: 0.22, cls: ['archer'], shot: 'arrow' },
+    skirmisher: { name: 'Skirmisher', cost: { food: 25, wood: 35 }, trainSeconds: 22, hp: 30, attack: 2, range: 4, speed: 0.96, armor: { melee: 0, pierce: 3 }, bonus: { archer: 4 },
+      reload: 3, sight: 6, radius: 0.22, cls: ['archer'], shot: 'javelin' },
+    scout: { name: 'Scout', cost: { food: 80 }, trainSeconds: 30, hp: 45, attack: 3, range: 0, speed: 1.5, armor: { melee: 0, pierce: 2 }, radius: 0.3, reload: 2, sight: 7, cavalry: true, cls: ['cavalry'] },
     knight: { name: 'Knight', age: 3, cost: { food: 60, gold: 75 }, hp: 100, attack: 10, range: 0, speed: 1.35, armor: { melee: 2, pierce: 2 }, bonus: { archer: 4 } },
     horseArcher: { name: 'Horse Archer', age: 3, cost: { wood: 40, gold: 60 }, hp: 50, attack: 6, range: 4, speed: 1.4, armor: { melee: 1, pierce: 0 } },
     monk: { name: 'Monk', age: 3, cost: { gold: 100 }, hp: 30, attack: 0, range: 9, speed: 0.7, armor: { melee: 0, pierce: 0 } },
@@ -145,7 +176,7 @@ const CONFIG = {
   path: { nodesPerTick: 6000, maxNodes: 3500, shallowCost: 1.6, shallowSpeed: 0.75, repathLimit: 3, stuckSeconds: 1.5 },
   timing: { spacing: 0.62, corpseSeconds: 14, stumpSeconds: 30, dyingSeconds: 1.2 },
   // The buildings a villager can put up in this version, in build-menu order.
-  buildMenu: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm'],
+  buildMenu: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'barracks', 'archeryRange', 'stable'],
   construction: {
     // n builders finish in buildSeconds x 3 / (n + 2): 1 = 100%, 2 = 75%, 3 = 60%, 4 = 50% of the time
     teamwork: 3, reach: 0.5, helpRadius: 10, afterRadius: 10,

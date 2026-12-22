@@ -293,6 +293,184 @@ function makeMiningCamp(col) {
   return bFinish(B, [[0.15, 0.3, 0], [1.9, 0.3, 0], [1.9, 1.95, 0], [0.15, 1.95, 0], [0.18, 0.32, 38], [1.82, 0.32, 38], [1.82, 1.38, 23], [0.18, 1.38, 23], [0.18, 1.5, 54], [0.5, 1.6, 50]]);
 }
 
+/* ---------- military buildings ---------- */
+const SHINGLE = { colour: '#6e4a2c', palette: ['#9a6e46', '#7a5634', '#5e3e24', '#4a301c'] };
+/** A long timber hall on a stone footing with its ridge running along x and a gable end on the right. */
+function hallAlongX(B, x0, y0, x1, y1, wall, rise, opts = {}) {
+  const { g, P, rng } = B, foot = opts.foot ?? 8, top = foot + wall, ym = (y0 + y1) / 2, ridge = top + rise;
+  if (foot > 0) stoneBox(B, x0, y0, x1, y1, 0, foot);
+  timberWall(g, P, [x0 + 0.02, y1, foot], [x1 - x0 - 0.04, 0, 0], [0, 0, wall], 0.97, rng, opts.front || { posts: [0, 0.5, 1] });
+  timberWall(g, P, [x1, y1 - 0.02, foot], [0, -(y1 - y0 - 0.04), 0], [0, 0, wall], 0.7, rng, opts.side || { posts: [0, 0.5, 1] });
+  // the gable end above the right wall
+  polyPath(g, [P(x1, y1, top), P(x1, y0, top), P(x1, ym, ridge - 2)]); g.fillStyle = shade('#e8dcbf', 0.66); g.fill();
+  g.strokeStyle = shade('#4a301c', 0.75); g.lineWidth = 2.4 * SS;
+  { const a = P(x1, ym, top), b = P(x1, ym, ridge - 3); line(g, a[0], a[1], b[0], b[1]); const c = P(x1, y1 - 0.15, top), d = P(x1, ym, ridge - 8), e = P(x1, y0 + 0.15, top); line(g, c[0], c[1], d[0], d[1]); line(g, e[0], e[1], d[0], d[1]); }
+  if (opts.loft) { const a = P(x1, ym + 0.14, top + 4), b = P(x1, ym - 0.14, top + 4), c = P(x1, ym - 0.14, top + 13), d = P(x1, ym + 0.14, top + 13); polyPath(g, [a, b, c, d]); g.fillStyle = '#2a1c12'; g.fill(); g.strokeStyle = '#4a301c'; g.lineWidth = 1.6 * SS; g.stroke(); }
+  const ov = 0.1, roof = opts.roof || {};
+  thatchFace(g, P, [[x0 - ov, y0 - ov, top], [x1 + ov, y0 - ov, top], [x1 + ov, ym, ridge], [x0 - ov, ym, ridge]], [0, -1, -rise / ((y1 - y0) / 2)], 0.78, rng, roof);
+  thatchFace(g, P, [[x0 - ov, y1 + ov, top], [x1 + ov, y1 + ov, top], [x1 + ov, ym, ridge], [x0 - ov, ym, ridge]], [0, 1, -rise / ((y1 - y0) / 2)], 1.0, rng, roof);
+  g.strokeStyle = '#3a2414'; g.lineWidth = 3 * SS; { const a = P(x0 - ov, ym, ridge + 1), b = P(x1 + ov, ym, ridge + 1); line(g, a[0], a[1], b[0], b[1]); }
+  return { top, ridge, ym };
+}
+/** A round shield seen face-on in the plane of a wall facing +y (or +x when side is true). */
+function wallShield(g, P, x, y, z, r, col, side) {
+  const pts = [];
+  for (let q = 0; q < 16; q++) { const t = (q / 16) * TAU, u = Math.cos(t) * r, v = Math.sin(t) * r * 32; pts.push(side ? P(x, y - u, z + v) : P(x + u, y, z + v)); }
+  polyPath(g, pts); g.fillStyle = '#4a2e18'; g.fill();
+  const inner = pts.map((p, q) => { const c = side ? P(x, y, z) : P(x, y, z); return [lerp(c[0], p[0], 0.84), lerp(c[1], p[1], 0.84)]; });
+  polyPath(g, inner); g.fillStyle = side ? col.dark : col.main; g.fill();
+  const c = P(x, y, z); g.fillStyle = '#c4c8cf'; circle(g, c[0], c[1], r * 7 * SS); g.fill();
+}
+/** Barracks: a long timber hall with a shingle roof, a weapon rack and a straw practice dummy in the yard. */
+function makeBarracks(col) {
+  const B = bCanvas(3, 3, 104, 9191), { g, P, S, rng } = B;
+  bShadow(B, [[0.3, 0.3, 2.7, 1.8, 72]], [[2.3, 2.45, 26], [1.0, 2.5, 18]]);
+  // trodden practice yard
+  polyPath(g, [P(0.15, 1.75, 0), P(2.9, 1.75, 0), P(2.9, 2.9, 0), P(0.15, 2.9, 0)]); g.fillStyle = 'rgba(128,100,66,0.38)'; g.fill();
+  for (let q = 0; q < 160; q++) { const p = P(0.2 + rng.next() * 2.65, 1.85 + rng.next() * 1.0, 0); g.fillStyle = rng.next() < 0.5 ? 'rgba(90,66,40,0.5)' : 'rgba(200,176,130,0.45)'; g.fillRect(p[0], p[1], 1.4 * S, 0.9 * S); }
+  hallAlongX(B, 0.3, 0.3, 2.7, 1.8, 30, 30, {
+    front: { posts: [0, 0.2, 0.4, 0.6, 0.8, 1], braces: [[0, 0.05, 0.2, 0.45], [1, 0.05, 0.8, 0.45]], windows: [[0.06, 0.15, 0.55, 0.85], [0.65, 0.74, 0.55, 0.85], [0.85, 0.94, 0.55, 0.85]], door: [0.42, 0.58, 0.88] },
+    side: { posts: [0, 0.5, 1], windows: [[0.2, 0.36, 0.55, 0.82], [0.64, 0.8, 0.55, 0.82]] },
+    roof: SHINGLE,
+  });
+  // shields hung on the front wall in the team's colour
+  for (const x of [0.62, 1.95]) wallShield(g, P, x, 1.8, 28, 0.11, col, false);
+  // a weapon rack: two posts, a rail, spears leaning on it
+  {
+    post(B, 0.55, 2.35, 0, 15, 2); post(B, 1.35, 2.35, 0, 15, 2);
+    const a = P(0.55, 2.35, 14), b = P(1.35, 2.35, 14); g.strokeStyle = '#3a2414'; g.lineWidth = 2 * S; line(g, a[0], a[1], b[0], b[1]);
+    for (let q = 0; q < 6; q++) {
+      const x = 0.62 + q * 0.13, f = P(x, 2.48, 0), t = P(x - 0.02, 2.3, 34);
+      g.strokeStyle = '#5a3a20'; g.lineWidth = 1.2 * S; line(g, f[0], f[1], t[0], t[1]);
+      polyPath(g, [[t[0] - 1.2 * S, t[1] + 1 * S], [t[0], t[1] - 4.5 * S], [t[0] + 1.2 * S, t[1] + 1 * S]]); g.fillStyle = '#c4c8cf'; g.fill();
+    }
+    g.strokeStyle = '#3a2414'; g.lineWidth = 1.6 * S; line(g, a[0], a[1] + 4 * S, b[0], b[1] + 4 * S);
+  }
+  // a straw practice dummy on a post
+  {
+    post(B, 2.3, 2.45, 0, 26, 1.8);
+    const c = P(2.3, 2.45, 18);
+    g.beginPath(); g.ellipse(c[0], c[1], 4.6 * S, 7 * S, 0, 0, TAU); g.fillStyle = '#d8b866'; g.fill(); g.strokeStyle = 'rgba(90,64,20,0.8)'; g.lineWidth = 0.8 * S; g.stroke();
+    for (let q = 0; q < 3; q++) { g.strokeStyle = '#8a6a2a'; line(g, c[0] - 4 * S, c[1] - 3 * S + q * 3 * S, c[0] + 4 * S, c[1] - 3 * S + q * 3 * S); }
+    const h = P(2.3, 2.45, 29); g.fillStyle = '#e2c372'; circle(g, h[0], h[1], 3 * S); g.fill(); g.stroke();
+    const l = P(2.12, 2.6, 22), r = P(2.48, 2.3, 22); g.strokeStyle = '#3a2414'; g.lineWidth = 1.8 * S; line(g, l[0], l[1], r[0], r[1]);
+    g.fillStyle = col.main; g.fillRect(c[0] - 4 * S, c[1] + 1 * S, 8 * S, 2.4 * S);
+  }
+  { const p = P(2.75, 2.1, 0); drawBarrel(g, p[0], p[1], rng); }
+  bPole(B, 0.2, 2.0, 0, 66, 'hang');
+  return bFinish(B, [[0.3, 0.3, 0], [2.7, 0.3, 0], [2.7, 1.8, 0], [0.3, 1.8, 0], [0.2, 0.2, 38], [2.8, 0.2, 38], [2.8, 1.9, 38], [0.2, 1.9, 38],
+    [0.2, 1.05, 70], [2.8, 1.05, 70], [0.2, 2.0, 70], [0.55, 2.5, 36], [2.3, 2.45, 33], [2.85, 2.9, 0], [0.15, 2.9, 0]]);
+}
+/** A straw target on an A-frame stand, its face towards +y. */
+function strawTarget(B, x, y, col) {
+  const { g, P, S } = B, cz = 15, r = 0.17;
+  const a = P(x - 0.1, y - 0.12, 0), b = P(x, y - 0.03, 20), c = P(x + 0.1, y - 0.12, 0), d = P(x, y - 0.18, 0);
+  g.strokeStyle = '#3a2414'; g.lineWidth = 1.8 * S; line(g, a[0], a[1], b[0], b[1]); line(g, c[0], c[1], b[0], b[1]); line(g, d[0], d[1], b[0], b[1]);
+  const ring = (k, fill) => {
+    const pts = [];
+    for (let q = 0; q < 20; q++) { const t = (q / 20) * TAU; pts.push(P(x + Math.cos(t) * r * k, y, cz + Math.sin(t) * r * k * 36)); }
+    polyPath(g, pts); g.fillStyle = fill; g.fill();
+  };
+  ring(1.08, '#6e5320'); ring(1, '#e0c47a'); ring(0.78, '#f1ead4'); ring(0.58, col.main); ring(0.36, '#f1ead4'); ring(0.18, '#e8b02a');
+  // straw texture and a couple of arrows stuck in it
+  g.strokeStyle = 'rgba(120,90,30,0.5)'; g.lineWidth = 0.6 * S;
+  for (let q = 0; q < 10; q++) { const t = (q / 10) * TAU, p0 = P(x + Math.cos(t) * r * 0.8, y, cz + Math.sin(t) * r * 0.8 * 36), p1 = P(x + Math.cos(t) * r * 1.02, y, cz + Math.sin(t) * r * 1.02 * 36); line(g, p0[0], p0[1], p1[0], p1[1]); }
+  for (const [dx, dz] of [[0.04, 3], [-0.07, -2]]) { const p = P(x + dx, y, cz + dz), q = P(x + dx + 0.04, y + 0.2, cz + dz + 2); g.strokeStyle = '#8a6a42'; g.lineWidth = 1 * S; line(g, p[0], p[1], q[0], q[1]); g.strokeStyle = '#efe6d2'; g.lineWidth = 1.6 * S; line(g, q[0], q[1], q[0] - 1.5 * S, q[1] + 1.2 * S); }
+}
+function hayBale(B, x, y, z = 0) {
+  const { g, P, S, rng } = B, w = 0.2, d = 0.13, h = 8;
+  polyPath(g, [P(x - w, y - d, z + h), P(x + w, y - d, z + h), P(x + w, y + d, z + h), P(x - w, y + d, z + h)]); g.fillStyle = '#e6c870'; g.fill();
+  polyPath(g, [P(x - w, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x - w, y + d, z + h)]); g.fillStyle = '#cfa94e'; g.fill();
+  polyPath(g, [P(x + w, y + d, z), P(x + w, y - d, z), P(x + w, y - d, z + h), P(x + w, y + d, z + h)]); g.fillStyle = '#a8863a'; g.fill();
+  g.strokeStyle = 'rgba(110,80,24,0.55)'; g.lineWidth = 0.6 * S;
+  for (let q = 0; q < 14; q++) { const s = rng.next(), a = P(x - w + 2 * w * s, y + d, z + 1 + rng.next() * (h - 2)); line(g, a[0], a[1], a[0] + 2 * S, a[1] - 0.6 * S); }
+  g.strokeStyle = '#7a5a20'; g.lineWidth = 0.8 * S;
+  for (const s of [0.3, 0.7]) { const a = P(x - w + 2 * w * s, y + d, z), b = P(x - w + 2 * w * s, y + d, z + h), c = P(x - w + 2 * w * s, y - d, z + h); line(g, a[0], a[1], b[0], b[1]); line(g, b[0], b[1], c[0], c[1]); }
+}
+function railFence(B, pts, h = 10) {
+  const { g, P, S } = B;
+  for (let q = 0; q < pts.length - 1; q++) {
+    const [x0, y0] = pts[q], [x1, y1] = pts[q + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 0.45));
+    for (let k = 0; k <= n; k++) post(B, lerp(x0, x1, k / n), lerp(y0, y1, k / n), 0, h + 1, 1.6);
+    for (const z of [h * 0.45, h]) { const a = P(x0, y0, z), b = P(x1, y1, z); g.strokeStyle = '#3a2414'; g.lineWidth = 1.7 * S; line(g, a[0], a[1], b[0], b[1]); g.strokeStyle = '#8a6440'; g.lineWidth = 0.7 * S; line(g, a[0], a[1] - 0.4 * S, b[0], b[1] - 0.4 * S); }
+  }
+}
+/** Archery Range: an open shed with bows and quivers, two straw targets, hay bales and a rail fence. */
+function makeArcheryRange(col) {
+  const B = bCanvas(3, 3, 78, 9292), { g, P, S, rng } = B;
+  bShadow(B, [[0.25, 0.3, 1.65, 1.2, 44]], [[2.2, 0.6, 22], [2.8, 0.6, 22]], 0.36);
+  polyPath(g, [P(0.1, 0.1, 0), P(2.9, 0.1, 0), P(2.9, 2.9, 0), P(0.1, 2.9, 0)]); g.fillStyle = 'rgba(176,150,96,0.34)'; g.fill();
+  for (let q = 0; q < 170; q++) { const p = P(0.2 + rng.next() * 2.6, 0.2 + rng.next() * 2.6, 0); g.fillStyle = rng.next() < 0.5 ? 'rgba(120,96,56,0.4)' : 'rgba(226,206,150,0.4)'; g.fillRect(p[0], p[1], 1.3 * S, 0.8 * S); }
+  // a shooting line marked with pegs and a rope
+  { const a = P(0.3, 2.3, 2), b = P(2.7, 2.3, 2); g.strokeStyle = 'rgba(240,230,200,0.8)'; g.lineWidth = 0.9 * S; line(g, a[0], a[1], b[0], b[1]); for (const x of [0.3, 1.1, 1.9, 2.7]) post(B, x, 2.3, 0, 4, 1.4); }
+  // the shed: plank back wall, open front, lean-to roof
+  plankFace(g, P, [0.3, 0.4, 0], [1.3, 0, 0], [0, 0, 38], 0.96, rng);
+  plankFace(g, P, [1.6, 1.2, 0], [0, -0.8, 0], [0, 0, 26], 0.66, rng);
+  // bows and quivers hung on the back wall, a barrel of arrows
+  for (let q = 0; q < 4; q++) {
+    const x = 0.45 + q * 0.2, a = P(x, 0.42, 30), b = P(x, 0.42, 12);
+    g.strokeStyle = '#5a3a20'; g.lineWidth = 1.6 * S; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(a[0] + 5 * S, (a[1] + b[1]) / 2, b[0], b[1]); g.stroke();
+    g.strokeStyle = 'rgba(240,236,220,0.9)'; g.lineWidth = 0.5 * S; line(g, a[0], a[1], b[0], b[1]);
+  }
+  for (const x of [1.3, 1.45]) { const a = P(x, 0.42, 26), b = P(x, 0.42, 12); g.strokeStyle = '#6a4424'; g.lineWidth = 3.4 * S; line(g, a[0], a[1], b[0], b[1]); g.strokeStyle = '#efe6d2'; g.lineWidth = 1 * S; line(g, a[0] - 1 * S, a[1] - 1 * S, a[0] - 1 * S, a[1] - 4 * S); line(g, a[0] + 1 * S, a[1] - 1 * S, a[0] + 1 * S, a[1] - 4 * S); }
+  { const p = P(0.6, 0.85, 0); drawBarrel(g, p[0], p[1], rng); for (let q = 0; q < 5; q++) { g.strokeStyle = '#8a6a42'; g.lineWidth = 0.8 * S; line(g, p[0] - 2 * S + q * S, p[1] - 10 * S, p[0] - 3 * S + q * 1.5 * S, p[1] - 16 * S); g.strokeStyle = '#efe6d2'; g.lineWidth = 1.4 * S; line(g, p[0] - 3 * S + q * 1.5 * S, p[1] - 16 * S, p[0] - 3 * S + q * 1.5 * S, p[1] - 18 * S); } }
+  post(B, 0.32, 1.2, 0, 27); post(B, 1.58, 1.2, 0, 27);
+  thatchFace(g, P, [[0.18, 1.34, 26], [1.72, 1.34, 26], [1.72, 0.3, 42], [0.18, 0.3, 42]], [0, 1, -0.6], 0.95, rng, Object.assign({ courses: false }, SHINGLE));
+  polyPath(g, [P(1.72, 1.34, 26), P(1.72, 0.3, 42), P(1.72, 0.3, 39), P(1.72, 1.34, 23)]); g.fillStyle = '#3a2414'; g.fill();
+  // targets and bales
+  hayBale(B, 2.05, 0.42); hayBale(B, 2.6, 0.42); hayBale(B, 2.32, 0.42, 8);
+  strawTarget(B, 2.05, 0.75, col); strawTarget(B, 2.6, 0.75, col);
+  railFence(B, [[2.9, 0.2], [2.9, 2.9], [0.2, 2.9]]);
+  hayBale(B, 0.55, 2.62);
+  bPole(B, 0.2, 1.5, 0, 60, 'pennant');
+  return bFinish(B, [[0.1, 0.1, 0], [2.9, 0.1, 0], [2.9, 2.9, 0], [0.1, 2.9, 0], [0.18, 0.3, 44], [1.72, 0.3, 44], [1.72, 1.34, 28], [0.2, 1.5, 62], [2.05, 0.75, 22], [2.6, 0.75, 22], [2.9, 2.9, 12], [2.9, 0.2, 12]]);
+}
+/** Stable: a thatched barn with stalls and half doors, horses looking out, a trough, hay and a paddock fence. */
+function makeStable(col) {
+  const B = bCanvas(3, 3, 96, 9393), { g, P, S, rng } = B;
+  bShadow(B, [[0.3, 0.3, 2.7, 1.65, 66]], [[2.4, 2.3, 12]]);
+  polyPath(g, [P(0.15, 1.6, 0), P(2.9, 1.6, 0), P(2.9, 2.9, 0), P(0.15, 2.9, 0)]); g.fillStyle = 'rgba(112,86,50,0.4)'; g.fill();
+  for (let q = 0; q < 120; q++) { const p = P(0.2 + rng.next() * 2.6, 1.7 + rng.next() * 1.1, 0); g.fillStyle = rng.next() < 0.6 ? 'rgba(214,186,104,0.6)' : 'rgba(80,60,34,0.45)'; g.fillRect(p[0], p[1], 1.8 * S, 0.7 * S); }
+  const { top } = hallAlongX(B, 0.3, 0.3, 2.7, 1.65, 28, 30, {
+    foot: 0, loft: true,
+    front: { posts: [0, 0.25, 0.5, 0.75, 1], braces: [] },
+    side: { posts: [0, 0.5, 1], braces: [[0, 0.05, 0.5, 0.45], [1, 0.05, 0.5, 0.45]] },
+  });
+  // four stalls along the front: dark openings over half doors, a horse in two of them
+  const horse = ['#6a4426', '#3a2818', '#a07448', '#d8d0c0'];
+  for (let q = 0; q < 4; q++) {
+    const x0 = 0.42 + q * 0.6, x1 = x0 + 0.36, y = 1.65;
+    polyPath(g, [P(x0, y, 10), P(x1, y, 10), P(x1, y, 24), P(x0, y, 24)]); g.fillStyle = '#1e140c'; g.fill();
+    if (q === 0 || q === 2) {
+      const hc = horse[(q + col.id.length) % horse.length], m = P((x0 + x1) / 2, y + 0.02, 16);
+      g.fillStyle = hc; g.beginPath(); g.ellipse(m[0] + 1 * S, m[1] - 2 * S, 3.6 * S, 5.4 * S, -0.25, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(m[0] - 1.2 * S, m[1] + 3.2 * S, 2.6 * S, 2 * S, -0.3, 0, TAU); g.fill();
+      g.fillStyle = shade(hc, 0.6); polyPath(g, [[m[0] - 1 * S, m[1] - 7 * S], [m[0] + 0.2 * S, m[1] - 10.5 * S], [m[0] + 1.2 * S, m[1] - 6.6 * S]]); g.fill();
+      g.fillStyle = '#120a06'; circle(g, m[0] - 0.4 * S, m[1] - 3 * S, 0.7 * S); g.fill();
+      g.fillStyle = col.main; g.fillRect(m[0] - 2.6 * S, m[1] - 1 * S, 5 * S, 1.2 * S);
+    }
+    plankFace(g, P, [x0, y + 0.01, 0], [x1 - x0, 0, 0], [0, 0, 11], 0.9, rng, '#7a5634');
+    g.strokeStyle = '#3a2414'; g.lineWidth = 1.2 * S; { const a = P(x0, y + 0.01, 1), b = P(x1, y + 0.01, 10); line(g, a[0], a[1], b[0], b[1]); }
+  }
+  thatchFace(g, P, [[0.2, 0.2, top], [2.8, 0.2, top], [2.8, 0.975, top + 30], [0.2, 0.975, top + 30]], [0, -1, -44], 0.78, rng);
+  thatchFace(g, P, [[0.2, 1.75, top], [2.8, 1.75, top], [2.8, 0.975, top + 30], [0.2, 0.975, top + 30]], [0, 1, -44], 1.0, rng);
+  { const a = P(0.2, 0.975, top + 31), b = P(2.8, 0.975, top + 31); g.strokeStyle = '#5a3f16'; g.lineWidth = 3 * S; line(g, a[0], a[1], b[0], b[1]); }
+  // a water trough and a hay pile
+  {
+    const x0 = 0.6, x1 = 1.25, y0 = 2.0, y1 = 2.16, h = 6;
+    polyPath(g, [P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, h), P(x0, y1, h)]); g.fillStyle = '#6a4a2c'; g.fill();
+    polyPath(g, [P(x1, y1, 0), P(x1, y0, 0), P(x1, y0, h), P(x1, y1, h)]); g.fillStyle = '#4a321c'; g.fill();
+    polyPath(g, [P(x0 + 0.03, y0 + 0.03, h), P(x1 - 0.03, y0 + 0.03, h), P(x1 - 0.03, y1 - 0.03, h), P(x0 + 0.03, y1 - 0.03, h)]); g.fillStyle = '#5a8aa8'; g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.4)'; const p = P(0.9, 2.07, h); g.fillRect(p[0], p[1], 5 * S, 0.8 * S);
+  }
+  for (let q = 0; q < 50; q++) { const p = P(2.05 + rng.next() * 0.4, 2.05 + rng.next() * 0.3, 0), hh = (1 - Math.hypot(rng.next() - 0.5, 0)) * 10; g.strokeStyle = rng.next() < 0.5 ? '#e2c372' : '#b08a3a'; g.lineWidth = 0.9 * S; line(g, p[0], p[1] - hh * S * 0.4, p[0] + (rng.next() - 0.5) * 6 * S, p[1] - hh * S); }
+  hayBale(B, 1.7, 2.1);
+  railFence(B, [[0.2, 2.85], [2.85, 2.85], [2.85, 1.75]]);
+  bPole(B, 2.8, 1.8, 0, 62, 'hang');
+  return bFinish(B, [[0.3, 0.3, 0], [2.7, 0.3, 0], [2.7, 1.65, 0], [0.3, 1.65, 0], [0.2, 0.2, 28], [2.8, 0.2, 28], [2.8, 1.75, 28], [0.2, 1.75, 28],
+    [0.2, 0.975, 60], [2.8, 0.975, 60], [2.8, 1.8, 66], [0.2, 2.85, 0], [2.85, 2.85, 0], [2.85, 2.85, 12]]);
+}
+
 /* ---------- construction stages and rubble, for any footprint ---------- */
 function groundPatch(B, inset, col, alpha, dots) {
   const { g, P, S, rng, w, h } = B;
@@ -538,6 +716,50 @@ function makeCmdIcon(name) {
       for (let q = 0; q < 4; q++) for (const s of [-1, 1]) { g.beginPath(); g.ellipse(32 + s * 4, 22 + q * 6, 3, 5, s * 0.5, 0, TAU); g.fillStyle = '#f0c95a'; g.fill(); g.strokeStyle = 'rgba(20,10,2,0.7)'; g.lineWidth = 1.2; g.stroke(); }
       break;
     }
+    case 'amove': { // a sword pointing forward with a marching arrow
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 8; line(g, 10, 54, 34, 30);
+      g.strokeStyle = '#d9dde3'; g.lineWidth = 4.5; line(g, 10, 54, 34, 30);
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 7; line(g, 6, 44, 20, 58);
+      g.strokeStyle = '#c9a24a'; g.lineWidth = 3.5; line(g, 6, 44, 20, 58);
+      polyPath(g, [[30, 18], [56, 8], [46, 34]]); g.fillStyle = '#ff7a52'; g.fill(); outline(2.5);
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 8; line(g, 32, 32, 46, 20); g.strokeStyle = '#ff7a52'; g.lineWidth = 4; line(g, 32, 32, 46, 20);
+      break;
+    }
+    case 'patrol': { // two arrows chasing each other round a loop
+      for (const [a0, a1, col] of [[-0.3, 2.6, '#7ac8ff'], [2.85, 5.75, '#7ac8ff']]) {
+        g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 9; g.beginPath(); g.ellipse(32, 32, 22, 15, 0, a0, a1); g.stroke();
+        g.strokeStyle = col; g.lineWidth = 4.5; g.beginPath(); g.ellipse(32, 32, 22, 15, 0, a0, a1); g.stroke();
+        const x = 32 + Math.cos(a1) * 22, y = 32 + Math.sin(a1) * 15, tx = -Math.sin(a1) * 22, ty = Math.cos(a1) * 15, l = Math.hypot(tx, ty), ux = tx / l, uy = ty / l;
+        polyPath(g, [[x + ux * 9, y + uy * 9], [x - uy * 8, y + ux * 8], [x + uy * 8, y - ux * 8]]); g.fillStyle = col; g.fill(); outline(2);
+      }
+      break;
+    }
+    case 'stance': { // a kite shield with a sword behind it
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 7; line(g, 46, 6, 46, 58); g.strokeStyle = '#d9dde3'; g.lineWidth = 3.5; line(g, 46, 6, 46, 54);
+      g.strokeStyle = '#c9a24a'; g.lineWidth = 4; line(g, 38, 46, 54, 46);
+      g.beginPath(); g.moveTo(10, 12); g.lineTo(38, 12); g.lineTo(38, 30); g.quadraticCurveTo(38, 48, 24, 58); g.quadraticCurveTo(10, 48, 10, 30); g.closePath();
+      g.fillStyle = '#5b7fc4'; g.fill(); outline(3);
+      g.strokeStyle = '#f2e6c8'; g.lineWidth = 3.5; line(g, 24, 15, 24, 52); line(g, 13, 28, 35, 28);
+      break;
+    }
+    case 'formation': { // soldiers in rows
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) {
+        const x = 12 + q * 13 + (r % 2) * 3, y = 16 + r * 15;
+        g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fillStyle = r === 0 ? '#e07a4a' : r === 1 ? '#d8b866' : '#7ac8ff'; g.fill(); outline(2);
+      }
+      break;
+    }
+    case 'garrison': case 'ungarrison': { // a tower with an arrow going in or out of its door
+      polyPath(g, [[10, 58], [10, 20], [16, 20], [16, 12], [22, 12], [22, 20], [28, 20], [28, 12], [34, 12], [34, 20], [40, 20], [40, 58]]);
+      g.fillStyle = '#a39a89'; g.fill(); outline(3);
+      g.strokeStyle = 'rgba(40,30,20,0.5)'; g.lineWidth = 1.5; for (const y of [30, 40, 50]) line(g, 12, y, 38, y);
+      g.beginPath(); g.moveTo(19, 58); g.lineTo(19, 44); g.arc(25, 44, 6, Math.PI, 0); g.lineTo(31, 58); g.closePath(); g.fillStyle = '#2a1c12'; g.fill();
+      const out = name === 'ungarrison', y = 46, a = out ? 30 : 60, b = out ? 60 : 30, dir = out ? 1 : -1;
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 9; line(g, a, y, b - dir * 6, y);
+      g.strokeStyle = out ? '#ffd36a' : '#9fe08a'; g.lineWidth = 4.5; line(g, a, y, b - dir * 6, y);
+      polyPath(g, [[b + dir * 2, y], [b - dir * 9, y - 9], [b - dir * 9, y + 9]]); g.fillStyle = out ? '#ffd36a' : '#9fe08a'; g.fill(); outline(2);
+      break;
+    }
     case 'back': {
       g.beginPath(); g.moveTo(44, 12); g.lineTo(20, 32); g.lineTo(44, 52);
       g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 13; g.stroke(); g.strokeStyle = '#f6e7c1'; g.lineWidth = 7; g.stroke();
@@ -581,7 +803,7 @@ const BuildArt = {
     const key = `${type}|${col.id}`;
     let sp = this.sprites[key];
     if (!sp) {
-      const make = { house: makeHouse, mill: makeMill, lumberCamp: makeLumberCamp, miningCamp: makeMiningCamp }[type];
+      const make = { house: makeHouse, mill: makeMill, lumberCamp: makeLumberCamp, miningCamp: makeMiningCamp, barracks: makeBarracks, archeryRange: makeArcheryRange, stable: makeStable }[type];
       sp = this.sprites[key] = make ? make(col) : Art.getTownHall(col);
     }
     return sp;
@@ -615,7 +837,7 @@ const BuildArt = {
   },
   /** Draws the common buildings for the colours in play ahead of time. */
   prewarm(world) {
-    for (const pl of world.players) for (const t of ['house', 'mill', 'lumberCamp', 'miningCamp']) this.get(t, pl.color);
+    for (const pl of world.players) for (const t of ['house', 'mill', 'lumberCamp', 'miningCamp', 'barracks', 'archeryRange', 'stable']) this.get(t, pl.color);
     this.foundation(2, 2); this.scaffold(2, 2); this.foundation(3, 3);
   },
 };

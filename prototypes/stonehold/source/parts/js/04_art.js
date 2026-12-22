@@ -332,7 +332,34 @@ function makeWaterFx() {
   const gr = pg.createRadialGradient(16 * S, 16 * S, 1, 16 * S, 16 * S, 16 * S);
   gr.addColorStop(0, 'rgba(206,202,196,0.75)'); gr.addColorStop(0.55, 'rgba(176,172,166,0.38)'); gr.addColorStop(1, 'rgba(160,156,150,0)');
   pg.fillStyle = gr; pg.fillRect(0, 0, puff.width, puff.height);
-  return { ring, streaks, glint, puff };
+  const smoke = mkCanvas(32 * S, 32 * S), sg = smoke.getContext('2d');
+  const sr = sg.createRadialGradient(16 * S, 16 * S, 1, 16 * S, 16 * S, 16 * S);
+  sr.addColorStop(0, 'rgba(46,40,36,0.85)'); sr.addColorStop(0.55, 'rgba(56,50,46,0.45)'); sr.addColorStop(1, 'rgba(60,54,50,0)');
+  sg.fillStyle = sr; sg.fillRect(0, 0, smoke.width, smoke.height);
+  return { ring, streaks, glint, puff, smoke, flames: makeFlames() };
+}
+/** Six frames of a flickering flame, about 16 x 26 pixels, the base at the bottom centre. */
+function makeFlames() {
+  const S = SS, out = [];
+  for (let f = 0; f < 6; f++) {
+    const c = mkCanvas(18 * S, 28 * S), g = c.getContext('2d'), rng = new RNG(700 + f);
+    g.translate(9 * S, 27 * S); g.scale(S, S);
+    const tongue = (w, h, sway, col) => {
+      g.beginPath(); g.moveTo(-w, 0);
+      g.bezierCurveTo(-w * 1.1, -h * 0.45, sway - w * 0.3, -h * 0.7, sway, -h);
+      g.bezierCurveTo(sway + w * 0.35, -h * 0.68, w * 1.1, -h * 0.42, w, 0);
+      g.closePath(); g.fillStyle = col; g.fill();
+    };
+    const sw = Math.sin(f * 1.05) * 2.2;
+    g.globalAlpha = 0.9;
+    tongue(7, 22 + rng.next() * 4, sw, '#d23a12');
+    tongue(5.2, 17 + rng.next() * 4, -sw * 0.7, '#f07a1a');
+    tongue(3.4, 11 + rng.next() * 3, sw * 0.5, '#ffc93a');
+    tongue(1.8, 6 + rng.next() * 2, 0, '#fff3b0');
+    g.globalAlpha = 1;
+    out.push({ c, ax: 9 * S, ay: 27 * S, w: c.width, h: c.height });
+  }
+  return out;
 }
 
 /* ---------- small ground decorations (1x, painted into the terrain) ---------- */
@@ -921,7 +948,7 @@ const Art = {
     for (const n of ['food', 'wood', 'gold', 'stone', 'pop', 'age', 'pause', 'play', 'menu', 'townhall', 'deselect', 'box', 'idle', 'army', 'stop', 'return', 'delete']) this.icons[n] = makeIcon(n);
     UnitArt.init();
     BuildArt.init();
-    for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel']) this.icons[n] = makeCmdIcon(n).toDataURL();
+    for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel', 'amove', 'patrol', 'stance', 'formation', 'garrison', 'ungarrison']) this.icons[n] = makeCmdIcon(n).toDataURL();
     this.materials = { wood: makeMaterial('wood'), stone: makeMaterial('stone'), parch: makeMaterial('parch') };
     this.ready = true;
     progress(1);

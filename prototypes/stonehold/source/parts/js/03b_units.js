@@ -6,7 +6,7 @@ const TPS = CONFIG.sim.ticksPerSecond, DT = 1 / TPS;
 const RES_TYPES = { tree: 1, gold: 1, stone: 1, berry: 1, fish: 1 };
 const JOB_OF = { tree: 'chop', gold: 'mine', stone: 'mine', berry: 'forage', fish: 'fish' };
 const RATE_OF = { tree: 'chop', gold: 'gold', stone: 'stone', berry: 'forage', fish: 'fish' };
-const UNIT_HIT = { villager: [-8, -27, 8, 3], scout: [-14, -38, 14, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
+const UNIT_HIT = { villager: [-8, -27, 8, 3], militia: [-9, -28, 9, 3], spearman: [-9, -30, 9, 3], archer: [-9, -28, 9, 3], skirmisher: [-9, -28, 9, 3], scout: [-14, -38, 14, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
 
 class Unit {
   constructor(p) {
@@ -17,9 +17,12 @@ class Unit {
       order: null, target: -1, job: '', carry: 0, carryRes: '', workAcc: 0, last: null,
       path: null, pi: 0, goal: null, waiting: false, queued: false, stuck: 0, bestD: 1e9, repaths: 0, navVer: 0, partial: false, group: null,
       vx: 0, vy: 0, ox: 0, oy: 0, cool: 0, home: null, wanderT: 0, angry: -1, calmT: 0, attackers: null, retarget: 0,
+      inside: -1, stance: 'aggressive', formation: 'line', hurtAt: -1e9, scanT: 0, lastAttacker: -1, striking: -1, guard: null,
     }, p);
   }
   get alive() { return !this.dead && !this.carcass && this.state !== 'dying'; }
+  /** Out in the world (not sheltering inside a building). */
+  get out() { return this.inside < 0; }
   /** The tool a villager holds while walking to, or standing at, their work. */
   toolLook() {
     if (this.type !== 'villager' || !this.order) return '';
@@ -241,16 +244,41 @@ const Paths = {
   },
 };
 
-/* ------------------------------- spears ------------------------------- */
+/* ------------------------- spears, arrows and javelins ------------------------- */
+/* A fixed pool, reused, so a battle allocates nothing. Hunting spears follow the animal;
+   arrows and javelins fly at the spot the target stood on and miss if it has moved off it.
+   A missed arrow stays stuck in the ground for a few seconds. */
 class ShotPool {
-  constructor(n) { this.list = Array.from({ length: n }, () => ({ on: false, x0: 0, y0: 0, x: 0, y: 0, t: 0, dur: 0, target: -1, from: -1, dmg: 0, arc: 0 })); }
-  fire(from, target, dmg) {
-    const s = this.list.find((q) => !q.on) || this.list[0];
-    const d = Math.hypot(target.x - from.x, target.y - from.y);
-    Object.assign(s, { on: true, x0: from.x, y0: from.y, x: target.x, y: target.y, t: 0, dur: Math.max(0.25, d / 9), target: target.id, from: from.id, dmg, arc: 6 + d * 7 });
+  constructor(n) {
+    this.n = n; this.next = 0;
+    this.list = Array.from({ length: n }, () => ({
+      on: false, kind: 'spear', x0: 0, y0: 0, z0: 14, x: 0, y: 0, z1: 12, t: 0, dur: 0, target: -1, dmg: 0, arc: 0, stuck: 0,
+      src: { id: -1, owner: -1, type: '', kind: 0, x: 0, y: 0 }, homing: false, ang: 0,
+    }));
+  }
+  /** from: the shooter (unit or building); opt.z0 = launch height in pixels, opt.x/y = launch point. */
+  fire(from, target, dmg, kind = 'spear', opt = {}) {
+    let s = null;
+    for (let q = 0; q < this.n; q++) {
+      const c = this.list[(this.next + q) % this.n];
+      if (!c.on && c.stuck <= 0) { s = c; this.next = (this.next + q + 1) % this.n; break; }
+    }
+    if (!s) { s = this.list[this.next]; this.next = (this.next + 1) % this.n; }
+    const x0 = opt.x !== undefined ? opt.x : from.x, y0 = opt.y !== undefined ? opt.y : from.y;
+    let tx = target.x, ty = target.y;
+    if (target.kind === KIND.BUILDING) {
+      // aim at the near side of the building, a little way in
+      tx = clamp(x0, target.i + 0.3, target.i + target.w - 0.3); ty = clamp(y0, target.j + 0.3, target.j + target.h - 0.3);
+    }
+    const P = CONFIG.projectiles[kind], d = Math.hypot(tx - x0, ty - y0);
+    Object.assign(s, {
+      on: true, kind, x0, y0, z0: opt.z0 || 14, x: tx, y: ty, z1: target.kind === KIND.BUILDING ? 22 : 11, t: 0, dur: Math.max(0.2, d / P.speed),
+      target: target.id, dmg, arc: 6 + d * 16 * P.arc, stuck: 0, homing: kind === 'spear', ang: 0,
+    });
+    Object.assign(s.src, { id: from.id, owner: from.owner, type: from.type, kind: from.kind, x: x0, y: y0 });
     return s;
   }
-  clear() { for (const s of this.list) s.on = false; }
+  clear() { for (const s of this.list) { s.on = false; s.stuck = 0; } }
 }
 
 /* ------------------------------ the simulation ------------------------------ */
@@ -272,6 +300,7 @@ const Sim = {
     for (let q = 0; q < units.length; q++) this.integrate(world, units[q]);
     this.updateShots(world);
     if (world.tick % 10 === 0) this.claimSheep(world);
+    if (world.tick % CONFIG.fog.updateTicks === 0) Fog.update(world);
     for (let q = world.stumps.length - 1; q >= 0; q--) {
       const e = world.stumps[q];
       if (--e.stumpT <= 0) { e.dead = true; world.stumps.splice(q, 1); }
@@ -286,7 +315,7 @@ const Sim = {
     this.head.fill(-1);
     for (let q = 0; q < units.length; q++) {
       const u = units[q];
-      if (u.gone || u.dead || u.carcass) continue;
+      if (u.gone || u.dead || u.carcass || u.inside >= 0) continue;
       const k = clamp(Math.floor(u.y), 0, N - 1) * N + clamp(Math.floor(u.x), 0, N - 1);
       this.nextU[q] = this.head[k]; this.head[k] = q;
     }
@@ -304,7 +333,7 @@ const Sim = {
   },
   /* ---------- decisions ---------- */
   think(world, u) {
-    if (u.gone) return;
+    if (u.gone || u.inside >= 0) return;
     u.at += DT;
     if (u.cool > 0) u.cool -= DT;
     switch (u.state) {
@@ -324,10 +353,15 @@ const Sim = {
       default: break;
     }
     if (u.animal && !u.order) { this.animalThink(world, u); return; }
+    if (!u.animal && u.owner >= 0) Combat.think(world, u);
     const o = u.order;
     if (!o) { this.idle(u); return; }
     switch (o.type) {
       case 'move': this.doMove(world, u); break;
+      case 'attack': this.doAttack(world, u); break;
+      case 'amove': case 'patrol': this.doMarch(world, u); break;
+      case 'garrison': this.doGarrison(world, u); break;
+      case 'repair': this.doRepair(world, u); break;
       case 'gather': this.doGather(world, u); break;
       case 'hunt': this.doHunt(world, u); break;
       case 'drop': this.doDrop(world, u, true); break;
@@ -338,6 +372,7 @@ const Sim = {
   },
   idle(u) {
     if (u.anim !== 'idle') { u.anim = 'idle'; u.at = 0; }
+    if (u.state !== 'idle') u.guard = { x: u.x, y: u.y };
     u.state = 'idle';
   },
   setAnim(u, a) { if (u.anim !== a) { u.anim = a; u.at = 0; } },
@@ -385,7 +420,7 @@ const Sim = {
   },
   doMove(world, u) {
     const o = u.order;
-    const r = this.follow(world, u);
+    const r = this.follow(world, u, o.speed ? Math.min(1, o.speed / u.speed) : 1);
     if (r === 'done' || r === 'stuck') {
       if (u.partial && r === 'done' && u.repaths < CONFIG.path.repathLimit) { u.repaths++; Paths.request(u, u.goal); return; }
       u.order = null; u.path = null; u.repaths = 0;
@@ -620,24 +655,28 @@ const Sim = {
     const r = this.follow(world, u);
     if (r === 'done' || r === 'stuck') { if (u.unreachable) { u.order = null; this.idle(u); } else Paths.request(u, { kind: 'near', x: t.x, y: t.y, r: Math.max(0.5, range - 0.3) }); }
   },
+  /** Damage = max(1, attack - armour) + bonus damage, then +25% from higher ground.
+      from: the attacker (a unit, a building, or what an arrow remembers of its shooter). */
   damage(world, from, t, amount, kind) {
-    if (!t.alive) return;
+    if (t.kind === KIND.BUILDING) { Combat.hitBuilding(world, from, t, amount, kind); return; }
+    if (!t.alive || t.inside >= 0) return;
     const def = t.animal ? CONFIG.animals[t.type] : CONFIG.units[t.type];
-    let dmg = amount - (def.armor ? def.armor[kind] || 0 : 0);
+    let dmg = Math.max(CONFIG.combat.minDamage, amount - (def.armor ? def.armor[kind] || 0 : 0)) + Combat.bonus(from, t);
     if (world.map.heightAt(from.x, from.y) > world.map.heightAt(t.x, t.y) + 0.5) dmg *= 1 + CONFIG.combat.highGroundBonus;
-    dmg = Math.max(CONFIG.combat.minDamage, dmg);
-    t.hp -= dmg;
+    t.hp -= dmg; t.hurtAt = world.tick;
     if (t.animal) this.animalHit(world, t, from);
-    if (t.hp <= 0) this.kill(world, t);
+    else Combat.attacked(world, t, from);
+    if (t.hp <= 0) { this.kill(world, t); Combat.credit(world, from, t); }
   },
   kill(world, u) {
     if (!u.alive) return;
     u.hp = 0; u.order = null; u.path = null; u.waiting = false;
-    u.state = 'dying'; u.timer = CONFIG.timing.dyingSeconds; u.anim = 'death'; u.at = 0;
+    u.state = 'dying'; u.timer = CONFIG.timing.dyingSeconds; u.anim = 'death'; u.at = 0; u.striking = -1;
     if (!u.animal) {
       u.dead = true;
-      if (u.owner >= 0) world.players[u.owner].pop--;
-      if (u.owner === 0) { Game.sfx('die', u); Game.unitLost(u); }
+      if (u.owner >= 0) { world.players[u.owner].pop--; world.players[u.owner].losses++; }
+      if (u.owner >= 0) Game.sfx(isMilitaryType(u.type) ? 'dieSoldier' : 'die', u);
+      if (u.owner === 0) Game.unitLost(u);
     } else Game.sfx(u.type === 'boar' ? 'grunt' : 'thud', u);
     const s = world.selection.indexOf(u.id);
     if (s >= 0 && !u.animal) Game.dropFromSelection(u.id);
@@ -758,7 +797,7 @@ const Sim = {
     const units = world.units, N = world.map.N, sp = CONFIG.timing.spacing;
     for (let q = 0; q < units.length; q++) {
       const u = units[q];
-      if (u.gone || u.dead || u.carcass) continue;
+      if (u.gone || u.dead || u.carcass || u.inside >= 0) continue;
       const mu = this.mobility(u);
       if (mu <= 0) continue;
       const ci = Math.floor(u.x), cj = Math.floor(u.y);
@@ -781,12 +820,13 @@ const Sim = {
   },
   /** How readily a unit steps aside: walkers a little, idlers more, workers hardly at all. */
   mobility(u) {
-    if (u.state === 'work' || u.state === 'strike') return 0.15;
+    if (u.state === 'work') return 0.15;
+    if (u.state === 'strike') return 0.35;
     if (u.vx || u.vy) return 1;
     return u.animal ? 1.2 : 1.6;
   },
   integrate(world, u) {
-    if (u.gone || u.dead || u.carcass) return;
+    if (u.gone || u.dead || u.carcass || u.inside >= 0) return;
     let nx = u.x + u.vx + u.ox, ny = u.y + u.vy + u.oy;
     if (!Nav.okAt(nx, ny)) {
       if (Nav.okAt(nx, u.y)) ny = u.y;
@@ -810,14 +850,22 @@ const Sim = {
   },
   updateShots(world) {
     for (const s of world.shots.list) {
-      if (!s.on) continue;
+      if (!s.on) { if (s.stuck > 0) s.stuck -= DT; continue; }
       const t = world.entities[s.target];
-      if (t && t.alive) { s.x = t.x; s.y = t.y; }
+      if (s.homing && t && t.alive) { s.x = t.x; s.y = t.y; }
       s.t += DT;
-      if (s.t >= s.dur) {
-        s.on = false;
-        const from = world.entities[s.from];
-        if (t && t.alive && from) this.damage(world, from, t, s.dmg, 'pierce');
+      if (s.t < s.dur) continue;
+      s.on = false;
+      const R = CONFIG.projectiles[s.kind].hitRadius;
+      let hit = false;
+      if (t && t.kind === KIND.BUILDING) hit = !t.dead && rectDist(s.x, s.y, t.i, t.j, t.w, t.h) <= 0.6;
+      else if (t && t.alive) hit = s.homing || Math.hypot(t.x - s.x, t.y - s.y) <= R + t.radius;
+      if (hit) { this.damage(world, s.src, t, s.dmg, 'pierce'); if (s.kind !== 'spear') Game.sfx('arrowHit', t); }
+      else if (s.kind !== 'spear') {
+        // a miss: it sticks in the ground where it came down
+        s.stuck = CONFIG.projectiles.stuckSeconds;
+        s.ang = Math.atan2(s.y - s.y0, s.x - s.x0);
+        if (t && !t.animal) Game.sfx('arrowMiss', s);
       }
     }
   },
@@ -838,22 +886,31 @@ const Orders = {
     let tx = x, ty = y;
     const tk = Math.floor(ty) * N + Math.floor(tx);
     if (!Nav.walk[tk] || (c0 >= 0 && comp[tk] !== c0)) { const n = Nav.nearest(tx, ty, c0, 40); if (n) { tx = n.x; ty = n.y; } }
-    const slots = this.slots(units.length, tx, ty, cx, cy, c0, units.reduce((m, u) => Math.max(m, u.radius), 0));
+    // soldiers march in formation (fighters in front, archers behind) at the pace of the slowest
+    const soldiers = units.length > 1 && units.every((u) => isMilitaryType(u.type));
+    const slots = soldiers ? this.formation(units, tx, ty, cx, cy, c0, units[0].formation || 'line')
+      : this.slots(units.length, tx, ty, cx, cy, c0, units.reduce((m, u) => Math.max(m, u.radius), 0));
+    const pace = soldiers ? units.reduce((m, u) => Math.min(m, u.speed), Infinity) : 0;
+    const nMelee = soldiers ? units.filter((u) => !Combat.isRanged(u)).length : 0;
     // nearest free place for each unit, closest units first
     const order = units.slice().sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty));
     const taken = new Uint8Array(slots.length);
     const G = { leader, members: units };
     for (const u of order) {
-      let best = 0, bd = Infinity;
+      let best = -1, bd = Infinity;
       const rx = u.x - cx, ry = u.y - cy;
-      for (let s = 0; s < slots.length; s++) {
+      const s0 = soldiers ? (Combat.isRanged(u) ? nMelee : 0) : 0, s1 = soldiers ? (Combat.isRanged(u) ? slots.length : nMelee) : slots.length;
+      for (let s = s0; s < s1; s++) {
         if (taken[s]) continue;
         const d = Math.hypot(slots[s][0] - (tx + rx * 0.35), slots[s][1] - (ty + ry * 0.35));
         if (d < bd) { bd = d; best = s; }
       }
+      if (best < 0) for (let s = 0; s < slots.length; s++) if (!taken[s]) { best = s; break; }
+      if (best < 0) best = 0;
       taken[best] = 1;
       this.reset(u);
       u.order = { type: 'move', x: slots[best][0], y: slots[best][1] };
+      if (soldiers && pace < u.speed) u.order.speed = pace;
       u.state = 'move';
       const goal = { kind: 'pt', x: slots[best][0], y: slots[best][1] };
       const sameComp = comp[Math.floor(u.y) * N + Math.floor(u.x)] === c0;

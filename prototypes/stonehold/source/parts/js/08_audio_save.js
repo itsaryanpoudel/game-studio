@@ -246,6 +246,70 @@ const Sound = {
         for (let q = 0; q < 4; q++) this.hiss(t + q * 0.05, 0.06, 0.07, 'highpass', 3500, 4500, 0.8);
         this.tone('sine', 440, 550, t + 0.05, 0.14, 0.06);
         break;
+      case 'selectSoldier': // a short, firm call and the clink of gear
+        this.tone('triangle', 294, 294, t, 0.1, 0.17);
+        this.tone('triangle', 392, 392, t + 0.08, 0.14, 0.15);
+        this.hiss(t + 0.02, 0.06, 0.06, 'bandpass', 5200, 4400, 6);
+        break;
+      case 'attackCmd': // a low two-note horn call
+        this.tone('sawtooth', 196, 196, t, 0.12, 0.08);
+        this.tone('sawtooth', 262, 262, t + 0.1, 0.16, 0.08);
+        this.tone('triangle', 262, 262, t + 0.1, 0.16, 0.12);
+        break;
+      case 'sword': // steel on steel
+        this.tone('square', 2100, 1900, t, 0.06, 0.04);
+        this.tone('sine', 3300, 3150, t, 0.22, 0.05);
+        this.hiss(t, 0.08, 0.16, 'bandpass', 5200, 3600, 5);
+        break;
+      case 'spear': // a thrust: wood knocks, a short swish
+        this.hiss(t, 0.09, 0.1, 'bandpass', 900, 2400, 1.8);
+        this.tone('triangle', 230, 140, t + 0.06, 0.07, 0.2);
+        break;
+      case 'hitWood': // striking a building
+        this.tone('triangle', 150, 80, t, 0.11, 0.3);
+        this.hiss(t, 0.08, 0.14, 'bandpass', 800, 400, 1.6);
+        break;
+      case 'bow': // a string twang
+        this.tone('triangle', 330, 196, t, 0.16, 0.18);
+        this.hiss(t + 0.01, 0.12, 0.07, 'bandpass', 2600, 1200, 2);
+        break;
+      case 'arrowHit':
+        this.hiss(t, 0.05, 0.14, 'bandpass', 1800, 900, 2);
+        this.tone('triangle', 240, 150, t, 0.05, 0.12);
+        break;
+      case 'arrowMiss': // into the turf
+        this.hiss(t, 0.06, 0.07, 'lowpass', 1400, 500, 1);
+        break;
+      case 'alarm': { // a warning horn: two long notes
+        for (const [d, f] of [[0, 233], [0.34, 233]]) {
+          this.tone('sawtooth', f, f * 0.98, t + d, 0.3, 0.08);
+          this.tone('triangle', f * 2, f * 2, t + d, 0.3, 0.06);
+        }
+        break;
+      }
+      case 'collapse': // timbers falling and a dull rumble
+        this.hiss(t, 0.9, 0.22, 'lowpass', 900, 160, 1);
+        for (let q = 0; q < 5; q++) this.tone('triangle', 140 - q * 14, 60, t + q * 0.11, 0.16, 0.2);
+        break;
+      case 'garrison': // a door shuts
+        this.tone('triangle', 180, 110, t, 0.08, 0.26);
+        this.hiss(t, 0.05, 0.1, 'lowpass', 1200, 400);
+        this.tone('square', 900, 900, t + 0.09, 0.03, 0.04);
+        break;
+      case 'ungarrison': // a door opens and feet hurry out
+        this.tone('triangle', 330, 520, t, 0.12, 0.12);
+        for (let q = 0; q < 4; q++) this.hiss(t + 0.1 + q * 0.06, 0.04, 0.07, 'bandpass', 700, 500, 2);
+        break;
+      case 'readySoldier': // a soldier is ready: a short fanfare
+        this.tone('triangle', 392, 392, t, 0.1, 0.16);
+        this.tone('triangle', 523, 523, t + 0.09, 0.1, 0.16);
+        this.tone('triangle', 659, 659, t + 0.18, 0.22, 0.15);
+        break;
+      case 'dieSoldier':
+        this.tone('sawtooth', 220, 110, t, 0.3, 0.08);
+        this.hiss(t + 0.05, 0.2, 0.1, 'lowpass', 900, 200);
+        this.tone('square', 1400, 1200, t + 0.12, 0.04, 0.03);
+        break;
       default:
         this.tone('square', 160, 120, t, 0.12, 0.05);
     }
@@ -289,17 +353,29 @@ const Save = {
       if (o.type === 'gather' || o.type === 'hunt' || o.type === 'farm') { const r = ref(o.target); return r ? Object.assign({ t: o.type }, r) : null; }
       if (o.type === 'build') { const r = ref(o.target); return r ? Object.assign({ t: 'build', rs: o.resume ? { t: o.resume.type, r: ref(o.resume.target) } : null }, r) : null; }
       if (o.type === 'drop') return { t: 'drop', r: o.resume ? ref(o.resume.target) : null };
+      if (o.type === 'attack' || o.type === 'garrison') { const r = ref(o.target); return r ? Object.assign({ t: o.type }, r) : null; }
+      if (o.type === 'repair') { const r = ref(o.target); return r ? Object.assign({ t: 'repair', rs: o.resume ? { t: o.resume.type, r: ref(o.resume.target) } : null }, r) : null; }
+      if (o.type === 'amove') return { t: 'amove', p: [+o.x.toFixed(2), +o.y.toFixed(2)] };
+      if (o.type === 'patrol') return { t: 'patrol', a: [+o.ax.toFixed(2), +o.ay.toFixed(2)], b: [+o.bx.toFixed(2), +o.by.toFixed(2)], leg: o.leg };
       return null;
     };
     const bstate = (b) => {
       const o = { hp: Math.round(b.hp), q: b.queue.slice(), tt: +b.trainT.toFixed(2), r: b.rally ? { x: +b.rally.x.toFixed(2), y: +b.rally.y.toFixed(2), t: ref(b.rally.target) } : null };
       if (b.type === 'farm') Object.assign(o, { a: b.amount, g: +b.grow.toFixed(3), ba: b.batch, dry: b.dry ? 1 : 0, sp: 0 });
+      if (b.seen) o.sn = b.seen;
+      if (b.debt) o.db = b.debt;
       return o;
     };
     return {
       v: CONFIG.saveVersion, savedAt: Date.now(), setup: w.setup, tick: w.tick, speedIdx: Game.speedIdx,
       cam: { x: Camera.x, y: Camera.y, zoom: Camera.zoom },
-      players: w.players.map((p) => ({ res: Object.assign({}, p.res), age: p.age, ar: p.autoReseed ? 1 : 0 })),
+      players: w.players.map((p) => ({
+        res: Object.assign({}, p.res), age: p.age, ar: p.autoReseed ? 1 : 0, k: p.kills | 0, ls: p.losses | 0, lb: p.lostBuildings | 0,
+        am: p.armies.map((list) => list.filter((id) => index.has(id)).map((id) => index.get(id))),
+      })),
+      // what each player has explored, and the enemy buildings remembered in the fog
+      fog: Fog.w === w ? Fog.exp.map((a) => Fog.pack(a)) : null,
+      ghosts: w.ghosts.map((g) => ({ t: g.type, o: g.owner, i: g.i, j: g.j, sn: g.seen, p: +g.progress.toFixed(3), hp: Math.round(g.hp) })),
       res,
       // the buildings the map started with (Town Halls), then the ones put up since
       start: w.buildings.filter((b) => b.id < w.staticCount).map((b) => (b.dead ? { dead: 1 } : bstate(b))),
@@ -308,6 +384,7 @@ const Save = {
         t: u.type, o: u.owner, x: +u.x.toFixed(3), y: +u.y.toFixed(3), d: u.dir, hp: +u.hp.toFixed(2), s: u.sex, l: u.look, v: u.variant,
         c: u.carry, cr: u.carryRes, j: u.job, cc: u.carcass ? 1 : 0, a: u.amount, h: u.home ? [+u.home.x.toFixed(2), +u.home.y.toFixed(2)] : null,
         st: u.state === 'dying' ? 'dying' : u.state === 'flee' ? 'flee' : '', last: u.last, ord: order(u), sp: u.spot | 0,
+        sn: u.stance !== 'aggressive' ? u.stance : undefined, fm: u.formation !== 'line' ? u.formation : undefined, in: u.inside >= 0 ? ref(u.inside) : undefined,
       })),
     };
   },
@@ -315,7 +392,20 @@ const Save = {
   load() { const d = Store.get('save', null); return d && d.v >= 1 && d.v <= CONFIG.saveVersion && d.setup ? d : null; },
   apply(world, d) {
     world.tick = d.tick | 0;
-    d.players.forEach((p, i) => { if (world.players[i]) { Object.assign(world.players[i].res, p.res); world.players[i].age = p.age || 1; if (p.ar !== undefined) world.players[i].autoReseed = !!p.ar; } });
+    d.players.forEach((p, i) => {
+      const pl = world.players[i];
+      if (!pl) return;
+      Object.assign(pl.res, p.res); pl.age = p.age || 1;
+      if (p.ar !== undefined) pl.autoReseed = !!p.ar;
+      pl.kills = p.k | 0; pl.losses = p.ls | 0; pl.lostBuildings = p.lb | 0;
+    });
+    if (d.fog) d.fog.forEach((runs, p) => { if (Fog.exp[p]) Fog.unpack(runs, Fog.exp[p]); });
+    for (const g of d.ghosts || []) {
+      const def = CONFIG.buildings[g.t];
+      if (!def) continue;
+      const [gw, gh] = def.size, x = g.i + gw / 2, y = g.j + gh / 2, baseH = world.footprintLow(g.i, g.j, gw, gh), p = isoProject(x, y, baseH);
+      world.ghosts.push({ ghost: true, kind: KIND.BUILDING, id: -1, type: g.t, owner: g.o, i: g.i, j: g.j, w: gw, h: gh, x, y, sx: p[0], sy: p[1], baseH, depth: x + y, progress: g.p, hp: g.hp, maxHp: def.hp, dead: false, seen: g.sn });
+    }
     for (const [id, amount, flags, stumpT] of d.res || []) {
       const e = world.entities[id];
       if (!e || e.kind === KIND.BUILDING || e.kind === KIND.UNIT) continue;
@@ -355,13 +445,40 @@ const Save = {
       b.hp = s.hp; b.queue = (s.q || []).filter((t) => CONFIG.units[t]); b.trainT = s.tt || 0;
       if (s.r) { const t = resolve(s.r.t); b.rally = { x: s.r.x, y: s.r.y, target: t ? t.id : -1 }; }
       if (b.type === 'farm' && s.a !== undefined) { b.amount = s.a; b.grow = s.g || 0; b.batch = s.ba || 0; b.dry = !!s.dry; }
+      if (s.sn) b.seen = s.sn;
+      if (s.db) b.debt = s.db;
     };
     (d.start || []).forEach((s, n) => restore(startB[n], s));
     (d.built || []).forEach((s, n) => restore(builtB[n], s));
+    d.players.forEach((p, i) => { const pl = world.players[i]; if (pl && p.am) pl.armies = p.am.map((list) => list.map((k) => made[k]).filter((u) => u && u.alive).map((u) => u.id)); });
+    d.units.forEach((s, n) => {
+      const u = made[n];
+      if (s.sn && CONFIG.stances.includes(s.sn)) u.stance = s.sn;
+      if (s.fm && CONFIG.formations.includes(s.fm)) u.formation = s.fm;
+      if (s.in && u.alive) {
+        // back inside the building they sheltered in
+        const b = resolve(s.in);
+        if (b && b.kind === KIND.BUILDING && !b.dead) { u.inside = b.id; u.state = 'inside'; u.order = null; b.garrison.push(u.id); }
+      }
+    });
     d.units.forEach((s, n) => {
       const u = made[n], o = s.ord;
-      if (!o || !u.alive) return;
+      if (!o || !u.alive || u.inside >= 0) return;
       if (o.m) Orders.move(world, [u], o.m[0], o.m[1]);
+      else if (o.t === 'attack') { const t = resolve(o); if (t && (t.kind === KIND.BUILDING ? !t.dead : t.alive)) Orders.attack(world, [u], t); }
+      else if (o.t === 'garrison') { const t = resolve(o); if (t && !t.dead) Orders.garrison(world, [u], t); }
+      else if (o.t === 'repair') {
+        const t = resolve(o);
+        if (!t || t.dead) return;
+        Orders.repair(world, [u], t);
+        const rt = o.rs ? resolve(o.rs.r) : null;
+        if (rt) u.order.resume = { type: o.rs.t, target: rt.id };
+        u.carry = s.c | 0; u.carryRes = s.cr || '';
+      } else if (o.t === 'amove') Orders.amove(world, [u], o.p[0], o.p[1]);
+      else if (o.t === 'patrol') {
+        if (!Orders.patrol(world, [u], o.leg === 1 ? o.b[0] : o.a[0], o.leg === 1 ? o.b[1] : o.a[1]) || !u.order) return;
+        Object.assign(u.order, { ax: o.a[0], ay: o.a[1], bx: o.b[0], by: o.b[1], leg: o.leg });
+      }
       else if (o.t === 'gather' || o.t === 'hunt') {
         const t = resolve(o);
         if (!t) return;

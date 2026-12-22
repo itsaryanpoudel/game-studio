@@ -23,7 +23,7 @@ const Build = {
   },
   /** Can this building go with its top corner on tile (i, j)? '' if so, else the reason.
       bad[] (optional) gets 1 for every tile that is in the way, row by row. */
-  check(world, type, i, j, bad) {
+  check(world, type, i, j, bad, owner = 0) {
     const [w, h] = CONFIG.buildings[type].size, map = world.map, N = map.N, V = N + 1;
     let why = '';
     const flag = (q, r) => { if (bad) bad[q] = 1; if (!why) why = r; };
@@ -33,6 +33,7 @@ const Build = {
     for (let b = j, q = 0; b < j + h; b++) for (let a = i; a < i + w; a++, q++) {
       if (a < 1 || b < 1 || a > N - 2 || b > N - 2) { flag(q, 'Too close to the edge of the map.'); continue; }
       const k = b * N + a;
+      if (Fog.on && !Fog.explored(owner, k)) { flag(q, 'You have not explored this ground yet.'); continue; }
       if (map.terrain[k] <= T.SHALLOW) { flag(q, 'Buildings cannot stand in water.'); continue; }
       if (map.blocker[k] >= 0 || world.farmAt[k] >= 0) { flag(q, 'Something is in the way.'); continue; }
       const top = Math.max(map.hv[b * V + a], map.hv[b * V + a + 1], map.hv[(b + 1) * V + a], map.hv[(b + 1) * V + a + 1]);
@@ -49,7 +50,7 @@ const Build = {
   /** Pays for and lays a foundation. Returns the new building, or null if it can't go there. */
   place(world, type, i, j, owner) {
     const def = CONFIG.buildings[type], pl = world.players[owner], [w, h] = def.size;
-    if (this.locked(world, owner, type) || this.missing(pl, def.cost) || this.check(world, type, i, j)) return null;
+    if (this.locked(world, owner, type) || this.missing(pl, def.cost) || this.check(world, type, i, j, null, owner)) return null;
     this.pay(pl, def.cost);
     for (let q = world.stumps.length - 1; q >= 0; q--) {
       const s = world.stumps[q];
@@ -79,6 +80,9 @@ const Build = {
       }
       if (b.type === 'farm') this.farmStep(world, b);
       if (b.queue.length) Production.step(world, b);
+      if (b.repairers) Combat.repairStep(world, b);
+      if (CONFIG.buildings[b.type].attack) Combat.buildingStep(world, b);
+      if (b.garrison.length) for (const id of b.garrison) { const u = world.entities[id]; if (u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + CONFIG.combat.garrisonHeal * DT); }
     }
     for (let q = world.rubble.length - 1; q >= 0; q--) if ((world.rubble[q].t -= DT) <= 0) world.rubble.splice(q, 1);
   },
@@ -212,6 +216,7 @@ const Build = {
   /** Deleting: a foundation nobody has worked on is paid back in full. */
   demolish(world, b) {
     if (b.dead) return;
+    Fog.remember(world, b);
     if (b.progress <= 0) this.refund(world.players[b.owner], CONFIG.buildings[b.type].cost);
     world.removeBuilding(b);
   },
@@ -353,6 +358,7 @@ const Production = {
   enqueue(world, b, type) {
     const pl = world.players[b.owner], def = CONFIG.units[type], max = CONFIG.production.queueMax;
     if (b.dead || b.progress < 1) return 'The building is not finished yet.';
+    if (!(CONFIG.buildings[b.type].trains || []).includes(type)) return `A ${CONFIG.buildings[b.type].name} cannot train that.`;
     if (b.queue.length >= max) return `The queue is full: ${max} at most.`;
     const miss = Build.missing(pl, def.cost);
     if (miss) return `Not enough ${Object.entries(miss).map(([r, v]) => `${r} (${v} more needed)`).join(' or ')}.`;
@@ -393,13 +399,14 @@ const Production = {
     if (!Nav.okAt(x, y)) { const n = Nav.nearest(x, y, -1, 8); if (n) { x = n.x; y = n.y; } }
     const h = hash2(world.entities.length, b.id, 77);
     const dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
-    const u = world.addUnit(type, b.owner, x, y, { sex: h < 0.5 ? 0 : 1, look: Math.floor(h * 97) % 4, dir });
-    if (b.owner === 0) { Game.sfx('ready', b); Tutorial.event('trained'); }
+    const u = world.addUnit(type, b.owner, x, y, { sex: type === 'villager' && h >= 0.5 ? 1 : 0, look: Math.floor(h * 97) % 4, dir });
+    if (b.owner === 0) { Game.sfx(type === 'villager' ? 'ready' : 'readySoldier', b); Tutorial.event('trained'); }
     if (r) this.sendToRally(world, u, r);
     return u;
   },
   sendToRally(world, u, r) {
     const t = r.target >= 0 ? world.entities[r.target] : null;
+    if (t && Combat.canAttack(u) && u.type !== 'villager' && Combat.valid(world, u, t) && !t.animal) { Orders.attack(world, [u], t); return; }
     if (t && u.type === 'villager') {
       if (t.kind === KIND.BUILDING) {
         if (!t.dead && t.owner === u.owner) {
@@ -436,8 +443,9 @@ Object.assign(World.prototype, {
     Game.terrainChanged(b);
   },
   /** Tears a building down: frees its ground, pays back its queue, leaves rubble that fades. */
-  removeBuilding(b) {
+  removeBuilding(b, collapse = false) {
     if (b.dead) return;
+    Combat.ungarrison(this, b);
     const N = this.map.N, def = CONFIG.buildings[b.type], pl = this.players[b.owner];
     for (let j = b.j; j < b.j + b.h; j++) for (let i = b.i; i < b.i + b.w; i++) {
       const k = j * N + i;
@@ -454,7 +462,7 @@ Object.assign(World.prototype, {
     else if (b.progress > 0) this.rubble.push({ i: b.i, j: b.j, w: b.w, h: b.h, sx: b.sx, sy: b.sy, t: CONFIG.construction.rubbleSeconds });
     if (b.progress > 0 && b.type !== 'farm') {
       const big = (b.w + b.h) / 4;
-      for (let q = 0; q < 26; q++) {
+      for (let q = 0; q < (collapse ? 40 : 26); q++) {
         const a = q * 2.4, r = (20 + (q % 5) * 14) * big;
         this.particles.spawn(b.sx + Math.cos(a) * r, b.sy - 20 * big + Math.sin(a) * r * 0.5, Math.cos(a) * 8, -6 - (q % 3) * 4, 1.6 + (q % 4) * 0.4, (18 + (q % 3) * 6) * big);
       }

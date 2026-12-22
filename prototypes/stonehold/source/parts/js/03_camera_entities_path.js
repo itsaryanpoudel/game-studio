@@ -78,10 +78,10 @@ class World {
     this.selection = [];
     this.players = [];
     this.emitters = [];
-    this.particles = new ParticlePool(320);
-    this.units = []; this.buildings = []; this.stumps = []; this.rubble = [];
+    this.particles = new ParticlePool(420);
+    this.units = []; this.buildings = []; this.stumps = []; this.rubble = []; this.ghosts = [];
     this.farmAt = new Int32Array(map.N * map.N).fill(-1);   // the farm on each tile (farms can be walked on, so they don't block)
-    this.shots = new ShotPool(64);
+    this.shots = new ShotPool(160);
     const N = map.N;
     const chosen = CONFIG.players.colors.find((c) => c.id === setup.colorId) || CONFIG.players.colors[0];
     const others = CONFIG.players.colors.filter((c) => c !== chosen);
@@ -92,6 +92,7 @@ class World {
         color: p === 0 ? chosen : others[(p - 1) % others.length],
         res: { food: res.food, wood: res.wood, gold: res.gold, stone: res.stone },
         age: 1, start: { x: s.x, y: s.y }, townHall: -1, pop: 0, housing: 0, autoReseed: true,
+        kills: 0, losses: 0, lostBuildings: 0, armies: Array.from({ length: CONFIG.armies }, () => []),
       });
     });
     const animals = [];
@@ -105,6 +106,7 @@ class World {
     Nav.init(map);
     for (const a of animals) this.addUnit(a.type, -1, a.x, a.y, { variant: a.v, dir: a.v });
     this.spawnStartUnits();
+    Fog.attach(this);
   }
   register(e) {
     e.id = this.entities.length;
@@ -134,6 +136,7 @@ class World {
       kind: KIND.BUILDING, type, i, j, w, h, x: i + w / 2, y: j + h / 2, owner, maxHp: def.hp,
       hp: progress >= 1 ? def.hp : Math.max(1, Math.round(def.hp * progress)), blocks: !def.walkable,
       progress, workers: 0, queue: [], trainT: 0, rally: null, blockedMsg: 0,
+      garrison: [], cool: 0, repairers: 0, seen: 0, hurtAt: -1e9, debt: null,
     });
     if (type === 'farm') Object.assign(e, { amount: def.food, maxAmount: def.food, grow: 0, batch: 0, dry: false, farmer: -1, tended: false });
     this.register(e);
@@ -168,11 +171,12 @@ class World {
 class ParticlePool {
   constructor(n) {
     this.n = n; this.x = new Float32Array(n); this.y = new Float32Array(n); this.vx = new Float32Array(n); this.vy = new Float32Array(n);
-    this.life = new Float32Array(n); this.max = new Float32Array(n); this.size = new Float32Array(n); this.next = 0;
+    this.life = new Float32Array(n); this.max = new Float32Array(n); this.size = new Float32Array(n); this.dark = new Uint8Array(n); this.next = 0;
   }
-  spawn(x, y, vx, vy, life, size) {
+  /** dark: 1 = black smoke from a fire. */
+  spawn(x, y, vx, vy, life, size, dark = 0) {
     const k = this.next; this.next = (this.next + 1) % this.n;
-    this.x[k] = x; this.y[k] = y; this.vx[k] = vx; this.vy[k] = vy; this.life[k] = life; this.max[k] = life; this.size[k] = size;
+    this.x[k] = x; this.y[k] = y; this.vx[k] = vx; this.vy[k] = vy; this.life[k] = life; this.max[k] = life; this.size[k] = size; this.dark[k] = dark;
   }
   update(dt) {
     for (let k = 0; k < this.n; k++) {

@@ -309,7 +309,12 @@ class TerrainRenderer {
 
 /* ============================ RENDERER · MINIMAP ============================ */
 class Minimap {
-  constructor(canvas, world) { this.cv = canvas; this.g = canvas.getContext('2d'); this.world = world; this.base = null; this.key = ''; this.W = 1; this.H = 1; this.dirty = false; this.baseAt = 0; this.unitsAt = 0; }
+  constructor(canvas, world) {
+    this.cv = canvas; this.g = canvas.getContext('2d'); this.world = world; this.base = null; this.key = ''; this.W = 1; this.H = 1;
+    this.dirty = false; this.baseAt = 0; this.unitsAt = 0; this.pings = []; this.fogC = null; this.fogVer = -1; this.tileOf = null;
+  }
+  /** A red ring on the minimap where something of yours is attacked. */
+  ping(x, y) { this.pings.push({ x, y, t: performance.now() }); this.key = ''; }
   resize() {
     const r = this.cv.getBoundingClientRect();
     this.cssW = Math.max(1, r.width); this.cssH = Math.max(1, r.height);
@@ -321,11 +326,13 @@ class Minimap {
     const map = this.world.map, N = map.N, V = N + 1, W = this.W, H = this.H, avg = Art.tex.avg, ents = this.world.entities;
     if (this.base) this.base.width = this.base.height = 0;
     const c = mkCanvas(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+    const tileOf = (this.tileOf = new Int32Array(W * H).fill(-1));
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
       const X = ((px + 0.5) / W) * 64 * N - 32 * N, Y = ((py + 0.5) / H) * 32 * N;
       const u = (Y / 16 + X / 32) / 2, v = (Y / 16 - X / 32) / 2;
       if (u < 0 || v < 0 || u >= N || v >= N) continue;
       const i = u | 0, j = v | 0, k = j * N + i, t = map.terrain[k];
+      tileOf[py * W + px] = k;
       let col = avg[t], l = t <= T.SHALLOW ? 1 : map.light[j * V + i];
       const b = map.blocker[k];
       if (b >= 0) {
@@ -344,19 +351,32 @@ class Minimap {
     dia(); g.strokeStyle = 'rgba(20,14,8,0.95)'; g.lineWidth = 3 * View.dpr; g.stroke();
     dia(); g.strokeStyle = 'rgba(255,240,200,0.35)'; g.lineWidth = 1 * View.dpr; g.stroke();
     this.base = c;
+    if (this.fogC) this.fogC.width = this.fogC.height = 0;
+    this.fogC = mkCanvas(W, H); this.fogImg = this.fogC.getContext('2d').createImageData(W, H); this.fogVer = -1;
+  }
+  /** Black over unexplored land, a dim veil over what you cannot see now. */
+  refreshFog() {
+    const A = Fog.tileA, T = this.tileOf, d = this.fogImg.data, n = this.W * this.H;
+    for (let q = 0; q < n; q++) { const k = T[q]; d[q * 4 + 3] = k < 0 ? 0 : A[k] * 0.92; }
+    this.fogC.getContext('2d').putImageData(this.fogImg, 0, 0);
+    this.fogVer = Fog.ver;
   }
   worldToMini(wx, wy) { const N = this.world.map.N; return [((wx + 32 * N) / (64 * N)) * this.W, (wy / (32 * N)) * this.H]; }
   miniToWorld(cssX, cssY) { const N = this.world.map.N; return [(cssX / this.cssW) * 64 * N - 32 * N, (cssY / this.cssH) * 32 * N]; }
   draw(force, now = 0) {
     if (this.dirty && now - this.baseAt > 2500) { this.dirty = false; this.baseAt = now; this.buildBase(); force = true; }
     if (now - this.unitsAt > 220) { this.unitsAt = now; force = true; }
+    if (this.pings.length) force = true;
     const key = `${Camera.x | 0},${Camera.y | 0},${Camera.zoom.toFixed(3)},${View.w},${View.h},${this.world.selection.join('.')}`;
     if (!force && key === this.key) return;
     this.key = key;
     const g = this.g, W = this.W, H = this.H, dpr = View.dpr, world = this.world;
     g.clearRect(0, 0, W, H);
     g.drawImage(this.base, 0, 0);
-    for (const e of world.entities) {
+    const fogOn = Fog.on && Fog.w === world, N = world.map.N, vis0 = Fog.vis[0];
+    if (fogOn) { if (this.fogVer !== Fog.ver) this.refreshFog(); g.drawImage(this.fogC, 0, 0); }
+    const blds = fogOn ? world.buildings.filter((b) => !b.dead && Fog.seen(0, b)).concat(world.ghosts.filter((q) => q.seen & 1)) : world.buildings;
+    for (const e of blds) {
       if (e.kind !== KIND.BUILDING || e.dead) continue;
       const p = this.worldToMini((e.x - e.y) * 32, (e.x + e.y) * 16), s = Math.max(5, (W / 36) * (e.w / 4 + 0.35));
       if (e.type === 'farm') { g.fillStyle = e.dry ? '#9a8458' : '#c9a03e'; g.fillRect(p[0] - s / 2, p[1] - s / 4, s, s / 2); continue; }
@@ -365,7 +385,8 @@ class Minimap {
     }
     const ds = Math.max(2, W / 110), dsA = ds * 0.8;
     for (const u of world.units) {
-      if (u.gone || u.dead || u.state === 'dying') continue;
+      if (u.gone || u.dead || u.state === 'dying' || u.inside >= 0) continue;
+      if (fogOn && u.owner !== 0 && !vis0[clamp(Math.floor(u.y), 0, N - 1) * N + clamp(Math.floor(u.x), 0, N - 1)]) continue;
       const p = this.worldToMini((u.x - u.y) * 32, (u.x + u.y) * 16);
       if (u.animal && (u.owner < 0 || u.carcass)) {
         g.fillStyle = u.carcass ? '#8a5a40' : u.type === 'sheep' ? '#f4efe2' : u.type === 'deer' ? '#c89a62' : '#6a5040';
@@ -385,7 +406,65 @@ class Minimap {
     const b = this.worldToMini(Camera.x + View.w / 2 / Camera.zoom, Camera.y + View.h / 2 / Camera.zoom);
     g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3 * dpr; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
     g.strokeStyle = '#fffbe8'; g.lineWidth = 1.4 * dpr; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    for (let q = this.pings.length - 1; q >= 0; q--) {
+      const pg = this.pings[q], age = (now - pg.t) / 1000;
+      if (age > 3.2 || age < 0) { this.pings.splice(q, 1); continue; }
+      const p = this.worldToMini((pg.x - pg.y) * 32, (pg.x + pg.y) * 16);
+      for (let r = 0; r < 2; r++) {
+        const k = ((age + r * 0.4) % 0.8) / 0.8;
+        g.globalAlpha = (1 - k) * (1 - age / 3.2);
+        g.strokeStyle = '#ff4a2a'; g.lineWidth = 2.2 * dpr; circle(g, p[0], p[1], (4 + k * 16) * dpr); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
   }
+}
+
+/* ---------- the fog over the map ---------- */
+/* A small picture of the whole map (one pixel per 16 screen pixels) holds how dark
+   each spot is; drawn stretched with smoothing it gives soft edges. Each pixel knows
+   which ground it covers, allowing for hills, so the fog lies on the land. */
+class FogLayer {
+  constructor(world) {
+    const map = world.map, N = (this.N = map.N), S = (this.S = 16);
+    this.X0 = -32 * N - S; this.Y0 = -(CONFIG.map.maxElevation + 1) * 16 - S;
+    const W = (this.W = Math.ceil((64 * N + 2 * S) / S)), H = (this.H = Math.ceil((32 * N - this.Y0 + S) / S));
+    this.c = mkCanvas(W, H); this.g = this.c.getContext('2d'); this.img = this.g.createImageData(W, H);
+    this.u = new Float32Array(W * H); this.v = new Float32Array(W * H);
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+      const X = this.X0 + (px + 0.5) * S, Y = this.Y0 + (py + 0.5) * S;
+      let h = 0, u = 0, v = 0;
+      for (let it = 0; it < 3; it++) {
+        u = ((Y + h * 16) / 16 + X / 32) / 2; v = ((Y + h * 16) / 16 - X / 32) / 2;
+        h = u >= 0 && v >= 0 && u < N && v < N ? map.heightAt(u, v) : 0;
+      }
+      const q = py * W + px;
+      this.u[q] = u - 0.5; this.v[q] = v - 0.5;
+    }
+    this.ver = -1;
+  }
+  refresh(A) {
+    const d = this.img.data, N = this.N, U = this.u, V = this.v, n = this.W * this.H, M = N - 1;
+    for (let q = 0; q < n; q++) {
+      const u = U[q], v = V[q];
+      let a = 255;
+      if (u > -1 && v > -1 && u < N && v < N) {
+        const i0 = Math.floor(u), j0 = Math.floor(v), fu = u - i0, fv = v - j0;
+        const ia = i0 < 0 ? 0 : i0 > M ? M : i0, ib = i0 + 1 > M ? M : i0 + 1 < 0 ? 0 : i0 + 1;
+        const ja = j0 < 0 ? 0 : j0 > M ? M : j0, jb = j0 + 1 > M ? M : j0 + 1 < 0 ? 0 : j0 + 1;
+        const a0 = A[ja * N + ia] + (A[ja * N + ib] - A[ja * N + ia]) * fu, a1 = A[jb * N + ia] + (A[jb * N + ib] - A[jb * N + ia]) * fu;
+        a = a0 + (a1 - a0) * fv;
+      }
+      d[q * 4 + 3] = a;
+    }
+    this.g.putImageData(this.img, 0, 0);
+  }
+  draw(ctx) {
+    if (Fog.ver !== this.ver) { this.ver = Fog.ver; this.refresh(Fog.tileA); }
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.c, this.X0, this.Y0, this.W * this.S, this.H * this.S);
+  }
+  dispose() { this.c.width = this.c.height = 0; }
 }
 
 /* ============================ RENDERER · FRAME ============================ */
@@ -415,6 +494,7 @@ const Renderer = {
     const x0 = -tx / k, y0 = -ty / k, x1 = x0 + cv.width / k, y1 = y0 + cv.height / k;
     terr.draw(ctx, x0, y0, x1, y1);
     const map = world.map, N = map.N, ents = world.entities, list = this.list, fish = this.fish, water = this.water, farms = this.farms;
+    const fogOn = Fog.on && Fog.w === world, vis0 = Fog.vis[0];
     list.length = 0; fish.length = 0; water.length = 0; farms.length = 0;
     const dMin = Math.max(0, Math.floor((y0 - 80) / 16) - 1), dMax = Math.min(2 * N - 2, Math.ceil((y1 + 260) / 16) + 1);
     const eMin = Math.max(-(N - 1), Math.floor((x0 - 160) / 32) - 1), eMax = Math.min(N - 1, Math.ceil((x1 + 160) / 32) + 1);
@@ -426,10 +506,12 @@ const Renderer = {
         const i = (d + e) >> 1, j = (d - e) >> 1;
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
         const kk = j * N + i, id = map.anchor[kk];
-        if (id >= 0) { const en = ents[id]; if (!en.dead) (en.kind === KIND.FISH ? fish : en.type === 'farm' ? farms : list).push(en); }
+        if (id >= 0) { const en = ents[id]; if (!en.dead && (!fogOn || Fog.shows(en, kk))) (en.kind === KIND.FISH ? fish : en.type === 'farm' ? farms : list).push(en); }
         if (waterRow && map.terrain[kk] <= T.SHALLOW) { const cx = e * 32; if (cx > x0 - 40 && cx < x1 + 40) water.push(kk); }
       }
     }
+    // buildings that have fallen out of sight still show as you last saw them
+    if (fogOn) for (const g of world.ghosts) if (g.seen & 1 && g.sx > x0 - 200 && g.sx < x1 + 200 && g.sy > y0 - 60 && g.sy < y1 + 300) list.push(g);
     const sel = this.sel;
     sel.clear();
     for (const id of world.selection) sel.add(id);
@@ -437,7 +519,8 @@ const Renderer = {
     const shown = this.shown;
     shown.length = 0;
     for (const u of world.units) {
-      if (u.gone) continue;
+      if (u.gone || u.inside >= 0) continue;
+      if (fogOn && u.owner !== 0 && !vis0[clamp(Math.floor(u.y), 0, N - 1) * N + clamp(Math.floor(u.x), 0, N - 1)]) continue;
       const ix = u.px + (u.x - u.px) * alpha, iy = u.py + (u.y - u.py) * alpha;
       const sx = (ix - iy) * 32;
       if (sx < x0 - 50 || sx > x1 + 50) continue;
@@ -459,12 +542,55 @@ const Renderer = {
     }
     this.drawHidden(ctx, world, list);
     UnitArt.unlimited();
-    this.drawShots(ctx, world, alpha);
+    this.drawShots(ctx, world, alpha, fogOn);
+    this.drawParticles(ctx, world.particles, reduced);
+    if (fogOn) (world.fogLayer || (world.fogLayer = new FogLayer(world))).draw(ctx);
     this.drawMarkers(ctx, world, time, true);
     this.drawRally(ctx, world, time);
     if (Game.placing && Game.world === world) this.drawPlacement(ctx, world, time, true);
-    this.drawParticles(ctx, world.particles, reduced);
     ctx.globalAlpha = 1;
+  },
+  /** Where flames show on a building's roof, worked out once from its picture. */
+  firePoints(b, world) {
+    if (b.firePts) return b.firePts;
+    const sp = Art.spriteFor(Object.assign({}, b, { progress: 1 }), world), hb = sp.hit || [-30, -60, 30, 0], poly = sp.hitPoly;
+    // the picture's own pixels say where the building really is (not the air beside a flag pole)
+    if (!sp.alpha) { try { sp.alpha = sp.c.getContext('2d').getImageData(0, 0, sp.c.width, sp.c.height); } catch (err) { sp.alpha = null; } }
+    const solid = (x, y) => {
+      const A = sp.alpha;
+      if (!A) return true;
+      const px = Math.round(sp.ax + x * sp.s), py = Math.round(sp.ay + y * sp.s);
+      return px >= 0 && py >= 0 && px < A.width && py < A.height && A.data[(py * A.width + px) * 4 + 3] > 200;
+    };
+    const pts = [], n = 2 + Math.min(3, Math.floor((b.w + b.h) / 3));
+    // spots well inside the building's outline, in its upper half (the roof), spread apart
+    for (let q = 0, tries = 0; pts.length < n && tries < 200; tries++, q++) {
+      const hx = hash2(b.i * 7 + q, b.j, 31), hy = hash2(b.i, b.j * 5 + q, 32);
+      const p = [lerp(hb[0] * 0.6, hb[2] * 0.6, hx), lerp(hb[1] + (hb[3] - hb[1]) * 0.22, hb[1] + (hb[3] - hb[1]) * 0.5, hy)];
+      if (poly && [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]].some(([dx, dy]) => pointPolyDist(p[0] + dx, p[1] + dy, poly) > 0)) continue;
+      if (!solid(p[0], p[1]) || !solid(p[0], p[1] + 8)) continue;
+      if (pts.some((o) => Math.hypot(o[0] - p[0], o[1] - p[1]) < 14) && tries < 150) continue;
+      pts.push(p);
+    }
+    if (!pts.length) pts.push([0, (hb[1] + hb[3]) / 2]);
+    b.firePts = pts;
+    return pts;
+  },
+  drawFire(ctx, b, world, time) {
+    const pts = this.firePoints(b, world), heavy = b.hp < b.maxHp * CONFIG.damage.heavyFire, fl = Art.fx.flames;
+    const n = heavy ? pts.length : Math.min(2, pts.length);
+    for (let q = 0; q < n; q++) {
+      const f = fl[Math.floor(time * 12 + q * 2.3 + b.i) % fl.length], k = (heavy ? 1.45 : 1.05) * (0.85 + 0.15 * Math.sin(time * 9 + q * 4));
+      ctx.globalAlpha = 0.95;
+      ctx.drawImage(f.c, b.sx + pts[q][0] - (f.ax / SS) * k, b.sy + pts[q][1] - (f.ay / SS) * k, (f.w / SS) * k, (f.h / SS) * k);
+    }
+    ctx.globalAlpha = 1;
+  },
+  buildingBar(ctx, b) {
+    const w = 18 + (b.w + b.h) * 7, h = 5, x = b.sx, y = b.sy - 34 - (b.w + b.h) * 12, f = clamp(b.hp / b.maxHp, 0, 1);
+    ctx.fillStyle = 'rgba(10,6,2,0.85)'; ctx.fillRect(x - w / 2 - 1.5, y - 1.5, w + 3, h + 3);
+    ctx.fillStyle = f > 0.5 ? '#6ad84e' : f > 0.25 ? '#e8c43a' : '#e0452c';
+    ctx.fillRect(x - w / 2, y, w * f, h);
   },
   unitRing(u) { return u.type === 'scout' ? 14 : u.type === 'boar' ? 12 : u.type === 'deer' ? 11 : 9.5; },
   drawUnit(ctx, u, world, alpha) {
@@ -488,7 +614,7 @@ const Renderer = {
       ctx.globalAlpha = 0.55; ctx.drawImage(fx, sx - 14 * k, sy - 4 - 7 * k, 28 * k, 14 * k);
     } else ctx.drawImage(cell.c, cell.x, cell.y, cell.w, cell.h, sx - at.ax, sy - at.ay, cell.w / SS, cell.h / SS);
     ctx.globalAlpha = 1;
-    if (sel && u.alive && u.hp < u.maxHp) this.hpBar(ctx, sx, sy + UNIT_HIT[u.type][1] - 5, u.hp / u.maxHp);
+    if ((sel || world.tick - u.hurtAt < 80) && u.alive && u.hp < u.maxHp) this.hpBar(ctx, sx, sy + UNIT_HIT[u.type][1] - 5, u.hp / u.maxHp);
     else if (sel && u.carcass) this.hpBar(ctx, sx, sy - 12, u.amount / u.maxAmount, true);
   },
   hpBar(ctx, x, y, f, res) {
@@ -517,20 +643,37 @@ const Renderer = {
     }
     ctx.globalAlpha = 1;
   },
-  drawShots(ctx, world, alpha) {
+  /** Spears, arrows and javelins in flight, and missed arrows stuck in the ground. */
+  drawShots(ctx, world, alpha, fogOn) {
     const map = world.map;
+    ctx.lineCap = 'round';
     for (const s of world.shots.list) {
-      if (!s.on) continue;
-      const t = clamp((s.t + alpha * DT) / s.dur, 0, 1), t2 = clamp(t + 0.06, 0, 1);
+      if (!s.on && s.stuck <= 0) continue;
+      if (fogOn && !Fog.sees(0, s.x0, s.y0) && !Fog.sees(0, s.x, s.y)) continue;
+      const len = s.kind === 'javelin' ? 9 : s.kind === 'arrow' ? 6.5 : 7;
+      if (!s.on) {
+        // stuck in the ground, leaning back the way it came
+        const gx = (s.x - s.y) * 32, gy = (s.x + s.y) * 16 - map.heightAt(s.x, s.y) * 16;
+        const c = Math.cos(s.ang), sn = Math.sin(s.ang), ux = -(c - sn) * 0.55, uy = -(c + sn) * 0.28 - 0.75;
+        ctx.globalAlpha = clamp(s.stuck / 1.2, 0, 1);
+        ctx.strokeStyle = 'rgba(20,12,4,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + ux * len, gy + uy * len); ctx.stroke();
+        ctx.strokeStyle = '#a07a4a'; ctx.lineWidth = 1; ctx.stroke();
+        if (s.kind === 'arrow') { ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(gx + ux * (len - 2), gy + uy * (len - 2)); ctx.lineTo(gx + ux * len, gy + uy * len); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      const t = clamp((s.t + alpha * DT) / s.dur, 0, 1), t2 = clamp(t + 0.05, 0, 1);
       const at = (tt) => {
         const x = lerp(s.x0, s.x, tt), y = lerp(s.y0, s.y, tt);
-        return [(x - y) * 32, (x + y) * 16 - map.heightAt(x, y) * 16 - 14 - s.arc * 4 * tt * (1 - tt)];
+        return [(x - y) * 32, (x + y) * 16 - map.heightAt(x, y) * 16 - lerp(s.z0, s.z1, tt) - s.arc * 4 * tt * (1 - tt)];
       };
       const a = at(t), b = at(t2), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(20,12,4,0.8)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(a[0] - ux * 7, a[1] - uy * 7); ctx.lineTo(a[0] + ux * 7, a[1] + uy * 7); ctx.stroke();
-      ctx.strokeStyle = '#9b7444'; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.strokeStyle = '#dfe3e8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a[0] + ux * 5, a[1] + uy * 5); ctx.lineTo(a[0] + ux * 8.5, a[1] + uy * 8.5); ctx.stroke();
+      ctx.strokeStyle = 'rgba(20,12,4,0.8)'; ctx.lineWidth = s.kind === 'arrow' ? 2 : 2.6;
+      ctx.beginPath(); ctx.moveTo(a[0] - ux * len, a[1] - uy * len); ctx.lineTo(a[0] + ux * len, a[1] + uy * len); ctx.stroke();
+      ctx.strokeStyle = s.kind === 'arrow' ? '#b08a56' : '#9b7444'; ctx.lineWidth = s.kind === 'arrow' ? 1 : 1.4; ctx.stroke();
+      ctx.strokeStyle = '#dfe3e8'; ctx.lineWidth = s.kind === 'arrow' ? 1.6 : 2;
+      ctx.beginPath(); ctx.moveTo(a[0] + ux * (len - 2), a[1] + uy * (len - 2)); ctx.lineTo(a[0] + ux * (len + 1.5), a[1] + uy * (len + 1.5)); ctx.stroke();
+      if (s.kind === 'arrow') { ctx.strokeStyle = '#f2ead6'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(a[0] - ux * len, a[1] - uy * len); ctx.lineTo(a[0] - ux * (len - 2.5), a[1] - uy * (len - 2.5)); ctx.stroke(); }
     }
   },
   /** Where a command was given: a ring on the ground, or a glow around the target. */
@@ -620,7 +763,11 @@ const Renderer = {
         polyPath(ctx, pts); ctx.strokeStyle = world.players[e.owner].color.light; ctx.lineWidth = w; ctx.stroke();
       } else this.drawRing(ctx, e.sx, e.sy, e.kind === KIND.TREE ? 15 : 19);
     }
+    if (e.ghost) ctx.globalAlpha = 0.85;
     ctx.drawImage(sp.c, e.sx - sp.ax / s, e.sy - sp.ay / s, sp.w / s, sp.h / s);
+    ctx.globalAlpha = 1;
+    if (e.ghost) return;
+    if (e.kind === KIND.BUILDING && (this.sel.has(e.id) || world.tick - e.hurtAt < 120) && e.hp < e.maxHp && e.progress >= 1) this.buildingBar(ctx, e);
     if (e.kind === KIND.BUILDING && e.progress < 1) {
       // a building site: how far along it is
       if (e.owner === 0 || this.sel.has(e.id)) this.siteBar(ctx, e.sx, e.sy - (e.progress < CONFIG.construction.stages[0] ? 22 : 62) - (e.w - 2) * 14, e.progress);
@@ -637,6 +784,7 @@ const Renderer = {
         ctx.drawImage(f.c, e.sx + b.x - f.ax / s, e.sy + b.y - f.ay / s, f.w / s, f.h / s);
       }
     }
+    if (e.kind === KIND.BUILDING && Combat.burning(e)) this.drawFire(ctx, e, world, time);
   },
   siteBar(ctx, x, y, f) {
     const w = 46, h = 6;
@@ -767,13 +915,13 @@ const Renderer = {
     ctx.strokeStyle = P.why ? `rgba(255,140,110,${0.6 + 0.4 * pulse})` : `rgba(200,255,170,${0.6 + 0.4 * pulse})`; ctx.lineWidth = 2 / Camera.zoom; ctx.stroke();
   },
   drawParticles(ctx, pool, reduced) {
-    const puff = Art.fx.puff;
+    const puff = Art.fx.puff, smoke = Art.fx.smoke;
     for (let k = 0; k < pool.n; k++) {
       const life = pool.life[k];
       if (life <= 0) continue;
       const t = 1 - life / pool.max[k], size = pool.size[k] * (0.6 + t * 1.7);
-      ctx.globalAlpha = Math.min(1, (1 - t) * 1.5) * (reduced ? 0.4 : 0.55);
-      ctx.drawImage(puff, pool.x[k] - size / 2, pool.y[k] - size / 2, size, size);
+      ctx.globalAlpha = Math.min(1, (1 - t) * 1.5) * (reduced ? 0.4 : pool.dark[k] ? 0.75 : 0.55);
+      ctx.drawImage(pool.dark[k] ? smoke : puff, pool.x[k] - size / 2, pool.y[k] - size / 2, size, size);
     }
     ctx.globalAlpha = 1;
   },
@@ -798,7 +946,7 @@ const Renderer = {
       return Math.hypot(Math.max(x0 - sx, 0, sx - x1), Math.max(y0 - sy, 0, sy - y1));
     };
     for (const e of this.list.concat(this.fish)) {
-      if (e.dead || e.gone || (e.kind === KIND.TREE && e.amount <= 0) || (accept && !accept(e))) continue;
+      if (e.ghost || e.dead || e.gone || (e.kind === KIND.TREE && e.amount <= 0) || (accept && !accept(e))) continue;
       const p = Camera.toScreen(e.sx, e.sy);
       if (e.kind === KIND.UNIT) {
         if (e.state === 'corpse' || (e.state === 'dying' && !e.animal)) continue;

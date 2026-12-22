@@ -25,12 +25,21 @@
     <button class="btn" id="homeBtn" data-tip="home" aria-label="Town Hall"><i class="ico" data-icon="townhall"></i></button>
     <button class="btn" id="armyBtn" data-tip="army" aria-label="All military"><i class="ico" data-icon="army"></i></button>
     <button class="btn dim" id="deselBtn" data-tip="deselect" aria-label="Deselect"><i class="ico" data-icon="deselect"></i></button>
+    <button class="btn armyN" id="army1" data-tip="army1" aria-label="Army 1"><b>1</b><em hidden></em></button>
+    <button class="btn armyN" id="army2" data-tip="army2" aria-label="Army 2"><b>2</b><em hidden></em></button>
+    <button class="btn armyN" id="army3" data-tip="army3" aria-label="Army 3"><b>3</b><em hidden></em></button>
+    <button class="btn armyN" id="army4" data-tip="army4" aria-label="Army 4"><b>4</b><em hidden></em></button>
   </div>
 
   <div id="cmds" class="stone" hidden>
     <button class="btn" id="buildBtn" data-tip="build" aria-label="Build"><i class="ico" data-icon="build"></i></button>
-    <button class="btn cost" id="trainBtn" data-tip="train" aria-label="Train villager"><i class="ico" data-icon="train"></i><span class="c"><i class="ico" data-icon="food"></i>50</span><em hidden></em></button>
     <button class="btn" id="rallyBtn" data-tip="rally" aria-label="Set rally point"><i class="ico" data-icon="rally"></i></button>
+    <button class="btn" id="ungarrisonBtn" data-tip="ungarrison" aria-label="Let everyone out"><i class="ico" data-icon="ungarrison"></i><em hidden></em></button>
+    <button class="btn" id="amoveBtn" data-tip="amove" aria-label="Attack-move"><i class="ico" data-icon="amove"></i></button>
+    <button class="btn" id="patrolBtn" data-tip="patrol" aria-label="Patrol"><i class="ico" data-icon="patrol"></i></button>
+    <button class="btn" id="stanceBtn" data-tip="stance" aria-label="Stance"><i class="ico" data-icon="stance"></i><span class="tag">AGGR</span></button>
+    <button class="btn" id="formationBtn" data-tip="formation" aria-label="Formation"><i class="ico" data-icon="formation"></i><span class="tag">LINE</span></button>
+    <button class="btn" id="garrisonBtn" data-tip="garrison" aria-label="Garrison"><i class="ico" data-icon="garrison"></i></button>
     <button class="btn cost" id="reseedBtn" data-tip="reseed" aria-label="Reseed farm"><i class="ico" data-icon="reseed"></i><span class="c"><i class="ico" data-icon="wood"></i>60</span></button>
     <button class="btn" id="autoBtn" data-tip="auto" aria-label="Auto-reseed" aria-pressed="true"><i class="ico" data-icon="reseed"></i><span class="tag">AUTO</span></button>
     <button class="btn" id="stopBtn" data-tip="stop" aria-label="Stop"><i class="ico" data-icon="stop"></i></button>
@@ -45,9 +54,10 @@
       <button class="btn gold big" id="placeYes" aria-label="Build here"><i class="ico" data-icon="confirm"></i>Build here</button>
     </div>
   </div>
-  <div id="rallyBar" class="stone" hidden>
-    <div>Tap where new villagers should go.</div>
-    <button class="btn big" id="rallyNo" aria-label="Cancel"><i class="ico" data-icon="cancel"></i>Cancel</button>
+  <div id="aimBar" class="stone" hidden>
+    <div id="aimText">Tap where new villagers should go.</div>
+    <button class="btn big" id="aimAlt" aria-label="Nearest" hidden><i class="ico" data-icon="garrison"></i>Nearest</button>
+    <button class="btn big" id="aimNo" aria-label="Cancel"><i class="ico" data-icon="cancel"></i>Cancel</button>
   </div>
   <div id="selBox" hidden></div>
 

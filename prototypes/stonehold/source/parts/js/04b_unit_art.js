@@ -215,6 +215,34 @@ function drawTool(R, tool, grip, dir, opt = {}) {
       R.seg(e, p1, 0.55, metal, metalFar, 0.14); R.seg(p1, p2, 0.55, metal, metalFar, 0.14); R.seg(p2, p3, 0.5, metal, metalFar, 0.14);
       break;
     }
+    case 'sword': {
+      R.seg(at(-1.3), at(0.7), 1.1, '#5a3a22', '#3e2816', 0.1);
+      R.ball(at(-1.5), 0.7, '#c9a24a', '#8a6a2a', 0.11);
+      R.seg(v3.add(at(0.8), v3.mul(side, -1.8)), v3.add(at(0.8), v3.mul(side, 1.8)), 0.8, '#c9a24a', '#8a6a2a', 0.12);
+      R.seg(at(1), at(8.2), 1.15, metal, metalFar, 0.13);
+      R.seg(at(8.2), at(9.3), 0.6, '#e4e8ee', metalFar, 0.13);
+      break;
+    }
+    case 'longspear':
+      R.seg(at(-7.5), at(16.5), 0.9, wood, woodFar, 0.1);
+      R.poly([at(16.3), v3.add(at(17.6), v3.mul(side, 0.9)), at(19.8), v3.add(at(17.6), v3.mul(side, -0.9))], metal, metalFar, 0.12);
+      break;
+    case 'javelin':
+      R.seg(at(-5), at(8.5), 0.75, '#8a6a42', woodFar, 0.1);
+      R.seg(at(8.3), at(10.3), 1.0, metal, metalFar, 0.12);
+      break;
+    case 'bow': {
+      // a longbow held at the middle: tips bend back towards the archer; the string runs to the drawing hand
+      const F = v3.norm(opt.fwd || [1, 0, 0]), pts = [];
+      for (let q = 0; q <= 8; q++) { const t = q / 4 - 1; pts.push(v3.add(v3.add(grip, v3.mul(D, 7.6 * t)), v3.mul(F, -2.3 * t * t))); }
+      for (let q = 0; q < 8; q++) R.seg(pts[q], pts[q + 1], q === 3 || q === 4 ? 1.55 : 1.15, '#9a6a36', '#6a4424', 0.14);
+      const top = pts[8], bot = pts[0], pull = opt.pull;
+      if (pull) {
+        R.thin(top, pull, 0.32, 'rgba(240,236,220,0.9)', 0.15); R.thin(bot, pull, 0.32, 'rgba(240,236,220,0.9)', 0.15);
+        if (opt.nocked) { const tip = v3.add(grip, v3.mul(F, 2.6)); R.seg(pull, tip, 0.55, '#b08a56', '#8a6a42', 0.16, false); R.seg(tip, v3.add(tip, v3.mul(F, 0.9)), 0.8, metal, metalFar, 0.16, false); }
+      } else R.thin(top, bot, 0.32, 'rgba(240,236,220,0.9)', 0.15);
+      break;
+    }
     case 'basket': {
       const c = v3.add(grip, [0.3, 0, -1.6]);
       R.ball(c, 2.3, '#9b7342', '#7a5832', 0.2);
@@ -263,7 +291,9 @@ function drawLoad(R, kind, P) {
 }
 
 /* ---------- people ---------- */
-const HUMAN_ANIMS = { idle: 4, walk: 8, chop: 8, mine: 8, forage: 8, butcher: 8, fish: 8, throw: 6, death: 6, build: 8, till: 8, harvest: 8 };
+const HUMAN_ANIMS = { idle: 4, walk: 8, chop: 8, mine: 8, forage: 8, butcher: 8, fish: 8, throw: 6, death: 6, build: 8, till: 8, harvest: 8, attack: 6 };
+/** The soldier's kit for each type of foot soldier (villagers have none). */
+const KITS = { militia: 'militia', spearman: 'spearman', archer: 'archer', skirmisher: 'skirmisher' };
 const WORK_TOOL = { chop: 'axe', mine: 'pick', forage: 'basket', butcher: 'knife', fish: 'rod', throw: 'spear', build: 'hammer', till: 'hoe', harvest: 'sickle' };
 const blend8 = [0.42, 0.08, 0.0, 0.35, 1.0, 0.9, 0.74, 0.58];
 
@@ -272,6 +302,17 @@ function humanPose(o) {
   const P = {
     hip: 14.2, lean: 0.03, footL: [0.3, -2.1, 0], footR: [0.3, 2.1, 0], handL: [0.5, -4.5, 13.2], handR: [0.5, 4.5, 13.2],
     tool: null, grip: null, dir: null, blade: null, line: null, kneePole: [1, 0, 0.15], fall: 0, full: false,
+    shield: 0, fwd: null, pull: null, nocked: false,
+  };
+  // how each soldier holds his weapon while standing or marching
+  const kitHold = () => {
+    switch (o.kit) {
+      case 'militia': P.handR = [2.0, 4.4, 12.4]; P.tool = 'sword'; P.grip = P.handR; P.dir = [0.62, 0.1, 0.78]; P.handL = [3.4, -3.0, 14.4]; P.shield = 1; break;
+      case 'spearman': P.handR = [1.4, 4.4, 14.6]; P.tool = 'longspear'; P.grip = P.handR; P.dir = v3.norm([0.12, 0, 1]); P.handL = [0.9, -4.4, 13.2]; break;
+      case 'archer': P.handL = [1.5, -4.5, 13.4]; P.tool = 'bow'; P.grip = P.handL; P.dir = v3.norm([0.12, 0, 1]); P.fwd = [1, 0, 0]; break;
+      case 'skirmisher': P.handR = [0.6, 4.2, 17.4]; P.tool = 'javelin'; P.grip = P.handR; P.dir = v3.norm([0.85, 0.05, 0.5]); P.handL = [3.0, -3.2, 14.0]; P.shield = 2; break;
+      default: break;
+    }
   };
   const legsWalk = () => {
     P.footL = [3.0 * Math.sin(ph), -2.0, Math.max(0, Math.cos(ph)) * 1.4];
@@ -298,8 +339,41 @@ function humanPose(o) {
   switch (o.anim) {
     case 'walk':
       legsWalk();
-      if (o.carry) carryArms(o.carry); else if (o.tool) holdTool(o.tool);
+      if (o.kit) kitHold();
+      else if (o.carry) carryArms(o.carry); else if (o.tool) holdTool(o.tool);
       break;
+    case 'attack': {
+      const f = o.frame % 6;
+      P.footL = [1.7, -2.3, 0]; P.footR = [-1.3, 2.2, 0];
+      if (o.kit === 'spearman') { // a two-handed thrust
+        const b = [0.2, 0.0, 0.0, 0.85, 1.0, 0.45][f];
+        P.lean = 0.08 + 0.24 * b; P.hip = 13.8 - b * 0.6;
+        P.dir = v3.norm([1, -0.14, 0.05]);
+        P.handR = v3.lerp([-2.4, 3.4, 15.6], [3.6, 2.2, 16.2], b);
+        P.handL = v3.add(P.handR, v3.mul(P.dir, 5.6));
+        P.tool = 'longspear'; P.grip = P.handR;
+      } else if (o.kit === 'archer') { // nock, draw to the cheek, loose
+        const pull = [0.0, 0.45, 0.85, 1.0, 0.0, 0.0][f];
+        P.lean = 0.02; P.footL = [1.2, -2.6, 0]; P.footR = [-1.6, 1.8, 0];
+        P.handL = [6.4, -1.1, 21.4];
+        P.handR = f === 4 ? [-0.8, 3.4, 23.4] : f === 5 ? [2.6, 3.9, 18.6] : v3.lerp([5.8, -0.8, 21.4], [0.9, 1.7, 22.9], pull);
+        P.tool = 'bow'; P.grip = P.handL; P.dir = [0, 0, 1]; P.fwd = [1, 0, 0];
+        if (f <= 3) { P.pull = P.handR; P.nocked = true; }
+      } else if (o.kit === 'skirmisher') { // an overarm throw
+        const hr = [[-0.5, 4.2, 23.6], [-3.6, 4.5, 24.4], [-4.2, 4.6, 24.8], [3.6, 3.2, 25], [5.2, 2.2, 19], [2, 4, 17]][f];
+        P.lean = [0.05, -0.12, -0.18, 0.22, 0.32, 0.12][f];
+        P.handR = hr; P.handL = f < 3 ? [5.2, -3, 21.5] : [3.0, -3.2, 14.5]; P.shield = 2;
+        if (f < 3) { P.tool = 'javelin'; P.grip = P.handR; P.dir = v3.norm([0.95, -0.12, 0.3]); }
+      } else { // a slash: the militia's sword, or a villager's knife
+        const b = [0.1, 0.0, 0.0, 0.75, 1.0, 0.5][f];
+        P.lean = 0.05 + 0.2 * b;
+        P.handR = v3.lerp([-0.8, 4.0, 24.2], [6.0, 1.2, 14.6], b);
+        P.dir = v3.norm(v3.lerp([-0.35, 0.25, 0.9], [0.8, -0.35, -0.35], b));
+        P.tool = o.kit === 'militia' ? 'sword' : 'knife'; P.grip = P.handR;
+        P.handL = o.kit === 'militia' ? [3.9, -2.6, 15] : [3.4, -3.6, 15.5]; P.shield = o.kit === 'militia' ? 1 : 0;
+      }
+      break;
+    }
     case 'chop': {
       const b = blend8[o.frame % 8];
       P.footL = [0.9, -2.4, 0]; P.footR = [-0.7, 2.3, 0]; P.lean = 0.12 + 0.18 * b;
@@ -383,7 +457,8 @@ function humanPose(o) {
     default: // idle
       P.hip = 14.2 + 0.12 * Math.sin(ph);
       P.handL = [0.5, -4.5, 13.2 + 0.15 * Math.sin(ph)]; P.handR = [0.5, 4.5, 13.2 + 0.15 * Math.sin(ph)];
-      if (o.carry) carryArms(o.carry); else if (o.tool) holdTool(o.tool);
+      if (o.kit) kitHold();
+      else if (o.carry) carryArms(o.carry); else if (o.tool) holdTool(o.tool);
   }
   return P;
 }
@@ -521,6 +596,10 @@ function drawHuman(g, ax, ay, o) {
   R.centre = R.P(hipC)[2];
   const [kL, fL] = ik(hipL, P.footL, 7.3, 7.3, P.kneePole), [kR, fR] = ik(hipR, P.footR, 7.3, 7.3, P.kneePole);
   const [eL, hL] = ik(shL, P.handL, 5.4, 5.3, [-0.5, -0.6, -0.6]), [eR, hR] = ik(shR, P.handR, 5.4, 5.3, [-0.5, 0.6, -0.6]);
+  const kit = o.kit || '';
+  const coat = kit ? pal.team : pal.cloth, coatFar = kit ? pal.teamDark : pal.clothFar;
+  const sleeve = kit === 'spearman' ? '#8d939b' : kit === 'militia' ? '#7a5a3a' : kit ? hexMix(pal.team, '#5a4a32', 0.5) : pal.cloth;
+  const sleeveFar = kit ? hexMix(sleeve, '#000000', 0.25) : pal.clothFar;
   // legs
   R.seg(hipL, kL, 2.7, pal.trousers, pal.trousersFar);
   R.seg(hipR, kR, 2.7, pal.trousers, pal.trousersFar);
@@ -542,23 +621,77 @@ function drawHuman(g, ax, ay, o) {
     const ap = [[3.6, -2, hip - 7.5], [3.6, 2, hip - 7.5], [2.4 + Math.sin(lean) * 3, 1.8, hip + 2.2], [2.4 + Math.sin(lean) * 3, -1.8, hip + 2.2]];
     R.poly(ap, pal.apron, pal.apronFar, 0.6, false);
   }
-  R.seg(hipC, sh, 5.0, pal.cloth, pal.clothFar);
-  R.poly([v3.add(hipL, [0, -0.8, -0.6]), v3.add(hipR, [0, 0.8, -0.6]), v3.add(shR, [0, 0.4, 0.4]), v3.add(shL, [0, -0.4, 0.4])], pal.cloth, pal.clothFar, 0.05);
+  R.seg(hipC, sh, 5.0, coat, coatFar);
+  R.poly([v3.add(hipL, [0, -0.8, -0.6]), v3.add(hipR, [0, 0.8, -0.6]), v3.add(shR, [0, 0.4, 0.4]), v3.add(shL, [0, -0.4, 0.4])], coat, coatFar, 0.05);
+  if (kit) {
+    // a soldier's tabard hangs below the belt, front and back
+    const lo = Math.max(2, hip - 5.2);
+    R.poly([v3.add(hipL, [0.9, 0.3, 0.2]), v3.add(hipR, [0.9, -0.3, 0.2]), [1.5 + Math.sin(lean) * 1.2, 1.5, lo], [1.5 + Math.sin(lean) * 1.2, -1.5, lo]], coat, coatFar, 0.25);
+    R.poly([v3.add(hipL, [-0.9, 0.3, 0.2]), v3.add(hipR, [-0.9, -0.3, 0.2]), [-1.6, 1.5, lo], [-1.6, -1.5, lo]], coatFar, coatFar, -0.25);
+    if (kit === 'spearman') R.seg(v3.add(sh, [0.25, 0, -1.2]), v3.add(sh, [0.25, 0, 0.5]), 4.8, '#9aa0a8', '#70757c', 0.08, false);
+  }
   R.seg(v3.add(hipL, [0.3, -0.4, 0.8]), v3.add(hipR, [0.3, 0.4, 0.8]), 1.1, '#4a3420', '#3a2818', 0.3, false);
+  // a quiver or a bundle of javelins on the back, or the spearman's shield
+  if (kit === 'archer') {
+    const q0 = v3.add(hipC, [-2.4, -1.4, 3.2]), q1 = v3.add(sh, [-2.6, -0.4, 1.8]);
+    R.seg(q0, q1, 2.4, '#6a4424', '#4a2e18', -0.3);
+    for (let q = 0; q < 3; q++) R.seg(v3.add(q1, [0.1, -0.5 + q * 0.5, -0.2]), v3.add(q1, [-0.3, -0.6 + q * 0.6, 1.6]), 0.7, q === 1 ? '#c8382a' : '#efe6d2', '#a89e8a', -0.25, false);
+  } else if (kit === 'skirmisher') {
+    for (let q = 0; q < 3; q++) R.seg(v3.add(hipC, [-2.2, -1.2 + q * 0.5, 1.5]), v3.add(sh, [-2.4, -2.4 + q * 0.6, 4.6]), 0.6, '#8a6a42', '#5e4228', -0.3);
+  } else if (kit === 'spearman') shieldDisc(R, v3.add(sh, [-2.7, 0, -3.2]), [-1, 0, 0.12], 3.3, pal, -0.2);
   // arms
-  R.seg(shL, eL, 2.1, pal.cloth, pal.clothFar);
-  R.seg(shR, eR, 2.1, pal.cloth, pal.clothFar);
+  R.seg(shL, eL, 2.1, sleeve, sleeveFar);
+  R.seg(shR, eR, 2.1, sleeve, sleeveFar);
   R.seg(eL, hL, 1.8, pal.skin, pal.skinFar);
   R.seg(eR, hR, 1.8, pal.skin, pal.skinFar);
   R.ball(hL, 1.0, pal.skin, pal.skinFar, 0.1);
   R.ball(hR, 1.0, pal.skin, pal.skinFar, 0.1);
   // neck, head and face
   R.seg(v3.add(sh, [0, 0, 0.4]), v3.add(head, [0.1, 0, -2.2]), 1.9, pal.skin, pal.skinFar, -0.1);
-  drawHead(R, head, pal, o, 0.02, !o.sex && o.look % 3 === 0 ? [-0.5, 2.55, 2.3, '#6a4a2a'] : null);
+  drawHead(R, head, pal, o, 0.02, kit === 'skirmisher' ? [-0.5, 2.5, 2.4, '#5a3a22'] : !kit && !o.sex && o.look % 3 === 0 ? [-0.5, 2.55, 2.3, '#6a4a2a'] : null);
+  if (kit === 'militia' || kit === 'spearman') {
+    // an iron cap; the spearman's is pointed, with a nose guard
+    R.ball(v3.add(head, [-0.45, 0, 1.5]), 3.05, '#a4aab2', '#767c84', 0.03);
+    R.seg(v3.add(head, [-0.2, -2.9, 0.75]), v3.add(head, [-0.2, 2.9, 0.75]), 0.9, '#7c828a', '#5e636a', 0.035, false);
+    if (kit === 'spearman') {
+      R.seg(v3.add(head, [-0.45, 0, 3.6]), v3.add(head, [-0.5, 0, 5.2]), 1.4, '#a4aab2', '#767c84', 0.036);
+      R.seg(v3.add(head, [2.75, 0, 1.3]), v3.add(head, [3.05, 0, -0.2]), 0.7, '#80868e', '#80868e', 0.04);
+    }
+  } else if (kit === 'archer') {
+    // a hood in the team's colour
+    R.ball(v3.add(head, [-0.7, 0, 0.95]), 3.35, pal.team, pal.teamDark, 0.03);
+    R.seg(v3.add(head, [-2.4, 0, 2.2]), v3.add(head, [-3.9, 0, 0.2]), 1.3, pal.team, pal.teamDark, 0.025);
+  }
+  // shield on the left arm
+  if (P.shield) {
+    const n = v3.norm([0.75, -0.66, 0.05]);
+    shieldDisc(R, v3.add(hL, v3.mul(n, 0.9)), n, P.shield === 2 ? 2.3 : 3.5, pal, 0.2);
+  }
   // tool and load
-  if (P.tool) drawTool(R, P.tool, P.grip, P.dir || [0, 0, 1], { blade: P.blade, line: P.line, full: P.full });
+  if (P.tool) drawTool(R, P.tool, P.grip, P.dir || [0, 0, 1], { blade: P.blade, line: P.line, full: P.full, fwd: P.fwd, pull: P.pull, nocked: P.nocked });
   if (o.carry && (o.anim === 'walk' || o.anim === 'idle')) drawLoad(R, o.carry, { handL: hL, handR: hR });
   R.end(g);
+}
+
+/** A round wooden shield painted in the team colour, with an iron boss; the back shows plain wood. */
+function shieldDisc(R, c, n, r, pal, bias) {
+  n = v3.norm(n);
+  let a = v3.cross(n, [0, 0, 1]);
+  if (Math.hypot(a[0], a[1], a[2]) < 0.1) a = [1, 0, 0];
+  a = v3.norm(a);
+  const b = v3.cross(n, a), pts = [], rim = [];
+  for (let q = 0; q < 12; q++) {
+    const t = (q / 12) * TAU, k = v3.add(v3.mul(a, Math.cos(t)), v3.mul(b, Math.sin(t)));
+    pts.push(v3.add(c, v3.mul(k, r))); rim.push(v3.add(v3.add(c, v3.mul(k, r + 0.45)), v3.mul(n, -0.2)));
+  }
+  const front = R.facing(n) > 0;
+  R.poly(rim, '#5a3a20', '#3e2814', bias - 0.01);
+  if (front) {
+    R.poly(pts, pal.team, pal.teamDark, bias, false);
+    const st = [0, 6].map((q) => pts[q]);
+    R.thin(st[0], st[1], 0.9, pal.teamLight, bias + 0.005);
+    R.ball(v3.add(c, v3.mul(n, 0.4)), r * 0.28, '#b8bcc4', '#80868e', bias + 0.01, false);
+  } else R.poly(pts, '#8a6a42', '#6a4e30', bias, false);
 }
 
 /* ---------- mounted scout ---------- */
@@ -707,7 +840,7 @@ const UnitArt = {
   clock: 0,
   init() {
     if (this.human) { this.human.clear(); this.horse.clear(); this.beast.clear(); this.sil.clear(); }
-    this.human = new SpriteAtlas(40, 48, 20, 41, 9);
+    this.human = new SpriteAtlas(48, 48, 24, 41, 9);
     this.horse = new SpriteAtlas(60, 56, 30, 47, 3);
     this.beast = new SpriteAtlas(44, 40, 22, 32, 3);
     this.sil = new SpriteAtlas(60, 56, 30, 47, 2);
@@ -734,12 +867,14 @@ const UnitArt = {
       return this.keep(u, this.horse.get(key, (g, ax, ay) => drawRider(g, ax, ay, { color: col, look: u.look % 4, anim: a, frame: f, dir: u.dir }), this.clock, this.last(u, key)));
     }
     const a = HUMAN_ANIMS[anim] ? anim : 'idle', n = HUMAN_ANIMS[a];
-    const fps = a === 'walk' ? 11 : a === 'idle' ? 2 : a === 'fish' ? 3 : a === 'forage' || a === 'harvest' ? 6 : a === 'till' ? 7 : a === 'throw' ? 10 : a === 'death' ? 5 : 8;
-    const f = a === 'death' ? (u.corpse > 0 ? n - 1 : Math.min(n - 1, Math.floor(u.at * fps))) : Math.floor(u.at * fps) % n;
-    const carry = a === 'walk' || a === 'idle' ? u.carryLook() : '';
-    const tool = carry ? '' : a === 'walk' || a === 'idle' ? u.toolLook() : '';
-    const key = `h|${col}|${u.sex}${u.look % 4}|${a}|${tool}|${carry}|${u.dir}|${f}`;
-    return this.keep(u, this.human.get(key, (g, ax, ay) => drawHuman(g, ax, ay, { color: col, sex: u.sex, look: u.look % 4, anim: a, frame: f, dir: u.dir, tool, carry }), this.clock, this.last(u, key)));
+    const fps = a === 'walk' ? 11 : a === 'idle' ? 2 : a === 'fish' ? 3 : a === 'forage' || a === 'harvest' ? 6 : a === 'till' ? 7 : a === 'throw' || a === 'attack' ? 10 : a === 'death' ? 5 : 8;
+    const f = a === 'death' ? (u.corpse > 0 ? n - 1 : Math.min(n - 1, Math.floor(u.at * fps))) : a === 'attack' ? Math.min(n - 1, Math.floor(u.at * fps)) : Math.floor(u.at * fps) % n;
+    const kit = KITS[u.type] || '';
+    const carry = !kit && (a === 'walk' || a === 'idle') ? u.carryLook() : '';
+    const tool = kit ? `k${kit}` : carry ? '' : a === 'walk' || a === 'idle' ? u.toolLook() : '';
+    const sex = kit ? 0 : u.sex;
+    const key = `h|${col}|${sex}${u.look % 4}|${a}|${tool}|${carry}|${u.dir}|${f}`;
+    return this.keep(u, this.human.get(key, (g, ax, ay) => drawHuman(g, ax, ay, { color: col, sex, look: u.look % 4, anim: a, frame: f, dir: u.dir, tool: kit ? '' : tool, carry, kit }), this.clock, this.last(u, key)));
   },
   /** The frame this unit showed last, if it is still in the sheet and is the same pose apart from the animation step.
       Shown for a moment when too many new frames are needed at once, so a big crowd never stalls the game. */
@@ -779,7 +914,8 @@ const UnitArt = {
     } else {
       const k = H / 40;
       g.setTransform(k, 0, 0, k, 0, 0);
-      drawHuman(g, W / k / 2, H / k * 0.92, { color: col, sex: u.sex, look: u.look % 4, anim: 'idle', frame: 0, dir: 1, tool: u.toolLook(), carry: u.carryLook() });
+      const kit = KITS[u.type] || '';
+      drawHuman(g, W / k / 2, H / k * 0.92, { color: col, sex: kit ? 0 : u.sex, look: u.look % 4, anim: 'idle', frame: 0, dir: 1, tool: kit ? '' : u.toolLook(), carry: kit ? '' : u.carryLook(), kit });
     }
     g.restore();
   },

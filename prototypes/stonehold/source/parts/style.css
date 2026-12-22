@@ -186,12 +186,12 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #cmds em{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#c9563f;color:#fff;
   font:bold 14px/22px Georgia,serif;font-style:normal;border:2px solid #2a1206}
 #hud.cmds #info{width:min(460px,calc(100% - var(--mmw) - 70px - var(--sal) - var(--sar) - var(--cmdw) - 10px))}
-#placeBar,#rallyBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 12px);display:flex;flex-direction:column;align-items:center;gap:8px;
+#placeBar,#aimBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 12px);display:flex;flex-direction:column;align-items:center;gap:8px;
   padding:10px 12px;border-radius:14px;border:2px solid #2b2620;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.6);pointer-events:auto;
   max-width:calc(100% - var(--mmw) - 60px - var(--sal) - var(--sar));z-index:3;text-align:center;font-size:16px;text-shadow:0 1px 0 #000}
-#rallyBar{flex-direction:row;gap:12px}
+#aimBar{flex-direction:row;gap:12px}
 #placeBar .row{display:flex;gap:12px}
-#placeBar .btn .ico,#rallyBar .btn .ico{width:30px;height:30px}
+#placeBar .btn .ico,#aimBar .btn .ico{width:30px;height:30px}
 #placeText{min-height:20px}
 #hud.placing #info{display:none}
 #placeText.bad{color:#ffb4a2}
@@ -214,10 +214,21 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #igroup .more{display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--gold);width:40px;height:40px}
 @media (max-width:820px){
   #hud.cmds #info{width:auto;max-width:460px;right:calc(var(--sar) + var(--cmdw) + 20px)}
-  #placeBar,#rallyBar{left:calc(var(--sal) + var(--mmw) + 40px);right:calc(var(--sar) + 10px);transform:none;max-width:none}
+  #placeBar,#aimBar{left:calc(var(--sal) + var(--mmw) + 40px);right:calc(var(--sar) + 10px);transform:none;max-width:none}
 }
 @media (max-width:640px){
-  #placeBar,#rallyBar{left:calc(var(--sal) + 10px);bottom:calc(var(--sab) + var(--mmh) + 44px)}
+  #placeBar,#aimBar{left:calc(var(--sal) + 10px);bottom:calc(var(--sab) + var(--mmh) + 44px)}
 }
 @media (max-width:640px){#hud.cmds #info{max-width:none}}
 @media (max-width:440px){#portrait{width:64px;height:64px}#info{gap:9px}}
+
+#leftbar .armyN{position:relative;font-size:22px;font-weight:bold;color:#f6e7c1;text-shadow:0 2px 0 #1a0e04}
+#leftbar .armyN b{position:relative;z-index:1}
+#leftbar .armyN::before{content:"";position:absolute;inset:10px;background:var(--armyico) center/contain no-repeat;opacity:.28}
+#leftbar .armyN.empty{opacity:.62}
+#leftbar .armyN em{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:#3e6fc4;color:#fff;font:bold 13px/20px system-ui,sans-serif;font-style:normal;text-shadow:none;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+#cmds .tbtn{flex-direction:column;gap:0;padding-top:2px}
+#cmds .tbtn>.ico{width:34px;height:32px}
+#aimAlt[hidden]{display:none}
+.msg.link{pointer-events:auto;cursor:pointer;border-color:#e0a040;box-shadow:0 0 0 2px rgba(224,160,64,.35)}
+.msg.alarm{background:rgba(70,14,8,.92);border-color:#e0583c}
