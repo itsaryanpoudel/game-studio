@@ -92,7 +92,9 @@ class World {
         color: p === 0 ? chosen : others[(p - 1) % others.length],
         res: { food: res.food, wood: res.wood, gold: res.gold, stone: res.stone },
         age: 1, start: { x: s.x, y: s.y }, townHall: -1, pop: 0, housing: 0, autoReseed: true,
-        kills: 0, losses: 0, lostBuildings: 0, armies: Array.from({ length: CONFIG.armies }, () => []),
+        kills: 0, losses: 0, lostBuildings: 0, armies: Array.from({ length: CONFIG.armies }, () => []), defeated: false, defeatedAt: -1,
+        // for the end of the game: what was gathered, trained, built and razed
+        stats: { gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, villagers: 0, trained: 0, built: 0, razed: 0, peakPop: 0 },
         done: {}, researching: {}, promoted: {}, ageT: 0,
         mods: { vSpeed: 1, carry: 0, gather: { wood: 1, gold: 1, stone: 1, farm: 1 }, farmFood: 0, melee: 0, ranged: 0, armor: [0, 0], bHp: 1, bArmor: 0, wallHp: 1, towerRange: 0, siegeAcc: 1, siegeRange: 0 },
       });
@@ -109,6 +111,10 @@ class World {
     for (const a of animals) this.addUnit(a.type, -1, a.x, a.y, { variant: a.v, dir: a.v });
     this.spawnStartUnits();
     Fog.attach(this);
+    // rival stewards run only in a game being played (not behind the main menu)
+    this.aiOn = false;
+    AI.init(this);
+    Victory.init(this);
   }
   register(e) {
     e.id = this.entities.length;

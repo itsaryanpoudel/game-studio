@@ -121,6 +121,11 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 .panel h4{margin:14px 0 8px;font-size:17px;color:#5b3a17}
 .panel p{margin:0 0 10px}
 .panel .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.optNote{margin:6px 0 0;font-size:14px;line-height:1.35;color:#5b3a17;max-width:340px}
+#cKing.hurt b{color:#ffb4a0}#cKing.inside b{color:#d9f0ff}
+/* on short screens the setup list scrolls but Back and Start stay in reach at the bottom */
+#setup .foot{position:sticky;bottom:-22px;z-index:1;margin:14px -24px -22px;padding:12px 24px 16px;
+  background:var(--parch) 0 0/256px 256px,#e9d7ad;border-top:1px solid rgba(80,50,20,.22);border-radius:0 0 13px 13px}
 #mainMenu{background:radial-gradient(ellipse at 50% 45%,rgba(10,6,2,.10),rgba(10,6,2,.72))}
 #mainMenu .stack{display:flex;flex-direction:column;align-items:center;gap:12px}
 #title{margin:0;font-size:clamp(46px,9vw,88px);line-height:1;letter-spacing:6px;font-weight:bold;
@@ -151,6 +156,32 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 @keyframes turn{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0deg)}}
 @media (prefers-reduced-motion:reduce){.ipad{animation:none}}
 #confirm .panel{max-width:420px;text-align:center}
+
+/* ---------- the end of a game ---------- */
+.endp{width:min(900px,100%);text-align:center;padding:18px 22px}
+.endp h2{font-size:36px;margin-bottom:2px;letter-spacing:2px}
+.endp h2.win{color:#7a4d17}
+.endp h2.lose{color:#7a1d12}
+#endWhy{font-size:17px;margin-bottom:6px}
+.endTable{overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;margin:4px 0}
+#endTable{border-collapse:collapse;width:100%;font-size:15px}
+#endTable th{font-size:13px;color:#5b3a17;padding:4px 6px;text-align:right;white-space:nowrap}
+#endTable th .ico{width:18px;height:18px;display:inline-block;vertical-align:-4px;background-size:contain;background-repeat:no-repeat}
+#endTable th:first-child,#endTable td:first-child{text-align:left}
+#endTable td{padding:6px;text-align:right;border-top:1px solid rgba(80,50,20,.25);white-space:nowrap;font-variant-numeric:tabular-nums}
+#endTable td.sum{font-weight:bold}
+#endTable .who{display:flex;align-items:center;gap:8px;font-weight:bold}
+#endTable .dot{width:14px;height:14px;border-radius:50%;border:2px solid #24160a;flex:none}
+#endTable .tag{font-size:12px;font-weight:bold;padding:2px 6px;border-radius:6px;background:rgba(80,50,20,.14);color:#5b3a17}
+#endTable .tag.win{background:#7a4d17;color:#fff4c9}
+.endGraph{margin-top:8px}
+.endGraph .seg{justify-content:center;margin-bottom:6px}
+#endChart{width:100%;height:clamp(120px,26vh,220px);display:block;border-radius:10px;background:rgba(80,50,20,.08);touch-action:none}
+/* ---------- the countdown of a standing Wonder ---------- */
+#wonderBar{position:absolute;top:calc(var(--top) + 8px);right:calc(var(--sar) + 10px);display:flex;align-items:center;gap:8px;height:50px;padding:0 16px 0 6px;
+  border-radius:25px;border:3px solid #24160a;color:#fff4c9;font-size:16px;font-weight:bold;text-shadow:0 1px 2px #000;box-shadow:0 4px 10px rgba(0,0,0,.5);touch-action:manipulation;pointer-events:auto}
+#wonderBar img{width:40px;height:40px;object-fit:contain;pointer-events:none}
+#wonderBar span{pointer-events:none;white-space:nowrap}
 
 /* ---------- compact layouts (Split View, small windows) ---------- */
 @media (max-width:900px){:root{--mmw:204px;--mmh:102px}}
@@ -283,6 +314,7 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <div class="chip" id="cStone" data-tip="stone"><i class="ico" data-icon="stone"></i><b>0</b></div>
       <div class="chip" id="cPop" data-tip="pop"><i class="ico" data-icon="pop"></i><b>0/0</b></div>
       <button class="chip tap" id="cIdle" data-tip="idleChip" aria-label="Idle villagers"><i class="ico" data-icon="idle"></i><b>0</b></button>
+      <button class="chip tap" id="cKing" data-tip="kingChip" aria-label="Your King" hidden><i class="ico" data-icon="crown"></i><b>100%</b></button>
     </div>
     <div class="grp" id="ctlGrp">
       <div class="chip" id="ageChip" data-tip="age"><i class="ico" data-icon="age"></i><span>Hearth Age</span></div>
@@ -352,6 +384,7 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
     </div>
   </div>
 
+  <button id="wonderBar" class="wood" hidden aria-label="Wonder countdown"><img alt=""><span></span></button>
   <div id="messages"></div>
   <div id="ageBanner" hidden><div class="ab-in"><canvas id="ageCrest" width="160" height="160"></canvas><div><small>You have reached the</small><b id="ageName">Banner Age</b><span id="ageNew"></span></div></div></div>
   <div id="fps" hidden></div>
@@ -392,6 +425,9 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <div><h4>Map size</h4><div class="seg" id="optSize"></div></div>
       <div><h4>Map type</h4><div class="seg" id="optType"></div></div>
       <div><h4>Opponents</h4><div class="seg" id="optOpp"></div></div>
+      <div><h4>Difficulty</h4><div class="seg" id="optDiff"></div></div>
+      <div><h4>Victory</h4><div class="seg" id="optWin"></div><p class="optNote" id="optWinNote"></p></div>
+      <div><h4>Map at start</h4><div class="seg" id="optReveal"></div><p class="optNote" id="optRevealNote"></p></div>
       <div><h4>Your colour</h4><div class="seg" id="optColor"></div></div>
       <div><h4>Starting resources</h4><div class="seg" id="optRes"></div></div>
       <div><h4>Population limit</h4><div class="seg" id="optPop"></div></div>
@@ -442,6 +478,23 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <li>Select the Town Hall and tap the <b>villager</b> button to train one (50 food). Tap a waiting villager in the queue to cancel it and get the food back.</li>
       <li>The <b>flag</b> button sets where new villagers go. Point it at a tree, mine, bush or farm and they start work there.</li>
     </ul>
+    <h4>Soldiers and ages</h4>
+    <ul>
+      <li>Train soldiers at the <b>Barracks</b>, <b>Archery Range</b>, <b>Stable</b> and, later, the <b>Siege Workshop</b> and <b>Castle</b>. Select them and tap the map to move, or tap an enemy to attack.</li>
+      <li><b>Attack-Move</b> and <b>Patrol</b> fight everything on the way. <b>Stance</b> and <b>Formation</b> change how they fight and line up.</li>
+      <li>When raiders come, <b>Garrison</b> villagers in a Town Hall, Watch Tower or Castle. They are safe inside, and every 3 people add an arrow.</li>
+      <li>Two buildings of your current age let your Town Hall advance to the next age, which unlocks more buildings, soldiers and upgrades.</li>
+    </ul>
+    <h4>Rivals and winning</h4>
+    <ul>
+      <li>Rival houses (Easy, Normal or Hard, chosen in New Game) play by your rules: the same costs, the same fog, no cheating. They scout, build up, advance and attack.</li>
+      <li>A first attack comes after about 15 minutes on Easy, 10 on Normal and 7 on Hard. A message tells you where. Tap it to look.</li>
+      <li><b>Conquest:</b> a house falls when it has no soldiers and no buildings that train people. Be the last one standing.</li>
+      <li><b>Wonder:</b> in the Crown Age you can build a Wonder (1000 wood, gold and stone). Keep it standing for 10 minutes to win. Everyone sees where it is, and the countdown shows top right. Tap it to look.</li>
+      <li><b>Kill the King:</b> every house starts with a King behind its Town Hall. When a King dies, his house is out; the last King standing wins. The crown at the top shows your King's health. Tap it to find him. He can fight a little, and can hide inside a Town Hall, Watch Tower or Castle. If that building falls, he comes out. Wonders cannot be built in this mode.</li>
+      <li><b>Map at start</b> (in New Game): <b>Hidden</b> keeps the land dark until you explore it. <b>Explored</b> shows the whole land from the start, but you only see enemies near your own people. <b>All visible</b> has no fog at all. Rivals get the same view as you.</li>
+      <li>The end screen shows what each house gathered, trained, killed and lost, with a graph over time. Touch the graph to read the numbers at any moment.</li>
+    </ul>
     <h4>Time</h4>
     <ul>
       <li>The top bar has <b>Pause</b> and <b>Speed</b> (1x, 1.5x, 2x).</li>
@@ -459,9 +512,23 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <button class="btn gold big" id="gmResume">Resume</button>
       <button class="btn big" id="gmSettings">Settings</button>
       <button class="btn big" id="gmHowto">How to Play</button>
+      <button class="btn big" id="gmResults" hidden>Results</button>
       <button class="btn big" id="gmRestart">Restart this map</button>
       <button class="btn big" id="gmQuit">Save and quit</button>
     </div>
+  </div>
+</div>
+
+<div id="endScreen" class="screen" hidden>
+  <div class="panel parch endp">
+    <h2 id="endTitle">Victory</h2>
+    <p id="endWhy"></p>
+    <div class="endTable"><table id="endTable"></table></div>
+    <div class="endGraph">
+      <div class="seg" id="endSeg"></div>
+      <canvas id="endChart"></canvas>
+    </div>
+    <div class="foot"><button class="btn big" id="endMenu">Main Menu</button><button class="btn big" id="endNew">New Game</button><button class="btn gold big" id="endKeep">Keep playing</button></div>
   </div>
 </div>
 
@@ -495,7 +562,7 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 
 /* =============================== CONFIG ============================== */
 const CONFIG = {
-  saveVersion: 5,
+  saveVersion: 6,
   sim: { ticksPerSecond: 20, speeds: [1, 1.5, 2] },
   tile: { w: 64, h: 32, elevationPx: 16 },
   camera: { zoomMin: 0.6, zoomMax: 1.8, zoomStart: 1, friction: 0.9, minSpeed: 0.015, menuDriftPxPerSec: 16 },
@@ -635,12 +702,15 @@ const CONFIG = {
       trains: ['batteringRam', 'catapult'], desc: 'Builds Battering Rams that smash buildings and Catapults that hurl stones over walls.' },
     university: { name: 'University', age: 3, size: [4, 4], cost: { wood: 200 }, hp: 2100, buildSeconds: 60, sight: 5, armor: { melee: 1, pierce: 8 },
       desc: 'Researches stronger buildings and walls, longer tower range and better siege aim.' },
-    wonder: { name: 'Wonder', age: 4, size: [5, 5], cost: { wood: 1000, gold: 1000, stone: 1000 }, hp: 4800, victorySeconds: 600, desc: 'Defend it for 10 minutes to win.' },
+    wonder: { name: 'Wonder', age: 4, ageCounts: false, size: [5, 5], cost: { wood: 1000, gold: 1000, stone: 1000 }, hp: 4800, buildSeconds: 420, sight: 8, armor: { melee: 4, pierce: 8 },
+      victorySeconds: 600, desc: 'A great monument. Once it is finished, keep it standing for 10 minutes to win the game. Every player is told where it is.' },
   },
   units: {
     // cls: what a unit counts as for bonus damage (bonus: { class: extra damage })
     villager: { name: 'Villager', cost: { food: 50 }, trainSeconds: 25, hp: 25, attack: 3, range: 0, speed: 0.8, armor: { melee: 0, pierce: 0 }, carry: 10,
       radius: 0.2, huntDamage: 4, huntRange: 3, huntReload: 1.4, reload: 2, sight: 4, cls: ['villager'] },
+    // the King of each house in a Kill the King game: never trained, takes no room, and his fall ends his house
+    king: { name: 'King', cost: {}, trainSeconds: 0, hp: 220, attack: 6, range: 0, speed: 0.8, armor: { melee: 2, pierce: 3 }, reload: 2, sight: 7, radius: 0.24, cls: ['infantry'], king: true, noPop: true },
     militia: { name: 'Militia', cost: { food: 60, gold: 20 }, trainSeconds: 21, hp: 45, attack: 5, range: 0, speed: 0.9, armor: { melee: 0, pierce: 1 }, bonus: { building: 3 },
       reload: 2, sight: 4, radius: 0.22, cls: ['infantry'] },
     spearman: { name: 'Spearman', cost: { food: 35, wood: 25 }, trainSeconds: 22, hp: 45, attack: 3, range: 0, speed: 1.0, armor: { melee: 0, pierce: 0 }, bonus: { cavalry: 15 },
@@ -693,11 +763,11 @@ const CONFIG = {
   timing: { spacing: 0.62, corpseSeconds: 14, stumpSeconds: 30, dyingSeconds: 1.2 },
   // The buildings a villager can put up in this version, in build-menu order.
   buildMenu: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'townHall', 'blacksmith', 'barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'university',
-    'palisade', 'stoneWall', 'gate', 'watchTower'],
+    'palisade', 'stoneWall', 'gate', 'watchTower', 'wonder'],
   // the build menu in three pages of seven, so it always fits in three rows of buttons
   buildPages: [
     { name: 'Village', list: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'townHall', 'blacksmith'] },
-    { name: 'Army', list: ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'university'] },
+    { name: 'Army', list: ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'university', 'wonder'] },
     { name: 'Defence', list: ['palisade', 'stoneWall', 'gate', 'watchTower'] },
   ],
   walls: { maxLength: 40 },
@@ -746,6 +816,39 @@ const CONFIG = {
     promoteSkirm: { name: 'Elite Skirmishers', at: 'archeryRange', age: 3, cost: { wood: 230, gold: 130 }, seconds: 50, promote: { skirmisher: 'eliteSkirmisher' }, icon: 'promote', desc: 'Every Skirmisher becomes an Elite Skirmisher: tougher, longer range.' },
     promoteScout: { name: 'Light Riders', at: 'stable', age: 3, cost: { food: 150, gold: 50 }, seconds: 45, promote: { scout: 'lightRider' }, icon: 'promote', desc: 'Every Scout becomes a Light Rider: tougher and hits harder.' },
     promoteKnight: { name: 'Paladins', at: 'stable', age: 4, cost: { food: 300, gold: 300 }, seconds: 60, promote: { knight: 'paladin' }, icon: 'promote', desc: 'Every Knight becomes a Paladin: the strongest rider.' },
+  },
+  // Rival houses. think: seconds between decisions. villagers: how many it keeps in each age.
+  // army: most soldiers it keeps; wave: soldiers it needs before marching; firstAttack: seconds into the
+  // game when its first army sets out (it arrives about a minute later); waveGap: seconds between attacks;
+  // retreat: it pulls back when its side of a fight is weaker than this share of the enemy's.
+  ai: {
+    levels: {
+      easy: { name: 'Easy', think: 1.6, villagers: [15, 22, 26, 28], army: 12, wave: 5, firstAttack: 870, waveGap: 330, maxAge: 3, queue: 1,
+        barracksAt: 13, retreat: 0.45, research: 0.35, towers: 0, wonder: false, repair: false, hide: false, rescout: false },
+      normal: { name: 'Normal', think: 1.0, villagers: [20, 30, 38, 42], army: 24, wave: 7, firstAttack: 570, waveGap: 240, maxAge: 4, queue: 2,
+        barracksAt: 11, retreat: 0.6, research: 0.7, towers: 1, wonder: true, repair: true, hide: true, rescout: true },
+      hard: { name: 'Hard', think: 0.6, villagers: [23, 35, 45, 52], army: 38, wave: 8, firstAttack: 280, waveGap: 170, maxAge: 4, queue: 2,
+        barracksAt: 9, retreat: 0.72, research: 1, towers: 2, wonder: true, repair: true, hide: true, rescout: true },
+    },
+    baseRadius: 15,          // enemy soldiers this close to the Town Hall are a threat
+    gatherPoint: 7,          // soldiers wait this many tiles from the Town Hall, towards the middle of the map
+    fightRadius: 9,          // how far around its army it weighs up a fight
+    wonderAfter: 1800,       // seconds into the game before a rival starts a Wonder
+    waypointGap: 11,         // tiles between the places a scout visits
+  },
+  victory: { checkSeconds: 1, historySeconds: 20, historyMax: 240 },
+  difficulties: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
+  victoryTypes: { wonder: 'Conquest or Wonder', conquest: 'Conquest only', king: 'Kill the King' },
+  victoryNotes: {
+    wonder: "Destroy every rival's soldiers and buildings that train people, or keep a Wonder standing for 10 minutes.",
+    conquest: "Destroy every rival's soldiers and buildings that train people. Wonders cannot be built.",
+    king: 'Every house starts with a King. When a King dies, his house is out. Keep yours alive and be the last King standing.',
+  },
+  revealModes: { hidden: 'Hidden', explored: 'Explored', visible: 'All visible' },
+  revealNotes: {
+    hidden: 'The land is dark until your people explore it.',
+    explored: 'The whole land is shown from the start, but you only see enemies near your own people.',
+    visible: 'Everything is in view all game long, enemies too. No fog.',
   },
   construction: {
     // n builders finish in buildSeconds x 3 / (n + 2): 1 = 100%, 2 = 75%, 3 = 60%, 4 = 50% of the time
@@ -1659,7 +1762,9 @@ class World {
         color: p === 0 ? chosen : others[(p - 1) % others.length],
         res: { food: res.food, wood: res.wood, gold: res.gold, stone: res.stone },
         age: 1, start: { x: s.x, y: s.y }, townHall: -1, pop: 0, housing: 0, autoReseed: true,
-        kills: 0, losses: 0, lostBuildings: 0, armies: Array.from({ length: CONFIG.armies }, () => []),
+        kills: 0, losses: 0, lostBuildings: 0, armies: Array.from({ length: CONFIG.armies }, () => []), defeated: false, defeatedAt: -1,
+        // for the end of the game: what was gathered, trained, built and razed
+        stats: { gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, villagers: 0, trained: 0, built: 0, razed: 0, peakPop: 0 },
         done: {}, researching: {}, promoted: {}, ageT: 0,
         mods: { vSpeed: 1, carry: 0, gather: { wood: 1, gold: 1, stone: 1, farm: 1 }, farmFood: 0, melee: 0, ranged: 0, armor: [0, 0], bHp: 1, bArmor: 0, wallHp: 1, towerRange: 0, siegeAcc: 1, siegeRange: 0 },
       });
@@ -1676,6 +1781,10 @@ class World {
     for (const a of animals) this.addUnit(a.type, -1, a.x, a.y, { variant: a.v, dir: a.v });
     this.spawnStartUnits();
     Fog.attach(this);
+    // rival stewards run only in a game being played (not behind the main menu)
+    this.aiOn = false;
+    AI.init(this);
+    Victory.init(this);
   }
   register(e) {
     e.id = this.entities.length;
@@ -1855,7 +1964,7 @@ const TPS = CONFIG.sim.ticksPerSecond, DT = 1 / TPS;
 const RES_TYPES = { tree: 1, gold: 1, stone: 1, berry: 1, fish: 1 };
 const JOB_OF = { tree: 'chop', gold: 'mine', stone: 'mine', berry: 'forage', fish: 'fish' };
 const RATE_OF = { tree: 'chop', gold: 'gold', stone: 'stone', berry: 'forage', fish: 'fish' };
-const UNIT_HIT = { swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
+const UNIT_HIT = { king: [-9, -32, 9, 3], swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
   lightRider: [-14, -38, 14, 4], knight: [-15, -40, 15, 4], paladin: [-15, -41, 15, 4], horseArcher: [-14, -38, 14, 4],
   batteringRam: [-26, -30, 26, 7], catapult: [-25, -34, 25, 7], trebuchet: [-36, -58, 36, 8], villager: [-8, -27, 8, 3], militia: [-9, -28, 9, 3], spearman: [-9, -30, 9, 3], archer: [-9, -28, 9, 3], skirmisher: [-9, -28, 9, 3], scout: [-14, -38, 14, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
 
@@ -2177,12 +2286,14 @@ const Sim = {
     for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; this.think(world, u); }
     Nav.who = -1;
     Build.step(world);
+    AI.step(world);
     this.separate(world);
     for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; this.integrate(world, u); }
     Nav.who = -1;
     this.updateShots(world);
     if (world.tick % 10 === 0) this.claimSheep(world);
     if (world.tick % CONFIG.fog.updateTicks === 0) Fog.update(world);
+    Victory.step(world);
     for (let q = world.stumps.length - 1; q >= 0; q--) {
       const e = world.stumps[q];
       if (--e.stumpT <= 0) { e.dead = true; world.stumps.splice(q, 1); }
@@ -2424,7 +2535,7 @@ const Sim = {
     const d = world.entities[u.dropAt];
     if (!d || d.dead) { this.startDrop(world, u); return; }
     if (rectDist(u.x, u.y, d.i, d.j, d.w, d.h) <= CONFIG.gather.dropReach + u.radius + 0.1) {
-      world.players[u.owner].res[u.carryRes] += u.carry;
+      world.earn(u.owner, u.carryRes, u.carry);
       if (u.owner === 0) { Game.sfx('drop', u); Tutorial.event('gather'); }
       u.carry = 0; u.state = 'idle'; u.path = null;
       if (explicit) u.order = u.order.resume || null;
@@ -2438,7 +2549,7 @@ const Sim = {
     }
   },
   forceDrop(world, u, d, explicit) {
-    world.players[u.owner].res[u.carryRes] += u.carry;
+    world.earn(u.owner, u.carryRes, u.carry);
     if (u.owner === 0) { Game.sfx('drop', u); Tutorial.event('gather'); }
     u.carry = 0; u.state = 'idle'; u.path = null;
     if (explicit) u.order = u.order.resume || null;
@@ -2572,7 +2683,7 @@ const Sim = {
     u.state = 'dying'; u.timer = CONFIG.timing.dyingSeconds; u.anim = 'death'; u.at = 0; u.striking = -1;
     if (!u.animal) {
       u.dead = true;
-      if (u.owner >= 0) { world.players[u.owner].pop--; world.players[u.owner].losses++; }
+      if (u.owner >= 0) { if (!CONFIG.units[u.type].noPop) world.players[u.owner].pop--; world.players[u.owner].losses++; }
       if (u.owner >= 0) Game.sfx(isMilitaryType(u.type) ? 'dieSoldier' : 'die', u);
       if (u.owner === 0) Game.unitLost(u);
     } else Game.sfx(u.type === 'boar' ? 'grunt' : 'thud', u);
@@ -2917,7 +3028,7 @@ Object.assign(World.prototype, {
     if (def.packSeconds) { u.packed = true; u.packT = 0; }
     u.id = this.entities.length;
     this.entities.push(u); this.units.push(u);
-    if (!A && owner >= 0) this.players[owner].pop++;
+    if (!A && owner >= 0 && !def.noPop) this.players[owner].pop++;
     if (A) { u.home = { x, y }; u.wanderT = hash2(u.id, 3, 9) * 6; }
     if (!('at' in props)) u.at = hash2(u.id, 1, 2) * 3;
     return u;
@@ -2937,6 +3048,14 @@ Object.assign(World.prototype, {
         const h = hash2((this.setup.seed >>> 0) % 9973, p * 7 + q, 41);
         const dir = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
         this.addUnit(type, p, x, y, { sex: q === 0 ? 0 : q === 1 ? 1 : h < 0.5 ? 0 : 1, look: Math.floor(h * 97) % 4, dir });
+      }
+      // in a Kill the King game, the King waits at the right-hand side of his Town Hall, where he can be seen
+      if (this.setup.victory === 'king') {
+        const ang = a - Math.PI / 2;
+        let x = th.x + Math.cos(ang) * 3.7, y = th.y + Math.sin(ang) * 3.7;
+        if (!Nav.okAt(x, y)) { const n = Nav.nearest(x, y, -1, 8); if (n) { x = n.x; y = n.y; } }
+        const k = this.addUnit('king', p, x, y, { sex: 0, look: 2, dir: 1 });
+        k.stance = 'defensive';
       }
     });
   },
@@ -2960,6 +3079,13 @@ Object.assign(World.prototype, {
     else t.dead = true;
     Game.dropFromSelection(t.id);
     Game.terrainChanged(t);
+  },
+  /** Resources handed in at a drop-off: kept, and counted for the end of the game. */
+  earn(owner, res, n) {
+    const pl = this.players[owner];
+    if (!pl || !(res in pl.res)) return;
+    pl.res[res] += n;
+    pl.stats.gathered[res] += n;
   },
   accepts(b, res) { const def = CONFIG.buildings[b.type]; return b.progress >= 1 && (b.type === 'townHall' || !!(def.dropoff && def.dropoff.includes(res))); },
   dropoffFor(owner, res, x, y) {
@@ -2991,6 +3117,7 @@ const Build = {
   /** Why a building type cannot be built yet ('' when it can). */
   locked(world, owner, type) {
     const def = CONFIG.buildings[type], pl = world.players[owner];
+    if (def.victorySeconds && !Victory.wonderOn(world)) return Victory.kingOn(world) ? 'Wonders do not win the game in a Kill the King game.' : 'Wonders do not win the game in a Conquest only game.';
     if (def.age > pl.age) return `Needs the ${CONFIG.ages[def.age - 1].name}.`;
     if (def.needs && !world.buildings.some((b) => !b.dead && b.owner === owner && b.type === def.needs && b.progress >= 1)) return `Needs a finished ${CONFIG.buildings[def.needs].name}.`;
     if (def.extraNeedsAge && pl.age < def.extraNeedsAge && world.buildings.some((b) => !b.dead && b.owner === owner && b.type === type))
@@ -3094,6 +3221,7 @@ const Build = {
   complete(world, b) {
     b.hp = b.maxHp;
     world.finishBuilding(b);
+    if (!CONFIG.buildings[b.type].wall) world.players[b.owner].stats.built++;
     if (CONFIG.buildings[b.type].gate) Nav.setGate(b);
     if (b.type === 'farm') { world.setGround(b, T.FARM); b.grow = 0; b.batch = 0; }
     const def0 = CONFIG.buildings[b.type];
@@ -3425,6 +3553,8 @@ const Production = {
     const h = hash2(world.entities.length, b.id, 77);
     const dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
     const u = world.addUnit(type, b.owner, x, y, { sex: type === 'villager' && h >= 0.5 ? 1 : 0, look: Math.floor(h * 97) % 4, dir });
+    const ps = world.players[b.owner].stats;
+    if (type === 'villager') ps.villagers++; else ps.trained++;
     if (b.owner === 0) { Game.sfx(type === 'villager' ? 'ready' : 'readySoldier', b); Tutorial.event('trained'); }
     if (r) this.sendToRally(world, u, r);
     return u;
@@ -3624,8 +3754,12 @@ const Combat = {
     if (u.stance === 'defensive' && src.kind === KIND.BUILDING) return;
     this.engage(u, src, null);
   },
+  /** Counts what was brought down: enemy people as kills, enemy buildings as razed (animals do not count). */
   credit(world, from, t) {
-    if (from.owner >= 0 && from.owner !== t.owner && world.players[from.owner]) world.players[from.owner].kills++;
+    const pl = from.owner >= 0 ? world.players[from.owner] : null;
+    if (!pl || t.owner < 0 || from.owner === t.owner || (t.kind === KIND.UNIT && t.animal)) return;
+    if (t.kind === KIND.BUILDING) pl.stats.razed++;
+    else pl.kills++;
   },
   /* ---------- buildings take damage, burn and fall ---------- */
   hitBuilding(world, from, b, amount, kind) {
@@ -3644,6 +3778,7 @@ const Combat = {
     const pl = world.players[b.owner];
     if (pl) pl.lostBuildings = (pl.lostBuildings || 0) + 1;
     Fog.remember(world, b);
+    if (b.type === 'wonder' && b.progress >= 1) Victory.wonderLost(world, b);
     if (b.owner === 0) Game.buildingLost(b);
     else if (b.type !== 'farm') Game.sfx('collapse', b);
     world.removeBuilding(b, true);
@@ -3686,7 +3821,7 @@ const Combat = {
   enter(world, u, b) {
     if (!b.garrison) b.garrison = [];
     // villagers put down what they carry if the building takes it
-    if (u.carry > 0 && world.accepts(b, u.carryRes)) { world.players[u.owner].res[u.carryRes] += u.carry; u.carry = 0; }
+    if (u.carry > 0 && world.accepts(b, u.carryRes)) { world.earn(u.owner, u.carryRes, u.carry); u.carry = 0; }
     Paths.cancel(u);
     u.inside = b.id; u.order = null; u.state = 'inside'; u.vx = u.vy = 0; u.striking = -1;
     b.garrison.push(u.id);
@@ -4015,6 +4150,9 @@ const Fog = {
     this.w = world;
     this.vis = []; this.exp = [];
     for (let p = 0; p < P; p++) { this.vis.push(new Uint8Array(N * N)); this.exp.push(new Uint8Array(N * N)); }
+    // how much of the map everyone knows from the start: the same for every player, rivals too
+    this.mode = (world.setup && world.setup.reveal) || 'hidden';
+    if (this.mode !== 'hidden') for (const e of this.exp) e.fill(1);
     this.tileA = new Uint8Array(N * N).fill(255);
     for (const b of world.buildings) b.seen = 1 << b.owner;
     this.update(world);
@@ -4050,13 +4188,14 @@ const Fog = {
   update(world) {
     if (world !== this.w) return;
     const N = this.N, P = this.vis.length;
-    for (let p = 0; p < P; p++) this.vis[p].fill(0);
-    for (const u of world.units) {
+    const all = this.mode === 'visible';
+    for (let p = 0; p < P; p++) this.vis[p].fill(all ? 1 : 0);
+    if (!all) for (const u of world.units) {
       if (u.gone || u.dead || u.owner < 0 || u.inside >= 0 || u.state === 'dying' || u.carcass) continue;
       if (u.animal && u.type !== 'sheep') continue;
       this.stamp(this.vis[u.owner], u.x, u.y, u.animal ? 2 : Combat.sight(u));
     }
-    for (const b of world.buildings) if (!b.dead && b.owner >= 0) this.stampRect(this.vis[b.owner], b, Combat.sight(b));
+    if (!all) for (const b of world.buildings) if (!b.dead && b.owner >= 0) this.stampRect(this.vis[b.owner], b, Combat.sight(b));
     for (let p = 0; p < P; p++) { const v = this.vis[p], e = this.exp[p]; for (let k = 0; k < N * N; k++) e[k] |= v[k]; }
     // what each player knows of everyone else's buildings
     for (const b of world.buildings) {
@@ -4290,6 +4429,1079 @@ const Research = {
     const pl = world.players[b.owner];
     delete pl.researching[id];
     Build.refund(pl, this.def(id).cost);
+  },
+};
+/* ============================== SIM · RIVAL HOUSES ============================== */
+/* Every rival is run by a steward that keeps to your rules: it pays the same costs,
+   builds and trains in the same buildings, gathers at the same speed and only knows
+   what its own people can see now or have seen before (it never looks through the
+   fog). Easy, Normal and Hard differ in how quickly it decides, how many villagers
+   and soldiers it keeps, how far through the ages it goes and when it first marches. */
+
+// research a rival takes up when it has resources to spare, in this order
+const AI_ECO = ['wheelbarrow', 'wood1', 'farm1', 'gold1', 'handcart', 'wood2', 'farm2', 'gold2', 'stone1', 'wood3', 'farm3', 'gold3', 'stone2', 'stone3'];
+const AI_MIL = ['melee1', 'armor1', 'ranged1', 'promoteMilitia', 'promoteSpear', 'promoteArcher', 'promoteSkirm', 'promoteScout', 'melee2', 'armor2', 'ranged2',
+  'masonry', 'towerRange', 'siegeAcc', 'strongWalls', 'promoteKnight', 'melee3', 'armor3', 'ranged3'];
+// how much better each soldier is against each kind of enemy soldier (added to a base of 1)
+const AI_COUNTER = {
+  militia: { infantry: 0.8, siege: 1.2, archer: 0.4 }, swordsman: { infantry: 1, siege: 1.2, archer: 0.4 },
+  spearman: { cavalry: 2.2 }, pikeman: { cavalry: 2.4 },
+  archer: { infantry: 1.4 }, longbowman: { infantry: 1.5 },
+  skirmisher: { archer: 2 }, eliteSkirmisher: { archer: 2.2 },
+  scout: { archer: 0.8, siege: 1.5 }, lightRider: { archer: 1, siege: 1.5 },
+  knight: { archer: 1.4, siege: 1.5, infantry: 0.5 }, paladin: { archer: 1.5, siege: 1.5, infantry: 0.7 },
+  horseArcher: { infantry: 1 },
+};
+const AI_PRODUCTION = ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle'];
+// buildings of each age that count towards the next one, in the order a rival puts them up
+const AI_AGE_BUILDINGS = [['mill', 'lumberCamp', 'barracks', 'miningCamp'], ['blacksmith', 'archeryRange', 'stable'], ['siegeWorkshop', 'university', 'castle']];
+const AI_CREW = { house: 1, farm: 1, mill: 1, lumberCamp: 1, miningCamp: 1, watchTower: 2, barracks: 2, archeryRange: 2, stable: 2, blacksmith: 2,
+  siegeWorkshop: 3, university: 3, townHall: 4, castle: 5, wonder: 7 };
+
+const AI = {
+  level(world) { return CONFIG.ai.levels[world.setup.difficulty] || CONFIG.ai.levels.normal; },
+  tier(world) { return ['easy', 'normal', 'hard'].indexOf(world.setup.difficulty in CONFIG.ai.levels ? world.setup.difficulty : 'normal'); },
+  /** A steward for every rival (player 0 is you). */
+  init(world) { world.ai = world.players.map((pl, p) => (p === 0 ? null : this.fresh(world, p))); world.aiWps = this.waypoints(world); },
+  fresh(world, p) {
+    const L = this.level(world);
+    return {
+      p, next: p * 7, scout: -1, wpDone: [], wpCur: -1, scouted: false, rescoutAt: 0, visit: [],
+      seen: { infantry: 0, archer: 0, cavalry: 0, siege: 0 },
+      army: { state: 'home', group: [], target: -1, foe: -1, size: 0, next: Math.round(L.firstAttack * TPS), until: 0, lastX: 0, lastY: 0, stuckT: 0, wp: -1 },
+      threatAt: -1e9, raidAt: -1e9, tx: 0, ty: 0, hiding: false, defending: false,
+      needFarms: 0, camp: { wood: null, gold: null, stone: null }, fail: {}, rebalanceAt: 0,
+      wantAge: false, wantStone: false, wonder: false, hx: undefined, hy: undefined,
+    };
+  },
+  step(world) {
+    if (!world.ai || !world.aiOn) return;
+    const gap = Math.max(1, Math.round(this.level(world).think * TPS));
+    for (const st of world.ai) {
+      if (!st || world.tick < st.next) continue;
+      st.next = world.tick + gap;
+      const pl = world.players[st.p];
+      if (!pl || pl.defeated) continue;
+      this.think(world, st);
+    }
+  },
+  think(world, st) {
+    const c = this.survey(world, st);
+    this.watch(world, st, c);
+    this.defend(world, st, c);
+    if (c.king) this.guardKing(world, st, c);
+    this.research(world, st, c);
+    this.economy(world, st, c);
+    this.construct(world, st, c);
+    this.military(world, st, c);
+    this.scouting(world, st, c);
+    this.campaign(world, st, c);
+    this.repair(world, st, c);
+  },
+
+  /* ---------- what the house has ---------- */
+  survey(world, st) {
+    const p = st.p, pl = world.players[p];
+    const c = {
+      pl, p, vills: [], idle: [], soldiers: [], b: {}, all: [], found: [], th: null, queued: 0,
+      task: { food: 0, wood: 0, gold: 0, stone: 0 }, by: { food: [], wood: [], gold: [], stone: [] }, on: new Map(), builders: new Map(), ageCost: null,
+    };
+    for (const b of world.buildings) {
+      if (b.dead || b.owner !== p) continue;
+      (c.b[b.type] || (c.b[b.type] = [])).push(b);
+      if (!CONFIG.buildings[b.type].wall) c.all.push(b);
+      if (b.progress < 1) c.found.push(b);
+      for (const t of b.queue) if (CONFIG.units[t] && t !== 'villager') c.queued++;
+    }
+    const th = pl.townHall >= 0 ? world.entities[pl.townHall] : null;
+    c.th = th && !th.dead && th.progress >= 1 ? th : null;
+    for (const u of world.units) {
+      if (u.owner !== p || u.animal || !u.alive) continue;
+      if (u.type === 'king') { c.king = u; continue; }
+      if (u.type !== 'villager') { if (isMilitaryType(u.type)) c.soldiers.push(u); continue; }
+      c.vills.push(u);
+      const t = this.taskOf(world, u);
+      if (t === 'idle') c.idle.push(u);
+      else if (t in c.task) { c.task[t]++; c.by[t].push(u); }
+      let o = u.order;
+      if (o && o.type === 'drop') o = o.resume;
+      if (o && (o.type === 'gather' || o.type === 'hunt')) this.count(c, o.target);
+      if (o && (o.type === 'build' || o.type === 'repair')) c.builders.set(o.target, (c.builders.get(o.target) || 0) + 1);
+    }
+    if (c.th) { st.hx = c.th.x; st.hy = c.th.y; }
+    if (st.hx === undefined) { st.hx = pl.start.x; st.hy = pl.start.y; }
+    c.home = { x: st.hx, y: st.hy };
+    c.gp = this.gatherPoint(world, c.home);
+    return c;
+  },
+  count(c, id) { c.on.set(id, (c.on.get(id) || 0) + 1); },
+  /** What a villager is busy with: a resource, building, sheltering, or nothing. */
+  taskOf(world, u) {
+    if (u.inside >= 0) return 'inside';
+    let o = u.order;
+    if (!o) return 'idle';
+    if (o.type === 'build' || o.type === 'repair') return 'build';
+    if (o.type === 'garrison') return 'hide';
+    if (o.type === 'attack') return 'fight';
+    if (o.type === 'drop') { o = o.resume; if (!o) return u.carryRes || 'idle'; }
+    if (o.type === 'farm') return 'food';
+    if (o.type === 'gather' || o.type === 'hunt') {
+      const t = world.entities[o.target];
+      if (!t) return 'idle';
+      return t.kind === KIND.UNIT ? 'food' : RES_OF[t.type] || 'idle';
+    }
+    return 'other';
+  },
+  /** Where soldiers wait: a little way from the Town Hall, towards the middle of the map. */
+  gatherPoint(world, h) {
+    const N = world.map.N;
+    let dx = N / 2 - h.x, dy = N / 2 - h.y;
+    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    let x = h.x + dx * CONFIG.ai.gatherPoint, y = h.y + dy * CONFIG.ai.gatherPoint;
+    if (!Nav.okAt(x, y)) { const n = Nav.nearest(x, y, -1, 8); if (n) { x = n.x; y = n.y; } }
+    return { x, y, dx, dy };
+  },
+  centroid(units) {
+    let x = 0, y = 0;
+    for (const u of units) { x += u.x; y += u.y; }
+    const n = units.length || 1;
+    return { x: x / n, y: y / n };
+  },
+  /** Fighting strength of a group: grows with both its health and its damage. */
+  strength(world, units) {
+    let hp = 0, dps = 0;
+    for (const u of units) {
+      const d = CONFIG.units[u.type];
+      if (!d) continue;
+      hp += u.hp;
+      if (!d.buildingsOnly) dps += Stats.attack(world, u) / (d.reload || 2);
+    }
+    return { hp, dps };
+  },
+  affords(st, c, cost, essential, margin = 0, hold = null) {
+    const keep = !essential && st.wantAge ? c.ageCost : null;
+    for (const r in cost) if (c.pl.res[r] - (keep && keep[r] ? keep[r] : 0) - (hold && hold[r] ? hold[r] : 0) - margin < cost[r]) return false;
+    return true;
+  },
+
+  /* ---------- the enemy soldiers it has seen ---------- */
+  watch(world, st) {
+    const p = st.p, now = { infantry: 0, archer: 0, cavalry: 0, siege: 0 };
+    for (const u of world.units) {
+      if (u.animal || !u.alive || u.owner < 0 || u.owner === p || u.inside >= 0 || !isMilitaryType(u.type)) continue;
+      if (!Fog.sees(p, u.x, u.y)) continue;
+      for (const k of CONFIG.units[u.type].cls || []) if (k in now) now[k]++;
+    }
+    // the biggest force seen is remembered, and forgotten slowly
+    const fade = Math.pow(0.996, this.level(world).think);
+    for (const k in now) st.seen[k] = Math.max(st.seen[k] * fade, now[k]);
+  },
+
+  /* ---------- defending the base ---------- */
+  nearBase(c, x, y) {
+    const R = CONFIG.ai.baseRadius;
+    if (Math.hypot(x - c.home.x, y - c.home.y) <= R) return true;
+    for (const b of c.all) if (Math.abs(b.x - x) < 9 && Math.abs(b.y - y) < 9 && rectDist(x, y, b.i, b.j, b.w, b.h) <= 6) return true;
+    return false;
+  },
+  defend(world, st, c) {
+    const p = st.p, L = this.level(world), t = world.tick, A = st.army;
+    const foes = [];
+    for (const u of world.units) {
+      if (u.animal || !u.alive || u.owner < 0 || u.owner === p || u.inside >= 0 || !Combat.enemies(p, u.owner)) continue;
+      // enemy soldiers, and enemy villagers who are building something on its land
+      if (!isMilitaryType(u.type) && !(u.order && u.order.type === 'build')) continue;
+      if (!Fog.sees(p, u.x, u.y) || !this.nearBase(c, u.x, u.y)) continue;
+      foes.push(u);
+    }
+    // an enemy tower or castle going up on its doorstep (not a neighbour's own Town Hall)
+    let fort = null;
+    for (const b of world.buildings) {
+      const def = CONFIG.buildings[b.type];
+      if (b.dead || b.owner < 0 || b.owner === p || def.wall || !def.attack || b.type === 'townHall' || !Combat.enemies(p, b.owner) || !Fog.seen(p, b)) continue;
+      if (Math.hypot(b.x - c.home.x, b.y - c.home.y) <= CONFIG.ai.baseRadius) { fort = b; break; }
+    }
+    // villagers come out once no enemy soldiers have been near for a little while
+    if (foes.some((u) => isMilitaryType(u.type))) st.raidAt = t;
+    if (st.hiding && t - (st.raidAt || 0) > 8 * TPS) {
+      for (const b of c.all) if (b.garrison && b.garrison.length) Combat.ungarrison(world, b);
+      st.hiding = false;
+    }
+    if (!foes.length && !fort) {
+      if (st.defending && t - st.threatAt > 8 * TPS) {
+        // all clear: soldiers back to their place
+        const back = c.soldiers.filter((u) => u.inside < 0 && u.id !== st.scout && !A.group.includes(u.id) && !(u.order && u.order.type === 'attack'));
+        if (back.length) Orders.move(world, back, c.gp.x, c.gp.y);
+        st.defending = false;
+      }
+      return;
+    }
+    st.threatAt = t;
+    const raid = foes.filter((u) => isMilitaryType(u.type));
+    const g = foes.length ? this.centroid(foes) : { x: fort.x, y: fort.y };
+    st.tx = g.x; st.ty = g.y;
+    const them = this.strength(world, raid);
+    let defenders = c.soldiers.filter((u) => u.inside < 0 && u.id !== st.scout && !A.group.includes(u.id));
+    const mine = this.strength(world, defenders);
+    // the army comes home if it is close, or if the base cannot hold without it
+    if (A.group.length && A.state !== 'home') {
+      const army = A.group.map((id) => world.entities[id]).filter((u) => u && u.alive);
+      const ag = this.centroid(army);
+      const far = Math.hypot(ag.x - c.home.x, ag.y - c.home.y);
+      if (far < CONFIG.ai.baseRadius * 1.6 || (L.hide && Math.sqrt(mine.hp * mine.dps) < 0.8 * Math.sqrt(them.hp * them.dps))) {
+        defenders = defenders.concat(army);
+        A.state = 'home'; A.group = []; A.target = -1;
+        A.next = Math.max(A.next, t + 60 * TPS);
+      }
+    }
+    for (const u of defenders) {
+      const o = u.order;
+      if (o && o.type === 'attack' && Combat.valid(world, u, world.entities[o.target])) continue;
+      let best = null, bestD = Infinity;
+      if (!Combat.onlyBuildings(u)) for (const e of foes) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bestD) { bestD = d; best = e; } }
+      if (!best && fort) best = fort;
+      if (best) { u.stance = 'aggressive'; Orders.attack(world, [u], best); }
+    }
+    if (defenders.length) st.defending = true;
+    // villagers: shelter from a raid too strong to fight, or chase off a lone rider together
+    const ours = Math.sqrt(mine.hp * mine.dps), theirs = Math.sqrt(them.hp * them.dps);
+    if (L.hide && raid.length >= 2 && theirs > ours * 1.2) {
+      for (const v of c.vills) {
+        if (v.inside >= 0 || (v.order && v.order.type === 'garrison')) continue;
+        if (!raid.some((e) => Math.hypot(e.x - v.x, e.y - v.y) < 7)) continue;
+        const s = Combat.shelterFor(world, p, v.x, v.y);
+        if (s && rectDist(v.x, v.y, s.i, s.j, s.w, s.h) < 16) { Orders.garrison(world, [v], s); st.hiding = true; }
+      }
+    } else if (raid.length === 1 && !defenders.length && !Combat.isRanged(raid[0])) {
+      const e = raid[0], near = c.vills.filter((v) => v.inside < 0 && Math.hypot(e.x - v.x, e.y - v.y) < 6 && !(v.order && v.order.type === 'attack'));
+      if (near.length >= 3) Orders.attack(world, near.slice(0, 5), e);
+    }
+  },
+
+  /** Kill the King: the King keeps to a quiet spot behind the Town Hall, and goes
+      inside the nearest strong building when enemy soldiers come near him. */
+  guardKing(world, st, c) {
+    const k = c.king, p = st.p, t = world.tick;
+    if (k.inside >= 0) return;    // he comes out with the villagers, once the raid is over
+    let danger = null, dD = 11;
+    for (const u of world.units) {
+      if (u.animal || !u.alive || u.inside >= 0 || !Combat.enemies(p, u.owner) || !isMilitaryType(u.type) || !Fog.sees(p, u.x, u.y)) continue;
+      const d = Math.hypot(u.x - k.x, u.y - k.y);
+      if (d < dD) { dD = d; danger = u; }
+    }
+    if (danger) {
+      st.raidAt = t;
+      if (k.order && k.order.type === 'garrison') return;
+      // the nearest building that shoots back (a Town Hall, tower or castle), or failing that any with room
+      let best = null, bestD = Infinity;
+      for (const b of world.buildings) {
+        const def = CONFIG.buildings[b.type];
+        if (b.dead || b.owner !== p || Combat.room(b) <= 0) continue;
+        const d = rectDist(k.x, k.y, b.i, b.j, b.w, b.h) - (def.attack ? 6 : 0);
+        if (d < bestD) { bestD = d; best = b; }
+      }
+      if (best && bestD < 24) { Orders.garrison(world, [k], best); st.hiding = true; return; }
+      // nowhere to hide: run away from the danger
+      const dx = k.x - danger.x, dy = k.y - danger.y, L = Math.hypot(dx, dy) || 1;
+      const C = Nav.components(), N = world.map.N, kc = C[Math.floor(k.y) * N + Math.floor(k.x)];
+      const n = Nav.nearest(k.x + (dx / L) * 8, k.y + (dy / L) * 8, kc, 6);
+      if (n && !(k.order && k.order.type === 'move')) Orders.move(world, [k], n.x, n.y);
+      return;
+    }
+    // all quiet: back to his place behind the Town Hall, on the side away from the middle of the map
+    if (k.order || t - st.raidAt < 6 * TPS) return;
+    if (st.kx === undefined || t > (st.kAt || 0)) {
+      const N = world.map.N, h = c.home;
+      let dx = h.x - N / 2, dy = h.y - N / 2;
+      const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+      const n = Nav.nearest(h.x + dx * 4.2, h.y + dy * 4.2, -1, 6);
+      if (n) { st.kx = n.x; st.ky = n.y; }
+      st.kAt = t + 60 * TPS;
+    }
+    if (st.kx !== undefined && Math.hypot(k.x - st.kx, k.y - st.ky) > 3) Orders.move(world, [k], st.kx, st.ky);
+  },
+
+  /* ---------- ages and research ---------- */
+  research(world, st, c) {
+    const p = st.p, L = this.level(world), pl = c.pl, next = pl.age + 1, id = `age${next}`;
+    st.wantAge = false;
+    const ageing = Object.keys(pl.researching).some((k) => CONFIG.research[k] && CONFIG.research[k].ageUp);
+    if (next <= Math.min(CONFIG.ages.length, L.maxAge) && !ageing && c.th && c.vills.length >= Math.floor(L.villagers[pl.age - 1] * 0.85)) {
+      st.wantAge = true;
+      c.ageCost = CONFIG.research[id].cost;
+      if (!Research.why(world, p, id) && !Build.missing(pl, c.ageCost) && c.th.queue.length < 3) {
+        if (!Production.enqueue(world, c.th, id)) { st.wantAge = false; c.ageCost = null; }
+      }
+    }
+    // one more piece of research at a time, from what is spare
+    const margin = Math.round((1 - L.research) * 500);
+    const list = pl.age >= 3 && c.soldiers.length >= 10 ? AI_MIL.concat(AI_ECO) : AI_ECO.concat(AI_MIL);
+    for (const rid of list) {
+      const r = CONFIG.research[rid];
+      if (!r || pl.done[rid] || pl.researching[rid] !== undefined || r.age > pl.age) continue;
+      const at = (c.b[r.at] || []).find((b) => b.progress >= 1 && (b.queue.length === 0 || (b.type === 'townHall' && c.vills.length >= L.villagers[pl.age - 1] && b.queue.length < 2)));
+      if (!at || Research.why(world, p, rid) || !this.useful(world, st, c, r)) continue;
+      if (!this.affords(st, c, r.cost, false, margin)) continue;
+      if (!Production.enqueue(world, at, rid)) return;
+    }
+  },
+  useful(world, st, c, r) {
+    const n = (f) => c.soldiers.filter((u) => f(CONFIG.units[u.type], u)).length;
+    if (r.gather) {
+      const k = Object.keys(r.gather)[0];
+      return k === 'farm' ? (c.b.farm || []).length >= 4 : c.task[k] >= 3;
+    }
+    if (r.vSpeed) return c.vills.length >= 15;
+    if (r.melee) return n((d) => !Stats.isRanged(d) && !d.siege) >= 4;
+    if (r.ranged) return n((d) => Stats.isRanged(d)) >= 3;
+    if (r.armor) return c.soldiers.length >= 6;
+    if (r.promote) { const from = Object.keys(r.promote)[0]; return n((d, u) => u.type === from) >= 3; }
+    if (r.siegeAcc) return n((d, u) => d.siege && u.type !== 'batteringRam') >= 1;
+    if (r.towerRange) return (c.b.watchTower || []).length + (c.b.castle || []).length >= 1;
+    if (r.bHp || r.wallHp) return this.tier(world) >= 1 && c.pl.age >= 3;
+    return true;
+  },
+
+  /* ---------- villagers: training and work ---------- */
+  economy(world, st, c) {
+    const p = st.p, L = this.level(world), pl = c.pl, th = c.th;
+    st.needFarms = 0;
+    if (th) {
+      const queued = th.queue.filter((t) => t === 'villager').length;
+      const ageReady = st.wantAge && c.ageCost && !Build.missing(pl, c.ageCost) && !Research.why(world, p, `age${pl.age + 1}`);
+      // just before the first attack, food goes to soldiers rather than more villagers
+      const arming = this.arming(world, st, c) && c.vills.length >= L.villagers[0] * 0.5;
+      if (!ageReady && !arming && c.vills.length + queued < L.villagers[pl.age - 1] && queued < 2 && th.queue.length < 3 && pl.pop + queued < world.popCap(p)) Production.enqueue(world, th, 'villager');
+    }
+    const want = this.split(world, st, c);
+    const pool = c.idle.length + c.task.food + c.task.wood + c.task.gold + c.task.stone;
+    const need = {};
+    for (const r in want) need[r] = want[r] * pool - c.task[r];
+    const order = () => Object.keys(need).filter((r) => want[r] > 0).sort((a, b) => need[b] - need[a]);
+    for (const u of c.idle) {
+      for (const r of order()) if (this.assign(world, st, c, u, r)) { need[r]--; c.task[r]++; break; }
+    }
+    // now and then, move a worker or two from what has too many to what has too few
+    if (world.tick >= st.rebalanceAt) {
+      st.rebalanceAt = world.tick + 9 * TPS;
+      const list = order();
+      const lo = list[0], hi = list[list.length - 1];
+      for (let n = 0; n < (this.tier(world) >= 2 ? 2 : 1); n++) {
+        if (!lo || !hi || lo === hi || need[lo] < 1.5 || need[hi] > -1.5) break;
+        const u = c.by[hi].filter((v) => v.carry <= 3 && v.inside < 0).sort((a, b) => Math.hypot(a.x - c.home.x, a.y - c.home.y) - Math.hypot(b.x - c.home.x, b.y - c.home.y))[0];
+        if (!u || !this.assign(world, st, c, u, lo)) break;
+        c.by[hi].splice(c.by[hi].indexOf(u), 1);
+        need[lo]--; need[hi]++;
+      }
+    }
+  },
+  /** The share of workers each resource should have now. */
+  split(world, st, c) {
+    const pl = c.pl, age = pl.age, w = { food: 0.6, wood: 0.4, gold: 0, stone: 0 };
+    if (age === 1) { if (c.vills.length >= 10 || (c.b.barracks || []).length) Object.assign(w, { food: 0.57, wood: 0.37, gold: 0.06 }); }
+    else if (age === 2) Object.assign(w, { food: 0.44, wood: 0.36, gold: 0.15, stone: 0.05 });
+    else if (age === 3) Object.assign(w, { food: 0.4, wood: 0.32, gold: 0.22, stone: 0.06 });
+    else Object.assign(w, { food: 0.36, wood: 0.3, gold: 0.26, stone: 0.08 });
+    if (st.wantAge && c.ageCost) { w.food += age === 1 ? 0.15 : 0.08; if (c.ageCost.gold) w.gold += 0.1; }
+    if (st.wantStone) w.stone += 0.12;
+    if (st.wonder) { w.gold += 0.1; w.stone += 0.16; w.wood += 0.05; }
+    // fewer on what piles up beyond what it will spend soon, more on what is short
+    const enough = { food: 1100, wood: 900, gold: st.wonder ? 1200 : 650, stone: st.wonder ? 1200 : st.wantStone ? 800 : 350 };
+    if (st.wantAge && c.ageCost) for (const r in c.ageCost) enough[r] = Math.max(enough[r], c.ageCost[r] + 150);
+    for (const r in w) {
+      const v = pl.res[r], e = enough[r];
+      if (v > e) w[r] *= 0.12; else if (v > e * 0.6) w[r] *= 0.55; else if (v < 100 && w[r] > 0) w[r] *= 1.35;
+    }
+    let sum = 0;
+    for (const r in w) sum += w[r];
+    for (const r in w) w[r] /= sum || 1;
+    return w;
+  },
+  assign(world, st, c, u, r) {
+    if (r === 'food') return this.assignFood(world, st, c, u);
+    const t = this.findRes(world, st, c, r === 'wood' ? 'tree' : r, u);
+    if (!t) return false;
+    Orders.gather(world, [u], t);
+    this.count(c, t.id);
+    return true;
+  },
+  /** Food in the order that wastes least: meat on the ground, sheep by the Town Hall, bushes, fields, deer. */
+  assignFood(world, st, c, u) {
+    const animal = (deer) => {
+      // only animals a short walk from somewhere to drop the meat: a long carry starves the town
+      let best = null, bestD = deer ? 7 : 8;
+      for (const a of world.units) {
+        if (!a.animal || a.gone) continue;
+        let ok = false, cap = 3;
+        if (!deer && a.carcass) ok = a.amount > 0 && Fog.sees(st.p, a.x, a.y);
+        else if (!deer && a.type === 'sheep') ok = a.alive && (a.owner === st.p || (a.owner < 0 && Fog.sees(st.p, a.x, a.y)));
+        else if (deer && a.type === 'deer') { ok = a.alive && Fog.sees(st.p, a.x, a.y); cap = 2; }
+        if (!ok || (c.on.get(a.id) || 0) >= cap) continue;
+        const drop = world.dropoffFor(st.p, 'food', a.x, a.y);
+        if (!drop) continue;
+        const d = rectDist(a.x, a.y, drop.i, drop.j, drop.w, drop.h) - (a.carcass ? 2 : 0);
+        if (d < bestD) { bestD = d; best = a; }
+      }
+      return best;
+    };
+    const go = (t) => { Orders.gather(world, [u], t); this.count(c, t.id); return true; };
+    const meat = animal(false);
+    if (meat) return go(meat);
+    const bush = this.findRes(world, st, c, 'berry', u);
+    if (bush) return go(bush);
+    const f = Build.freeFarm(world, st.p, u.x, u.y, 30);
+    if (f) { Orders.farm(world, [u], f); return true; }
+    const deer = animal(true);
+    if (deer) return go(deer);
+    st.needFarms++;
+    return false;
+  },
+  /** The best explored resource of this kind by one of its drop-offs; failing that, the nearest one
+      seen (and a camp is wanted beside it). */
+  findRes(world, st, c, type, u) {
+    const p = st.p, map = world.map, N = map.N, res = RES_OF[type], cap = type === 'tree' ? 2 : 3;
+    let best = null, bestS = Infinity;
+    const look = (x, y, R) => {
+      const i0 = Math.max(0, Math.floor(x - R)), i1 = Math.min(N - 1, Math.floor(x + R)), j0 = Math.max(0, Math.floor(y - R)), j1 = Math.min(N - 1, Math.floor(y + R));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const k = j * N + i, id = map.blocker[k];
+        if (id < 0) continue;
+        const e = world.entities[id];
+        if (e.type !== type || e.dead || e.amount <= 0 || e.kind === KIND.BUILDING || !Fog.explored(p, k)) continue;
+        const on = c.on.get(id) || 0;
+        if (on >= cap) continue;
+        const d = Math.hypot(e.x - x, e.y - y);
+        if (d > R) continue;
+        const s = d + on * 1.5 + Math.hypot(e.x - u.x, e.y - u.y) * 0.1;
+        if (s < bestS) { bestS = s; best = e; }
+      }
+    };
+    for (const b of c.all) if (world.accepts(b, res)) look(b.x, b.y, b.type === 'townHall' ? (type === 'tree' ? 7 : 9) : 6.5);
+    if (best) return best;
+    look(c.home.x, c.home.y, 30);
+    if (best && type !== 'berry') {
+      const camp = type === 'tree' ? 'lumberCamp' : 'miningCamp';
+      if (!(c.b[camp] || []).some((b) => b.progress < 1)) st.camp[res] = { x: best.x, y: best.y };
+    }
+    return best;
+  },
+
+  /* ---------- buildings ---------- */
+  construct(world, st, c) {
+    const p = st.p, pl = c.pl;
+    // foundations that nobody is working on get builders
+    for (const b of c.found) if (!(c.builders.get(b.id) || 0)) this.sendBuilders(world, c, b, AI_CREW[b.type] || 2);
+    const big = c.found.filter((b) => b.type !== 'house' && b.type !== 'farm').length;
+    // what an important building still waits for is set aside, so lesser ones cannot keep spending it
+    const hold = {};
+    for (const it of this.plan(world, st, c)) {
+      const going = c.found.filter((b) => b.type === it.type).length;
+      if (going >= (it.limit || 1) || (!it.essential && big >= 2)) continue;
+      if ((st.fail[it.type] || 0) > world.tick || Build.locked(world, p, it.type)) continue;
+      const def = CONFIG.buildings[it.type];
+      if (!this.affords(st, c, def.cost, it.essential, 0, hold)) {
+        if (!it.essential) break;
+        for (const r in def.cost) hold[r] = (hold[r] || 0) + def.cost[r];
+        continue;
+      }
+      const at = this.spot(world, st, c, it);
+      const b = at ? Build.place(world, it.type, at[0], at[1], p) : null;
+      if (!b) { st.fail[it.type] = world.tick + 20 * TPS; continue; }
+      if (it.res) st.camp[it.res] = null;
+      if (def.trains && it.type !== 'townHall') b.rally = { x: c.gp.x, y: c.gp.y, target: -1 };
+      this.sendBuilders(world, c, b, AI_CREW[it.type] || 2);
+      return;
+    }
+  },
+  /** What it wants to build next, most important first. */
+  plan(world, st, c) {
+    const p = st.p, L = this.level(world), tier = this.tier(world), pl = c.pl, h = c.home, gp = c.gp, out = [];
+    const has = (t) => (c.b[t] || []).length;
+    const front = (k) => ({ x: h.x + gp.dx * k, y: h.y + gp.dy * k });
+    const back = (k) => ({ x: h.x - gp.dx * k, y: h.y - gp.dy * k });
+    const side = (k, s) => ({ x: h.x - gp.dy * k * s, y: h.y + gp.dx * k * s });
+    if (!has('townHall')) out.push({ type: 'townHall', at: h, min: 0, max: 16, essential: true });
+    const cap = world.popCap(p), trainers = c.all.filter((b) => b.progress >= 1 && b.queue.length && CONFIG.units[b.queue[0]]).length;
+    if (pl.housing < world.setup.popLimit && cap - pl.pop <= 2 + 2 * trainers) out.push({ type: 'house', at: back(6), min: 0, max: 13, essential: true, limit: pl.age >= 2 ? 2 : 1 });
+    if (!has('mill')) {
+      const bush = this.nearestSeen(world, st, c, 'berry', 16);
+      if (bush) out.push({ type: 'mill', at: bush, min: 1, max: 4, essential: true, drop: true });
+      else if (c.vills.length >= 7) out.push({ type: 'mill', at: side(7, 1), min: 0, max: 9, essential: true });
+    }
+    for (const r of ['wood', 'gold', 'stone']) if (st.camp[r]) out.push({ type: r === 'wood' ? 'lumberCamp' : 'miningCamp', at: st.camp[r], min: 1, max: 4, essential: true, drop: true, res: r });
+    // the first camps go up as soon as a few workers are walking to the woods or a gold seam
+    if (!has('lumberCamp') && !st.camp.wood && c.task.wood >= 3) {
+      const tree = this.nearestSeen(world, st, c, 'tree', 18);
+      if (tree && Math.hypot(tree.x - h.x, tree.y - h.y) > 4) out.push({ type: 'lumberCamp', at: tree, min: 1, max: 4, essential: true, drop: true });
+    }
+    if (!has('miningCamp') && !st.camp.gold && c.task.gold >= 2) {
+      const gold = this.nearestSeen(world, st, c, 'gold', 20);
+      if (gold && Math.hypot(gold.x - h.x, gold.y - h.y) > 5) out.push({ type: 'miningCamp', at: gold, min: 1, max: 4, essential: true, drop: true });
+    }
+    const mill = (c.b.mill || []).find((b) => b.progress >= 1);
+    if (st.needFarms > 0 && (mill || c.th)) out.push({ type: 'farm', at: c.th || mill || h, min: 0, max: 10, essential: true, farm: true, limit: 2 });
+    if (!has('barracks') && (c.vills.length >= L.barracksAt || world.tick > (L.firstAttack - 230) * TPS)) {
+      // with nowhere at all to train soldiers, a new Barracks comes before anything else
+      const none = !has('archeryRange') && !has('stable') && !has('castle');
+      out.push({ type: 'barracks', at: front(9), min: 0, max: 11, essential: none && (world.tick > (L.firstAttack - 230) * TPS || c.vills.length >= L.barracksAt + 3) });
+    }
+    // fields before the bushes and flocks run out: as many as the food workers that wild food cannot keep busy
+    if (mill && !st.needFarms) {
+      if (world.tick >= (st.wildAt || 0)) { st.wildAt = world.tick + 10 * TPS; st.wild = this.wildFood(world, st, c); }
+      const share = this.split(world, st, c).food * (c.idle.length + c.task.food + c.task.wood + c.task.gold + c.task.stone);
+      const fields = (c.b.farm || []).length + c.found.filter((b) => b.type === 'farm').length;
+      const want = Math.min([6, 12, 18, 20][pl.age - 1], Math.ceil(share - (st.wild || 0) / 220));
+      if (fields < want) out.push({ type: 'farm', at: c.th || mill, min: 0, max: 10, farm: true, limit: 2 });
+    }
+    // what the next age needs
+    const going = new Set(c.found.filter((b) => CONFIG.buildings[b.type].age === pl.age && CONFIG.buildings[b.type].ageCounts !== false).map((b) => b.type));
+    if (st.wantAge && Research.ageBuildings(world, p).length + going.size < CONFIG.ageAdvanceNeedsBuildings) {
+      const spots = { mill: side(7, 1), lumberCamp: side(8, -1), barracks: front(9), miningCamp: side(8, 1), blacksmith: side(8, 1), archeryRange: front(9), stable: front(9), siegeWorkshop: front(10), university: side(9, -1), castle: front(7) };
+      for (const t of AI_AGE_BUILDINGS[pl.age - 1] || []) if (!has(t) && !Build.locked(world, p, t)) { out.push({ type: t, at: spots[t], min: 0, max: 12 }); break; }
+    }
+    st.wantStone = false;
+    if (pl.age >= 2) {
+      if (!has('blacksmith')) out.push({ type: 'blacksmith', at: side(8, 1), min: 0, max: 11 });
+      if (!has('archeryRange')) out.push({ type: 'archeryRange', at: front(9), min: 0, max: 12 });
+      if (tier >= 1 && !has('stable')) out.push({ type: 'stable', at: front(9), min: 0, max: 12 });
+      if (has('watchTower') < L.towers) { out.push({ type: 'watchTower', at: front(12), min: 0, max: 6 }); st.wantStone = pl.res.stone < 125; }
+    }
+    if (pl.age >= 3) {
+      if (!has('siegeWorkshop')) out.push({ type: 'siegeWorkshop', at: front(10), min: 0, max: 12 });
+      if (tier >= 1 && !has('university')) out.push({ type: 'university', at: side(9, -1), min: 0, max: 12 });
+      if (tier >= 2 && !has('castle')) { out.push({ type: 'castle', at: front(7), min: 0, max: 11 }); st.wantStone = st.wantStone || pl.res.stone < 650; }
+    }
+    st.wonder = L.wonder && world.setup.victory !== 'conquest' && pl.age >= 4 && !has('wonder') && world.tick > CONFIG.ai.wonderAfter * TPS;
+    if (st.wonder) out.push({ type: 'wonder', at: back(9), min: 0, max: 13 });
+    // more places to train soldiers when resources pile up
+    const R = pl.res;
+    if (R.food > 900 && R.wood > 600 && R.gold > 350 && c.soldiers.length < L.army) {
+      for (const t of ['barracks', 'archeryRange', 'stable']) if (has(t) === 1 && !Build.locked(world, p, t)) { out.push({ type: t, at: front(10), min: 0, max: 14 }); break; }
+    }
+    return out;
+  },
+  /** Food still to be had from bushes, sheep and meat a short walk from a mill or the Town Hall. */
+  wildFood(world, st, c) {
+    const p = st.p, map = world.map, N = map.N, drops = c.all.filter((b) => b.progress >= 1 && (b.type === 'mill' || b.type === 'townHall'));
+    let sum = 0;
+    const seen = new Set();
+    for (const d of drops) {
+      for (let j = Math.max(0, d.j - 6); j < Math.min(N, d.j + d.h + 6); j++) for (let i = Math.max(0, d.i - 6); i < Math.min(N, d.i + d.w + 6); i++) {
+        const k = j * N + i, id = map.blocker[k];
+        if (id < 0 || seen.has(id) || !Fog.explored(p, k)) continue;
+        const e = world.entities[id];
+        if (e.type === 'berry' && !e.dead && e.amount > 0) { seen.add(id); sum += e.amount; }
+      }
+    }
+    for (const a of world.units) {
+      if (!a.animal || a.gone || a.type === 'deer' || !(a.owner === p || a.carcass)) continue;
+      const near = drops.some((d) => rectDist(a.x, a.y, d.i, d.j, d.w, d.h) < 8);
+      if (near) sum += a.carcass ? a.amount : CONFIG.animals[a.type].food;
+    }
+    return sum;
+  },
+  nearestSeen(world, st, c, type, R) {
+    const p = st.p, map = world.map, N = map.N, h = c.home;
+    let best = null, bestD = R;
+    for (let j = Math.max(0, Math.floor(h.y - R)); j <= Math.min(N - 1, Math.floor(h.y + R)); j++) {
+      for (let i = Math.max(0, Math.floor(h.x - R)); i <= Math.min(N - 1, Math.floor(h.x + R)); i++) {
+        const k = j * N + i, id = map.blocker[k];
+        if (id < 0 || !Fog.explored(p, k)) continue;
+        const e = world.entities[id];
+        if (e.type !== type || e.dead || e.amount <= 0) continue;
+        const d = Math.hypot(e.x - h.x, e.y - h.y);
+        if (d < bestD) { bestD = d; best = e; }
+      }
+    }
+    return best;
+  },
+  /** A free place for a building, searched in rings outwards from where it should go. */
+  spot(world, st, c, it) {
+    const [w, h] = CONFIG.buildings[it.type].size;
+    const ci = Math.round(it.at.x - w / 2), cj = Math.round(it.at.y - h / 2);
+    for (let r = it.min; r <= it.max; r++) {
+      const ring = r === 0 ? [[0, 0]] : [];
+      for (let d = -r; d < r && r > 0; d++) ring.push([d, -r], [r, d], [-d, r], [-r, -d]);
+      for (const [di, dj] of ring) if (this.fits(world, st, c, it, ci + di, cj + dj, w, h)) return [ci + di, cj + dj];
+    }
+    return null;
+  },
+  /** Gap in tiles between a footprint and a building (0 when they touch). */
+  gap(i, j, w, h, b) {
+    return Math.max(b.i - (i + w), i - (b.i + b.w), b.j - (j + h), j - (b.j + b.h), 0);
+  },
+  fits(world, st, c, it, i, j, w, h) {
+    if (Build.check(world, it.type, i, j, null, st.p)) return false;
+    const th = c.th;
+    // fields lie against the Town Hall, a Mill or another field
+    if (it.farm) return c.all.some((b) => (b.type === 'townHall' || b.type === 'mill' || b.type === 'farm') && this.gap(i, j, w, h, b) === 0);
+    // the ground right round the Town Hall is kept for fields
+    if (th && it.type !== 'townHall' && it.type !== 'watchTower' && this.gap(i, j, w, h, th) < 3) return false;
+    // a free path all round, and room to work at mines and bushes
+    const map = world.map, N = map.N;
+    for (let y = j - 1; y <= j + h; y++) for (let x = i - 1; x <= i + w; x++) {
+      if (x >= i && x < i + w && y >= j && y < j + h) continue;
+      if (x < 0 || y < 0 || x >= N || y >= N) return false;
+      const k = y * N + x, id = map.blocker[k];
+      if (world.farmAt[k] >= 0 && it.type !== 'mill') return false;
+      if (id < 0) continue;
+      const e = world.entities[id];
+      if (e.kind === KIND.BUILDING) return false;
+      if (!it.drop && (e.type === 'gold' || e.type === 'stone' || e.type === 'berry')) return false;
+    }
+    return true;
+  },
+  sendBuilders(world, c, b, n) {
+    const free = c.vills.filter((u) => u.inside < 0 && !(u.order && ['build', 'repair', 'garrison', 'attack'].includes(u.order.type)));
+    const score = (u) => Math.hypot(u.x - b.x, u.y - b.y) + (!u.order ? -30 : u.order.type === 'farm' ? 12 : 0) + (u.carry > 5 ? 4 : 0);
+    free.sort((a, q) => score(a) - score(q));
+    const crew = free.slice(0, n);
+    if (!crew.length) return;
+    Orders.build(world, crew, b);
+    c.builders.set(b.id, (c.builders.get(b.id) || 0) + crew.length);
+    for (const u of crew) { const k = c.idle.indexOf(u); if (k >= 0) c.idle.splice(k, 1); }
+  },
+  /** Damaged buildings are mended once the danger has passed. */
+  repair(world, st, c) {
+    if (!this.level(world).repair || world.tick - st.threatAt < 15 * TPS) return;
+    for (const b of c.all) {
+      if (b.progress < 1 || b.type === 'farm' || b.hp >= b.maxHp * 0.7 || (c.builders.get(b.id) || 0) > 0) continue;
+      const crew = c.vills.filter((u) => u.inside < 0 && u.order && !['build', 'repair', 'farm', 'garrison', 'attack'].includes(u.order.type))
+        .sort((a, q) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y)).slice(0, 2);
+      if (crew.length) Orders.repair(world, crew, b);
+      return;
+    }
+  },
+
+  /* ---------- soldiers ---------- */
+  /** True while the first wave is being raised and is still short. */
+  arming(world, st, c) {
+    const L = this.level(world), t = world.tick, A = st.army;
+    if (A.waves || t < (L.firstAttack - 150) * TPS || t > (L.firstAttack + 240) * TPS) return false;
+    if (!(c.b.barracks || []).some((b) => b.progress >= 1)) return false;
+    return c.soldiers.length + c.queued < Math.ceil(L.wave * 0.8);
+  },
+  military(world, st, c) {
+    const L = this.level(world), pl = c.pl, t = world.tick;
+    let cap = Math.round(L.army * [0.4, 0.65, 0.85, 1][pl.age - 1]);
+    const threatened = t - st.threatAt < 30 * TPS, soon = t > (L.firstAttack - 240) * TPS;
+    if (!soon && !threatened) cap = Math.min(cap, 2);       // a guard or two to start with
+    let have = c.soldiers.length + c.queued;
+    if (have >= cap) return;
+    // while it saves for the next age, only a first army or a threat is paid for out of those savings
+    const urgent = threatened || this.arming(world, st, c) || (soon && have < L.wave + 2 * (pl.age - 1) && t < (L.firstAttack + 120) * TPS);
+    // otherwise villagers come first: a bigger economy makes a bigger army later
+    if (!urgent && c.vills.length < L.villagers[pl.age - 1] * 0.7) return;
+    for (const type of AI_PRODUCTION) for (const b of c.b[type] || []) {
+      if (b.progress < 1 || b.queue.length >= L.queue) continue;
+      if (!b.rally) b.rally = { x: c.gp.x, y: c.gp.y, target: -1 };
+      const u = this.pickUnit(world, st, c, b);
+      if (!u || !this.affords(st, c, CONFIG.units[u].cost, urgent)) continue;
+      if (!Production.enqueue(world, b, u)) { have++; if (have >= cap) return; }
+    }
+  },
+  /** The soldier this building should train next: what beats the enemies seen, with a mix. */
+  pickUnit(world, st, c, b) {
+    const tier = this.tier(world), pl = c.pl, opts = Research.trains(world, b);
+    if (!opts.length) return null;
+    const own = {};
+    for (const u of c.soldiers) own[u.type] = (own[u.type] || 0) + 1;
+    for (const q of c.all) for (const k of q.queue) if (CONFIG.units[k]) own[k] = (own[k] || 0) + 1;
+    if (b.type === 'siegeWorkshop') {
+      const rams = own.batteringRam || 0, cats = own.catapult || 0;
+      if (rams + cats >= [1, 2, 4][tier]) return null;
+      return tier >= 2 && rams >= 2 && opts.includes('catapult') ? 'catapult' : 'batteringRam';
+    }
+    if (b.type === 'castle') return opts.includes('trebuchet') && tier >= 1 && (own.trebuchet || 0) < tier ? 'trebuchet' : null;
+    const seen = st.seen, total = seen.infantry + seen.archer + seen.cavalry + seen.siege;
+    let best = null, bestS = -1;
+    for (const t of opts) {
+      const d = CONFIG.units[t];
+      if (!d || t === 'villager') continue;
+      let s = 1;
+      const k = AI_COUNTER[t] || {};
+      if (total > 0) for (const cl in k) s += (seen[cl] / total) * k[cl] * 2;
+      s *= 1 + d.hp / 300;                    // tougher soldiers are worth a little more
+      s /= 1 + (own[t] || 0) / 5;             // and a mix is better than many of one
+      if (d.cost.gold && pl.res.gold < d.cost.gold + 60) s *= 0.25;
+      // what it can pay for now beats a better soldier it would wait a long time for
+      for (const r in d.cost) if (pl.res[r] < d.cost[r]) { s *= 0.3; break; }
+      if (s > bestS) { bestS = s; best = t; }
+    }
+    return best;
+  },
+
+  /* ---------- scouting ---------- */
+  waypoints(world) {
+    const N = world.map.N, g = CONFIG.ai.waypointGap, out = [];
+    for (let y = 5; y < N - 4; y += g) for (let x = 5; x < N - 4; x += g) out.push([x + 0.5, y + 0.5]);
+    return out;
+  },
+  /** The nearest place on the map it has not explored yet (-1 when it has seen everywhere).
+      When the map starts explored, a place only counts once its people have really been in sight of it. */
+  nextWaypoint(world, st, x, y) {
+    const p = st.p, N = world.map.N, wps = world.aiWps || (world.aiWps = this.waypoints(world));
+    const shown = Fog.mode && Fog.mode !== 'hidden';
+    let best = -1, bestD = Infinity;
+    wps.forEach(([wx, wy], n) => {
+      if (st.wpDone[n]) return;
+      if (shown ? Fog.sees(p, wx, wy) : Fog.explored(p, Math.floor(wy) * N + Math.floor(wx))) { st.wpDone[n] = 1; return; }
+      const d = Math.hypot(wx - x, wy - y);
+      if (d < bestD) { bestD = d; best = n; }
+    });
+    return best;
+  },
+  knowsAll(world, st) {
+    for (const pl of world.players) {
+      if (pl.id === st.p || pl.defeated) continue;
+      if (!world.buildings.some((b) => !b.dead && b.owner === pl.id && Fog.seen(st.p, b))) return false;
+    }
+    return true;
+  },
+  scouting(world, st, c) {
+    const p = st.p, L = this.level(world);
+    let s = st.scout >= 0 ? world.entities[st.scout] : null;
+    if (s && (s.kind !== KIND.UNIT || !s.alive || s.owner !== p)) { s = null; st.scout = -1; }
+    if (!s) {
+      if (st.scouted && !(L.rescout && world.tick >= st.rescoutAt)) return;
+      const busy = new Set(st.army.group);
+      s = c.soldiers.filter((u) => u.inside < 0 && !busy.has(u.id) && CONFIG.units[u.type].cavalry && !u.order && !Combat.isRanged(u))
+        .sort((a, q) => CONFIG.units[q.type].speed - CONFIG.units[a.type].speed)[0];
+      if (!s) return;
+      st.scout = s.id; st.wpCur = -1;
+      if (st.scouted) {
+        // a second look at the enemy bases it knows
+        st.visit = [];
+        for (const pl of world.players) {
+          if (pl.id === p || pl.defeated) continue;
+          const b = world.buildings.find((q) => !q.dead && q.owner === pl.id && Fog.seen(p, q) && q.type === 'townHall') || world.buildings.find((q) => !q.dead && q.owner === pl.id && Fog.seen(p, q));
+          if (b) st.visit.push([b.x + 5, b.y + 5]);
+        }
+        st.scouted = false;
+      }
+    }
+    const done = (later) => {
+      s.stance = 'aggressive';
+      Orders.move(world, [s], c.gp.x, c.gp.y);
+      st.scout = -1; st.scouted = true; st.wpCur = -1; st.visit = [];
+      st.rescoutAt = world.tick + later * TPS;
+    };
+    if (s.hp < s.maxHp * 0.45) { done(180); return; }
+    s.stance = 'passive';
+    if (s.order && s.order.type === 'move') return;
+    if (st.wpCur >= 0) st.wpDone[st.wpCur] = 1;
+    if (st.visit.length) { const v = st.visit.shift(); st.wpCur = -1; Orders.move(world, [s], v[0], v[1]); return; }
+    const n = this.knowsAll(world, st) && st.wpDone.filter(Boolean).length > (world.aiWps ? world.aiWps.length * 0.6 : 0) ? -1 : this.nextWaypoint(world, st, s.x, s.y);
+    if (n < 0) { done(240); return; }
+    st.wpCur = n;
+    Orders.move(world, [s], world.aiWps[n][0], world.aiWps[n][1]);
+  },
+
+  /* ---------- attacks ---------- */
+  campaign(world, st, c) {
+    const L = this.level(world), A = st.army, p = st.p, t = world.tick, pl = c.pl;
+    A.group = A.group.filter((id) => { const u = world.entities[id]; return u && u.kind === KIND.UNIT && u.alive && u.owner === p && u.inside < 0; });
+    const busy = new Set(A.group);
+    const home = c.soldiers.filter((u) => u.inside < 0 && u.id !== st.scout && !busy.has(u.id));
+    if (A.state === 'home') {
+      // soldiers with nothing to do wait at the gathering place
+      if (t - st.threatAt > 10 * TPS) {
+        const stray = home.filter((u) => !u.order && Math.hypot(u.x - c.gp.x, u.y - c.gp.y) > 6);
+        if (stray.length) Orders.move(world, stray, c.gp.x, c.gp.y);
+      }
+      if (t < A.next || t - st.threatAt < 20 * TPS) return;
+      const need = Math.min(L.wave + 2 * (pl.age - 1), Math.round(L.army * 0.7));
+      // the first attack goes close to its time even if a little short; later ones wait longer for a full wave
+      const late = t > A.next + (A.waves ? 150 : 45) * TPS;
+      if (home.length < need && !(late && home.length >= Math.ceil(need * 0.6))) return;
+      const g = this.centroid(home), tgt = this.target(world, st, g);
+      if (!tgt && st.scout >= 0) return;     // the scout is still looking for the enemy
+      A.group = home.map((u) => u.id); A.size = home.length; A.foe = tgt ? tgt.owner : -1; A.waves = (A.waves || 0) + 1;
+      A.lastX = g.x; A.lastY = g.y; A.stuckT = t;
+      for (const u of home) u.stance = 'aggressive';
+      if (tgt) this.march(world, A, home, tgt);
+      else if (!this.explore(world, st, A, home, g)) { A.group = []; A.next = t + 60 * TPS; }
+      return;
+    }
+    const units = A.group.map((id) => world.entities[id]);
+    if (!units.length) { A.state = 'home'; A.target = -1; A.foe = -1; A.next = t + L.waveGap * TPS; return; }
+    const g = this.centroid(units);
+    if (A.state === 'retreat') {
+      if (units.every((u) => !u.order || Math.hypot(u.x - c.gp.x, u.y - c.gp.y) < 7) || t > A.until) {
+        A.state = 'home'; A.group = []; A.target = -1; A.foe = -1;
+        A.next = t + Math.round(L.waveGap * 0.6 * TPS);
+      }
+      return;
+    }
+    // weigh up the fight around the army, and pull back from one it is losing
+    const f = this.weigh(world, st, units, g);
+    if (f.them > 0 && f.us < L.retreat * f.them && (units.length < A.size * 0.8 || f.us < 0.35 * f.them)) { this.retreat(world, A, units, c); return; }
+    if (units.length < Math.max(2, A.size * 0.25)) { this.retreat(world, A, units, c); return; }
+    // Kill the King: an enemy King in sight is worth more than any building
+    if (Victory.kingOn(world)) {
+      const k = this.enemyKing(world, st, g, 22);
+      if (k) {
+        for (const u of units) {
+          if (Combat.onlyBuildings(u)) continue;
+          const o = u.order;
+          if (o && o.type === 'attack' && o.target === k.id) continue;
+          if (o && o.type === 'attack' && Math.hypot(u.x - k.x, u.y - k.y) > 6 && Combat.valid(world, u, world.entities[o.target]) && world.entities[o.target].kind === KIND.UNIT) continue;
+          Orders.attack(world, [u], k);
+        }
+        return;
+      }
+    }
+    let tgt = A.target >= 0 ? world.entities[A.target] : null;
+    if (!tgt || tgt.dead || tgt.kind !== KIND.BUILDING || !Fog.seen(p, tgt)) {
+      tgt = this.target(world, st, g);
+      if (tgt) { this.march(world, A, units, tgt); return; }
+      if (A.state === 'explore' && units.some((u) => u.order)) return;
+      if (A.state === 'explore' && A.wp >= 0) st.wpDone[A.wp] = 1;
+      if (!this.explore(world, st, A, units, g)) this.retreat(world, A, units, c);
+      return;
+    }
+    // those with nothing to do go on with the attack
+    for (const u of units) {
+      if (u.order) continue;
+      if (Combat.onlyBuildings(u) || Math.hypot(u.x - tgt.x, u.y - tgt.y) < 9) Orders.attack(world, [u], tgt);
+      else Orders.amove(world, [u], tgt.x, tgt.y);
+    }
+    // held up (a wall in the way): break through what is nearest
+    if (Math.hypot(g.x - A.lastX, g.y - A.lastY) > 3) { A.lastX = g.x; A.lastY = g.y; A.stuckT = t; }
+    else if (t - A.stuckT > 25 * TPS && !f.fighting) {
+      let wall = null, bestD = 12;
+      for (const b of world.buildings) {
+        if (b.dead || !Combat.enemies(p, b.owner) || !Fog.seen(p, b)) continue;
+        const d = rectDist(g.x, g.y, b.i, b.j, b.w, b.h);
+        if (d < bestD) { bestD = d; wall = b; }
+      }
+      if (wall) Orders.attack(world, units, wall);
+      A.stuckT = t;
+    }
+  },
+  /** The enemy building to go for: production first, a Wonder above all, one enemy at a time,
+      and you a little before the other rivals. */
+  target(world, st, from) {
+    const p = st.p, foe = st.army.state !== 'home' ? st.army.foe : -1, king = Victory.kingOn(world);
+    let best = null, bestS = Infinity;
+    for (const b of world.buildings) {
+      if (b.dead || b.owner < 0 || b.owner === p || !Fog.seen(p, b)) continue;
+      const def = CONFIG.buildings[b.type], o = world.players[b.owner];
+      if (def.wall || !o || o.defeated) continue;
+      let s = Math.hypot(b.x - from.x, b.y - from.y) * (b.owner === 0 ? 0.75 : 1);
+      if (b.type === 'wonder') s -= 40;
+      else if (king && (b.type === 'townHall' || b.type === 'castle')) s -= 18;
+      else if (def.trains) s -= 8;
+      else if (def.attack) s += 6;
+      else if (b.type === 'farm') s += 10;
+      if (foe >= 0 && b.owner !== foe) s += 25;
+      if (s < bestS) { bestS = s; best = b; }
+    }
+    return best;
+  },
+  /** The nearest enemy King it can see, within reach of the army. */
+  enemyKing(world, st, g, R) {
+    let best = null, bestD = R;
+    for (const u of world.units) {
+      if (u.type !== 'king' || !u.alive || u.inside >= 0 || !Combat.enemies(st.p, u.owner) || !Fog.sees(st.p, u.x, u.y)) continue;
+      const d = Math.hypot(u.x - g.x, u.y - g.y);
+      if (d < bestD) { bestD = d; best = u; }
+    }
+    return best;
+  },
+  march(world, A, units, tgt) {
+    A.state = 'attack'; A.target = tgt.id; A.foe = tgt.owner; A.wp = -1;
+    const siege = units.filter((u) => Combat.onlyBuildings(u)), rest = units.filter((u) => !Combat.onlyBuildings(u));
+    if (siege.length) Orders.attack(world, siege, tgt);
+    if (rest.length) Orders.amove(world, rest, tgt.x, tgt.y);
+  },
+  /** No enemy known: the army marches to places it has not seen yet. */
+  explore(world, st, A, units, g) {
+    const n = this.nextWaypoint(world, st, g.x, g.y);
+    if (n < 0) return false;
+    A.state = 'explore'; A.wp = n; A.target = -1;
+    const fighters = units.filter((u) => !Combat.onlyBuildings(u)), siege = units.filter((u) => Combat.onlyBuildings(u));
+    const [x, y] = world.aiWps[n];
+    if (fighters.length) Orders.amove(world, fighters, x, y);
+    if (siege.length) Orders.move(world, siege, x, y);
+    return true;
+  },
+  retreat(world, A, units, c) {
+    A.state = 'retreat'; A.until = world.tick + 45 * TPS; A.target = -1;
+    Orders.move(world, units, c.gp.x, c.gp.y);
+  },
+  /** Strength of its army near the front against the enemy soldiers and shooting buildings it can see there. */
+  weigh(world, st, units, g) {
+    const p = st.p, R = CONFIG.ai.fightRadius;
+    const ours = units.filter((u) => Math.hypot(u.x - g.x, u.y - g.y) < R + 3), theirs = [];
+    Sim.near(world, g.x, g.y, R, (v) => {
+      if (!v.animal && v.alive && v.inside < 0 && Combat.enemies(p, v.owner) && isMilitaryType(v.type) && Fog.sees(p, v.x, v.y)) theirs.push(v);
+    });
+    const a = this.strength(world, ours), b = this.strength(world, theirs);
+    if (theirs.length) {
+      for (const q of world.buildings) {
+        const d = CONFIG.buildings[q.type];
+        if (q.dead || !d.attack || q.progress < 1 || !Combat.enemies(p, q.owner) || !Fog.seen(p, q)) continue;
+        if (rectDist(g.x, g.y, q.i, q.j, q.w, q.h) > Stats.range(world, q) + 2) continue;
+        b.hp += 150; b.dps += Stats.attack(world, q) / d.reload;
+      }
+    }
+    return { us: Math.sqrt(a.hp * a.dps), them: theirs.length ? Math.sqrt(b.hp * b.dps) : 0, fighting: theirs.length > 0 };
+  },
+
+  /* ---------- saving ---------- */
+  pack(world, ref) {
+    if (!world.ai) return null;
+    return world.ai.map((st) => {
+      if (!st) return null;
+      const A = st.army;
+      return {
+        sc: ref(st.scout), wd: st.wpDone.map((v, n) => (v ? n : -1)).filter((n) => n >= 0), wc: st.wpCur, sd: st.scouted ? 1 : 0, ra: st.rescoutAt, vi: st.visit,
+        se: st.seen, ta: st.threatAt, rd: st.raidAt, hd: st.hiding ? 1 : 0, df: st.defending ? 1 : 0, hx: st.hx, hy: st.hy,
+        a: { s: A.state, g: A.group.map(ref).filter(Boolean), t: ref(A.target), f: A.foe, z: A.size, n: A.next, u: A.until, w: A.wp, v: A.waves | 0 },
+      };
+    });
+  },
+  unpack(world, data, resolve) {
+    this.init(world);
+    if (!Array.isArray(data)) return;
+    data.forEach((d, p) => {
+      const st = world.ai[p];
+      if (!st || !d) return;
+      const id = (r) => { const e = resolve(r); return e ? e.id : -1; };
+      st.scout = id(d.sc);
+      for (const n of d.wd || []) st.wpDone[n] = 1;
+      st.wpCur = d.wc | 0; if (st.scout < 0) st.wpCur = -1;
+      st.scouted = !!d.sd; st.rescoutAt = d.ra | 0; st.visit = Array.isArray(d.vi) ? d.vi : [];
+      if (d.se) for (const k in st.seen) st.seen[k] = +d.se[k] || 0;
+      st.threatAt = typeof d.ta === 'number' ? d.ta : -1e9; st.raidAt = typeof d.rd === 'number' ? d.rd : st.threatAt; st.hiding = !!d.hd; st.defending = !!d.df;
+      if (typeof d.hx === 'number') { st.hx = d.hx; st.hy = d.hy; }
+      const A = st.army, a = d.a || {};
+      if (['home', 'attack', 'explore', 'retreat'].includes(a.s)) A.state = a.s;
+      A.group = (a.g || []).map(id).filter((n) => n >= 0);
+      A.target = id(a.t); A.foe = typeof a.f === 'number' ? a.f : -1; A.size = a.z | 0;
+      if (typeof a.n === 'number') A.next = a.n;
+      A.until = a.u | 0; A.wp = typeof a.w === 'number' ? a.w : -1; A.waves = a.v | 0;
+      if (A.state !== 'home' && !A.group.length) A.state = 'home';
+    });
+  },
+};
+/* ============================== SIM · VICTORY ============================== */
+/* Conquest: a player left with no soldiers and no building that trains people is out
+   of the game, and the last one standing wins. Wonder: a finished Wonder that stays
+   standing for ten minutes wins at once, and every player is told where it stands.
+   Kill the King: every house has a King, and a house whose King dies is out.
+   A few numbers are noted down as the game goes, for the end screen's graph. */
+const Victory = {
+  init(world) {
+    world.over = null;
+    world.hist = { t: [], g: [], v: [], m: [] };     // seconds; per player: resources gathered, villagers, soldiers
+    for (let p = 0; p < world.players.length; p++) { world.hist.g.push([]); world.hist.v.push([]); world.hist.m.push([]); }
+    this.record(world);
+  },
+  wonderOn(world) { const v = world.setup.victory; return v !== 'conquest' && v !== 'king'; },
+  kingOn(world) { return world.setup.victory === 'king'; },
+  /** A house's King, if it still lives (inside a building counts). */
+  king(world, p) { for (const u of world.units) if (u.type === 'king' && u.owner === p && u.alive) return u; return null; },
+  step(world) {
+    if (!world.aiOn) return;
+    const V = CONFIG.victory;
+    if (world.tick % (V.historySeconds * TPS) === 0) this.record(world);
+    if (world.tick % (V.checkSeconds * TPS) !== 0) return;
+    for (const pl of world.players) if (pl.pop > pl.stats.peakPop) pl.stats.peakPop = pl.pop;
+    for (const b of world.buildings) if (!b.dead && b.type === 'wonder' && b.progress >= 1 && b.wonderT === undefined) this.wonderDone(world, b);
+    if (world.over) return;
+    const standing = this.standing(world), why = this.kingOn(world) ? 'king' : 'conquest';
+    for (const pl of world.players) if (!pl.defeated && !standing[pl.id]) this.defeat(world, pl.id);
+    if (world.players[0].defeated) { Game.gameOver(false, why); return; }
+    if (world.players.every((pl) => pl.id === 0 || pl.defeated)) { Game.gameOver(true, why); return; }
+    if (!this.wonderOn(world)) return;
+    for (const b of world.buildings) {
+      if (b.dead || b.type !== 'wonder' || b.wonderT === undefined || this.left(world, b) > 0) continue;
+      Game.gameOver(b.owner === 0, 'wonder', b.owner);
+      return;
+    }
+  },
+  /** Who still has a soldier, or a building that trains people (a foundation counts). In a Kill the King game: who still has a King. */
+  standing(world) {
+    const out = world.players.map(() => false);
+    if (this.kingOn(world)) {
+      for (const u of world.units) if (u.type === 'king' && u.owner >= 0 && u.alive) out[u.owner] = true;
+      return out;
+    }
+    for (const u of world.units) if (u.owner >= 0 && !u.animal && u.alive && isMilitaryType(u.type) && u.type !== 'king') out[u.owner] = true;
+    for (const b of world.buildings) if (!b.dead && b.owner >= 0 && CONFIG.buildings[b.type].trains) out[b.owner] = true;
+    return out;
+  },
+  /** A player is out. For a rival house, what is left of it falls at once. */
+  defeat(world, p) {
+    const pl = world.players[p];
+    pl.defeated = true; pl.defeatedAt = world.tick;
+    if (p === 0) return;
+    UI.msg(this.kingOn(world) ? `The King of ${pl.name} is dead! ${pl.name} has been defeated.` : `${pl.name} has been defeated!`, 4200);
+    Sound.play('rivalFallen');
+    world.ghosts = world.ghosts.filter((g) => g.owner !== p);
+    for (const b of world.buildings) if (!b.dead && b.owner === p) world.removeBuilding(b, true);
+    for (const u of world.units) {
+      if (u.owner !== p || u.gone) continue;
+      if (u.animal) { if (u.type === 'sheep' && u.alive) { u.owner = -1; u.order = null; u.state = 'idle'; u.path = null; u.home = { x: u.x, y: u.y }; } continue; }
+      if (u.alive) Sim.kill(world, u);
+    }
+    if (world.ai && world.ai[p]) { world.ai[p].army.group = []; world.ai[p].army.state = 'home'; }
+  },
+  /** A Wonder is finished: its clock starts, and every player learns where it is. */
+  wonderDone(world, b) {
+    b.wonderT = world.tick;
+    const N = world.map.N;
+    for (let q = 0; q < world.players.length; q++) {
+      b.seen |= 1 << q;
+      const e = Fog.exp[q];
+      if (e) for (let j = Math.max(0, b.j - 2); j < Math.min(N, b.j + b.h + 2); j++) for (let i = Math.max(0, b.i - 2); i < Math.min(N, b.i + b.w + 2); i++) e[j * N + i] = 1;
+    }
+    if (Fog.w === world) Fog.update(world);
+    const mins = Math.round(CONFIG.buildings.wonder.victorySeconds / 60), pl = world.players[b.owner];
+    if (!this.wonderOn(world)) { if (b.owner !== 0) UI.msg(`${pl.name} has finished a Wonder.`, 3600); return; }
+    if (b.owner === 0) { UI.msg(`Your Wonder is finished! Keep it standing for ${mins} minutes to win.`, 5200); Sound.play('wonder'); }
+    else {
+      UI.msg(`${pl.name} has finished a Wonder! Destroy it within ${mins} minutes or they win. Tap here to look.`, 6400, () => Game.lookAt(b.x, b.y));
+      Sound.play('alarm');
+      if (Game.mini) Game.mini.ping(b.x, b.y);
+    }
+    Game.drawGen++;
+  },
+  wonderLost(world, b) {
+    if (b.wonderT === undefined || b.owner === 0 || !this.wonderOn(world)) return;
+    UI.msg(`The Wonder of ${world.players[b.owner].name} has fallen. Its clock has stopped.`, 4200);
+  },
+  /** Seconds a finished Wonder still has to stand. */
+  left(world, b) { return CONFIG.buildings.wonder.victorySeconds - (world.tick - b.wonderT) / TPS; },
+  /** The standing Wonder closest to winning, or null. */
+  leading(world) {
+    if (!this.wonderOn(world)) return null;
+    let best = null;
+    for (const b of world.buildings) if (!b.dead && b.type === 'wonder' && b.wonderT !== undefined && (!best || b.wonderT < best.wonderT)) best = b;
+    return best;
+  },
+  /** One more point on the end screen's graph; thinned out when the game runs long. */
+  record(world) {
+    const H = world.hist, V = CONFIG.victory, P = world.players.length;
+    const t = Math.round(world.tick / TPS);
+    if (H.t.length && H.t[H.t.length - 1] === t) return;
+    const vill = new Array(P).fill(0), mil = new Array(P).fill(0);
+    for (const u of world.units) {
+      if (u.owner < 0 || u.animal || !u.alive) continue;
+      if (u.type === 'villager') vill[u.owner]++; else if (isMilitaryType(u.type) && u.type !== 'king') mil[u.owner]++;
+    }
+    H.t.push(t);
+    world.players.forEach((pl, p) => {
+      const g = pl.stats.gathered;
+      H.g[p].push(Math.round(g.food + g.wood + g.gold + g.stone)); H.v[p].push(vill[p]); H.m[p].push(mil[p]);
+    });
+    if (H.t.length > V.historyMax) {
+      const keep = (a) => a.filter((v, n) => n % 2 === 0 || n === a.length - 1);
+      H.t = keep(H.t);
+      for (let p = 0; p < P; p++) { H.g[p] = keep(H.g[p]); H.v[p] = keep(H.v[p]); H.m[p] = keep(H.m[p]); }
+    }
   },
 };
 /* ========================== RENDERER · ART =========================== */
@@ -5221,6 +6433,16 @@ function makeIcon(name) {
       g.font = 'bold 13px Georgia, serif'; g.strokeText('z', 54, 8); g.fillText('z', 54, 8);
       break;
     }
+    case 'crown': { // a gold crown with five points and three jewels
+      const pts = [[8, 50], [8, 22], [19, 34], [25, 14], [32, 30], [39, 14], [45, 34], [56, 22], [56, 50]];
+      polyPath(g, pts);
+      const gr = g.createLinearGradient(0, 14, 0, 50); gr.addColorStop(0, '#ffe58a'); gr.addColorStop(0.55, '#e0ae32'); gr.addColorStop(1, '#a8741a');
+      g.fillStyle = gr; g.fill(); outline(3);
+      g.fillStyle = '#c99a2e'; g.fillRect(8, 42, 48, 8); g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 2; g.strokeRect(8, 42, 48, 8);
+      for (const [x, y] of [[8, 22], [25, 14], [39, 14], [56, 22]]) { g.beginPath(); g.arc(x, y, 3.2, 0, TAU); g.fillStyle = '#fff1b8'; g.fill(); outline(1.6); }
+      for (const [x, col] of [[20, '#2d64d8'], [32, '#cf2f2a'], [44, '#2e9a3c']]) { g.beginPath(); g.arc(x, 46, 3, 0, TAU); g.fillStyle = col; g.fill(); outline(1.4); }
+      break;
+    }
     case 'army': { // crossed spears over a shield
       for (const [a, b, cc, d] of [[10, 54, 54, 10], [54, 54, 10, 10]]) {
         g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 7; line(g, a, b, cc, d);
@@ -5340,7 +6562,7 @@ const Art = {
     for (const col of CONFIG.players.colors) this.getTownHall(col);
     progress(0.9); await nextFrame();
     this.icons = {};
-    for (const n of ['food', 'wood', 'gold', 'stone', 'pop', 'age', 'pause', 'play', 'menu', 'townhall', 'deselect', 'box', 'idle', 'army', 'stop', 'return', 'delete']) this.icons[n] = makeIcon(n);
+    for (const n of ['food', 'wood', 'gold', 'stone', 'pop', 'age', 'pause', 'play', 'menu', 'townhall', 'deselect', 'box', 'idle', 'army', 'stop', 'return', 'delete', 'crown']) this.icons[n] = makeIcon(n);
     UnitArt.init();
     BuildArt.init();
     for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel', 'amove', 'patrol', 'stance', 'formation', 'garrison', 'ungarrison', 'lock', 'unlock', 'more', 'turn']) this.icons[n] = makeCmdIcon(n).toDataURL();
@@ -5694,9 +6916,9 @@ function drawLoad(R, kind, P) {
 /* ---------- people ---------- */
 const HUMAN_ANIMS = { idle: 4, walk: 8, chop: 8, mine: 8, forage: 8, butcher: 8, fish: 8, throw: 6, death: 6, build: 8, till: 8, harvest: 8, attack: 6 };
 /** The soldier's kit for each type of foot soldier (villagers have none). */
-const KITS = { militia: 'militia', spearman: 'spearman', archer: 'archer', skirmisher: 'skirmisher', swordsman: 'swordsman', pikeman: 'pikeman', longbowman: 'longbowman', eliteSkirmisher: 'eliteSkirmisher' };
+const KITS = { king: 'king', militia: 'militia', spearman: 'spearman', archer: 'archer', skirmisher: 'skirmisher', swordsman: 'swordsman', pikeman: 'pikeman', longbowman: 'longbowman', eliteSkirmisher: 'eliteSkirmisher' };
 /** Promoted soldiers move like the soldier they grew from. */
-const POSE_OF = { swordsman: 'militia', pikeman: 'spearman', longbowman: 'archer', eliteSkirmisher: 'skirmisher' };
+const POSE_OF = { king: 'militia', swordsman: 'militia', pikeman: 'spearman', longbowman: 'archer', eliteSkirmisher: 'skirmisher' };
 /** How each rider looks: helmet, armour, weapon and horse. */
 const RIDER_KITS = { scout: 'scout', lightRider: 'light', knight: 'knight', paladin: 'paladin', horseArcher: 'horseArcher' };
 const WORK_TOOL = { chop: 'axe', mine: 'pick', forage: 'basket', butcher: 'knife', fish: 'rod', throw: 'spear', build: 'hammer', till: 'hoe', harvest: 'sickle' };
@@ -6004,7 +7226,7 @@ function drawHuman(g, ax, ay, o) {
   const [eL, hL] = ik(shL, P.handL, 5.4, 5.3, [-0.5, -0.6, -0.6]), [eR, hR] = ik(shR, P.handR, 5.4, 5.3, [-0.5, 0.6, -0.6]);
   const kit = o.kit || '', base = POSE_OF[kit] || kit;
   const coat = kit ? pal.team : pal.cloth, coatFar = kit ? pal.teamDark : pal.clothFar;
-  const sleeve = kit === 'swordsman' || base === 'spearman' ? '#8d939b' : kit === 'longbowman' ? '#5e6a3c' : base === 'militia' ? '#7a5a3a' : kit ? hexMix(pal.team, '#5a4a32', 0.5) : pal.cloth;
+  const sleeve = kit === 'king' ? pal.team : kit === 'swordsman' || base === 'spearman' ? '#8d939b' : kit === 'longbowman' ? '#5e6a3c' : base === 'militia' ? '#7a5a3a' : kit ? hexMix(pal.team, '#5a4a32', 0.5) : pal.cloth;
   const sleeveFar = kit ? hexMix(sleeve, '#000000', 0.25) : pal.clothFar;
   // legs
   R.seg(hipL, kL, 2.7, pal.trousers, pal.trousersFar);
@@ -6029,7 +7251,19 @@ function drawHuman(g, ax, ay, o) {
   }
   R.seg(hipC, sh, 5.0, coat, coatFar);
   R.poly([v3.add(hipL, [0, -0.8, -0.6]), v3.add(hipR, [0, 0.8, -0.6]), v3.add(shR, [0, 0.4, 0.4]), v3.add(shL, [0, -0.4, 0.4])], coat, coatFar, 0.05);
-  if (kit) {
+  if (kit === 'king') {
+    // a long royal robe in the house colour with a gold hem, and a cape of deep red behind
+    const hem = [], waist = [];
+    for (let q = 0; q < 10; q++) {
+      const a = (q / 10) * TAU, c = Math.cos(a), s = Math.sin(a);
+      hem.push([c * 4.3 + Math.sin(lean) * 1.2, s * 3.9, 1.4]);
+      waist.push([c * 2.7 + Math.sin(lean) * 3.0, s * 3.0, hip + 2.2]);
+    }
+    const robe = convexHull(hem.concat(waist).map((p) => R.P(p)).map((p) => [p[0], p[1]]));
+    R.parts.push({ t: 2, Q: robe, col: pal.team, far: pal.teamDark, d: R.centre + 0.35, ol: true });
+    R.seg([2.9 + Math.sin(lean) * 1.2, -2.6, 1.7], [2.9 + Math.sin(lean) * 1.2, 2.6, 1.7], 0.9, '#e2b84a', '#9a7426', 0.4, false);
+    R.poly([v3.add(shL, [-1.2, -0.6, 0.3]), v3.add(shR, [-1.2, 0.6, 0.3]), [-3.4, 4.9, 1.2], [-3.4, -4.9, 1.2]], '#8a1c22', '#5e1016', -0.4);
+  } else if (kit) {
     // a soldier's tabard hangs below the belt, front and back
     const lo = Math.max(2, hip - 5.2);
     R.poly([v3.add(hipL, [0.9, 0.3, 0.2]), v3.add(hipR, [0.9, -0.3, 0.2]), [1.5 + Math.sin(lean) * 1.2, 1.5, lo], [1.5 + Math.sin(lean) * 1.2, -1.5, lo]], coat, coatFar, 0.25);
@@ -6041,7 +7275,7 @@ function drawHuman(g, ax, ay, o) {
       R.seg(v3.add(sh, [0.3, -2.6, -0.3]), v3.add(sh, [0.3, 2.6, -0.3]), 1.0, '#d4ad4a', '#8a6a2a', 0.09, false);
     }
   }
-  R.seg(v3.add(hipL, [0.3, -0.4, 0.8]), v3.add(hipR, [0.3, 0.4, 0.8]), 1.1, '#4a3420', '#3a2818', 0.3, false);
+  R.seg(v3.add(hipL, [0.3, -0.4, 0.8]), v3.add(hipR, [0.3, 0.4, 0.8]), 1.1, kit === 'king' ? '#e2b84a' : '#4a3420', kit === 'king' ? '#9a7426' : '#3a2818', 0.3, false);
   // a quiver or a bundle of javelins on the back, or the spearman's shield
   if (base === 'archer') {
     const q0 = v3.add(hipC, [-2.4, -1.4, 3.2]), q1 = v3.add(sh, [-2.6, -0.4, 1.8]);
@@ -6086,13 +7320,25 @@ function drawHuman(g, ax, ay, o) {
       R.seg(v3.add(head, [-0.45, 0, 3.6]), v3.add(head, [-0.5, 0, 5.2]), 1.4, '#a4aab2', '#767c84', 0.036);
       R.seg(v3.add(head, [2.75, 0, 1.3]), v3.add(head, [3.05, 0, -0.2]), 0.7, '#80868e', '#80868e', 0.04);
     }
+  } else if (kit === 'king') {
+    // a white fur collar, and a gold crown with points and red stones
+    R.seg(v3.add(sh, [0.2, -3.6, 0.2]), v3.add(sh, [0.2, 3.6, 0.2]), 1.7, '#f3eee2', '#c9c2b2', 0.06, true);
+    const ring = [];
+    for (let q = 0; q < 12; q++) { const a = (q / 12) * TAU; ring.push(v3.add(head, [Math.cos(a) * 2.75 - 0.4, Math.sin(a) * 2.75, 2.0])); }
+    R.poly(ring, '#e8bf4a', '#a77a1c', 0.034, true);
+    for (let q = 0; q < 6; q++) {
+      const a = (q / 6) * TAU, b0 = v3.add(head, [Math.cos(a) * 2.6 - 0.4, Math.sin(a) * 2.6, 2.2]);
+      R.seg(b0, v3.add(b0, [0, 0, 1.7]), 0.8, '#f2cf62', '#a77a1c', 0.036, false);
+      R.ball(v3.add(b0, [0, 0, 1.9]), 0.45, '#fff0b0', '#c99a2e', 0.037, false);
+    }
+    R.ball(v3.add(head, [2.0, 0, 2.3]), 0.5, '#d8283a', '#8a1622', 0.038, false);
   } else if (kit === 'archer') {
     // a hood in the team's colour
     R.ball(v3.add(head, [-0.7, 0, 0.95]), 3.35, pal.team, pal.teamDark, 0.03);
     R.seg(v3.add(head, [-2.4, 0, 2.2]), v3.add(head, [-3.9, 0, 0.2]), 1.3, pal.team, pal.teamDark, 0.025);
   }
   // shield on the left arm
-  if (P.shield) {
+  if (P.shield && kit !== 'king') {
     const n = v3.norm([0.75, -0.66, 0.05]);
     shieldDisc(R, v3.add(hL, v3.mul(n, 0.9)), n, P.shield === 2 ? (kit === 'eliteSkirmisher' ? 2.9 : 2.3) : kit === 'swordsman' ? 4.1 : 3.5, pal, 0.2);
   }
@@ -7400,7 +8646,7 @@ const BuildArt = {
     if (!sp) {
       const make = {
         house: makeHouse, mill: makeMill, lumberCamp: makeLumberCamp, miningCamp: makeMiningCamp, barracks: makeBarracks, archeryRange: makeArcheryRange, stable: makeStable,
-        blacksmith: makeBlacksmith, watchTower: makeWatchTower, castle: makeCastle, siegeWorkshop: makeSiegeWorkshop, university: makeUniversity,
+        blacksmith: makeBlacksmith, watchTower: makeWatchTower, castle: makeCastle, siegeWorkshop: makeSiegeWorkshop, university: makeUniversity, wonder: makeWonder,
         palisade: (c) => makeWallPiece('palisade', 0, c), stoneWall: (c) => makeWallPiece('stoneWall', 0, c), gate: (c) => makeGate(true, 'shut', c), gateB: (c) => makeGate(false, 'shut', c),
       }[type];
       // buildings of a later age are never drawn in an earlier age's style
@@ -7829,6 +9075,91 @@ function stoneBar(B, a, b, t, H) {
   for (let k = 0; k < n; k++) { const s = (k + 0.5) / n; for (const sd of [1, -1]) list.push([a[0] + dx * s + nx * 0.7 * sd, a[1] + dy * s + ny * 0.7 * sd]); }
   return list;
 }
+/* ---------- Wonder: a stepped sanctuary of pale stone, crowned with a golden spire ---------- */
+/** Gold faces round a convex footprint, from z0 to z1, with a gold top. */
+function goldBand(B, pts, z0, z1) {
+  const { g, P } = B;
+  let cx = 0, cy = 0;
+  for (const p of pts) { cx += p[0]; cy += p[1]; }
+  cx /= pts.length; cy /= pts.length;
+  for (let q = 0; q < pts.length; q++) {
+    const a = pts[q], b = pts[(q + 1) % pts.length];
+    let nx = b[1] - a[1], ny = -(b[0] - a[0]);
+    if (nx * ((a[0] + b[0]) / 2 - cx) + ny * ((a[1] + b[1]) / 2 - cy) < 0) { nx = -nx; ny = -ny; }
+    if (nx + ny <= 0.01) continue;
+    const l = Math.hypot(nx, ny) || 1;
+    polyPath(g, [P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)]);
+    g.fillStyle = shade('#d9a93a', faceShade(nx / l, ny / l) * 1.08); g.fill();
+  }
+  polyPath(g, pts.map((p) => P(p[0], p[1], z1))); g.fillStyle = '#f0cc66'; g.fill();
+}
+/** A gold cone with ribs and a shining orb on top. */
+function goldCone(B, cx, cy, r, z, hgt) {
+  const { g, P, S } = B, apex = P(cx, cy, z + hgt), n = 16;
+  for (let q = 0; q < n; q++) {
+    const a0 = (q / n) * TAU, a1 = ((q + 1) / n) * TAU, nx = Math.cos((a0 + a1) / 2), ny = Math.sin((a0 + a1) / 2);
+    if (nx + ny < -0.3) continue;
+    polyPath(g, [P(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, z), P(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, z), apex]);
+    g.fillStyle = shade(q % 2 ? '#e2b545' : '#c99a2e', faceShade(nx, ny) * 1.1); g.fill();
+  }
+  // a bright edge down the lit side
+  const lit = P(cx + Math.cos(TAU * 0.3) * r, cy + Math.sin(TAU * 0.3) * r, z);
+  g.strokeStyle = 'rgba(255,240,190,0.7)'; g.lineWidth = 0.9 * S; line(g, lit[0], lit[1], apex[0], apex[1]);
+  g.fillStyle = '#fff0b0'; circle(g, apex[0], apex[1] - 1.5 * S, 2.4 * S); g.fill();
+  g.strokeStyle = '#a77a1c'; g.lineWidth = 0.7 * S; g.stroke();
+  return apex;
+}
+/** An arched opening in a face from a to b at fraction s along it. */
+function archWindow(g, P, a, b, s, half, z0, z1, rise, fill) {
+  const x = lerp(a[0], b[0], s), y = lerp(a[1], b[1], s), dx = (b[0] - a[0]) * half, dy = (b[1] - a[1]) * half;
+  const pts = [P(x - dx, y - dy, z0), P(x + dx, y + dy, z0), P(x + dx, y + dy, z1)];
+  for (let k = 0; k <= 8; k++) { const t = Math.PI * (k / 8); pts.push(P(x + dx * Math.cos(t), y + dy * Math.cos(t), z1 + Math.sin(t) * rise)); }
+  pts.push(P(x - dx, y - dy, z1));
+  polyPath(g, pts); g.fillStyle = fill; g.fill();
+}
+function makeWonder(col) {
+  const B = bCanvas(5, 5, 260, 5055), { g, P, S } = B;
+  bShadow(B, [[0.2, 0.2, 4.8, 4.8, 36], [1.5, 1.5, 3.5, 3.5, 160]], [[2.5, 2.5, 262]], 0.46);
+  // three terraces, each a little smaller
+  for (const [m, z0, z1] of [[0.2, 0, 12], [0.62, 12, 24], [1.0, 24, 36]]) prism(B, boxPts(m, m, 5 - m, 5 - m), z0, z1, { topC: '#ddd0b0' });
+  // a grand stair up the front
+  for (let k = 0; k < 10; k++) prism(B, boxPts(2.02, 4.0 + k * 0.08, 2.98, 4.0 + (k + 1) * 0.08), 0, 36 - k * 3.6, { topC: '#e6dabd' });
+  const pinnacle = (x, y) => {
+    const o = octPts(x, y, 0.3);
+    prism(B, o, 36, 98, { face: (a, b, nx, ny) => { if (nx + ny > 0.5) archWindow(g, P, a, b, 0.5, 0.18, 62, 76, 5, '#1e1812'); } });
+    goldBand(B, octPts(x, y, 0.33), 98, 103);
+    goldCone(B, x, y, 0.3, 103, 36);
+  };
+  pinnacle(1.35, 1.35); pinnacle(3.65, 1.35); pinnacle(1.35, 3.65);
+  // the sanctuary: an eight-sided hall with tall windows and banners in the house colour
+  const cx = 2.5, cy = 2.5, drum = octPts(cx, cy, 1.05);
+  prism(B, drum, 36, 122, {
+    face: (a, b, nx, ny) => {
+      archWindow(g, P, a, b, 0.5, 0.15, 58, 92, 9, '#1c1610');
+      archWindow(g, P, a, b, 0.5, 0.1, 62, 90, 6, 'rgba(240,190,90,0.35)');
+      if (nx + ny > 0.9) {
+        // a long banner on each side of the window, gold trimmed
+        for (const sb of [0.16, 0.84]) {
+          const x = lerp(a[0], b[0], sb), y = lerp(a[1], b[1], sb), dx = (b[0] - a[0]) * 0.06, dy = (b[1] - a[1]) * 0.06;
+          const pts = [P(x - dx, y - dy, 112), P(x + dx, y + dy, 112), P(x + dx, y + dy, 70), P(x, y, 64), P(x - dx, y - dy, 70)];
+          polyPath(g, pts); g.fillStyle = col.main; g.fill();
+          g.strokeStyle = '#e0b448'; g.lineWidth = 0.9 * S; g.stroke();
+          const c = P(x, y, 92); g.fillStyle = '#f2d27a'; circle(g, c[0], c[1], 1.7 * S); g.fill();
+        }
+      }
+    },
+  });
+  goldBand(B, octPts(cx, cy, 1.12), 122, 129);
+  // the upper hall and the golden spire
+  const up = octPts(cx, cy, 0.74);
+  prism(B, up, 129, 164, { face: (a, b, nx, ny) => { if (nx + ny > 0.3) archWindow(g, P, a, b, 0.5, 0.16, 138, 152, 5, '#1c1610'); } });
+  goldBand(B, octPts(cx, cy, 0.8), 164, 169);
+  goldCone(B, cx, cy, 0.72, 169, 92);
+  pinnacle(3.65, 3.65);
+  for (const [x, y] of [[3.65, 1.35], [1.35, 3.65], [3.65, 3.65]]) bPole(B, x, y, 139, 166, 'pennant');
+  return bFinish(B, [[0, 0, 0], [5, 0, 0], [5, 5, 0], [0, 5, 0], [1.35, 1.35, 145], [3.65, 1.35, 145], [1.35, 3.65, 145], [3.65, 3.65, 145], [2.5, 2.5, 262]]);
+}
+
 function makeWallPiece(type, mask, col) {
   const B = bCanvas(1, 1, 62, 5000 + mask), { g, P, S, rng } = B;
   const stone = type === 'stoneWall', H = stone ? 32 : 28, c = [0.5, 0.5];
@@ -9309,6 +10640,7 @@ const TIPS = {
   selmode: () => ({ title: `Select Mode (${Input.selectMode ? 'on' : 'off'})`, text: 'While on, dragging one finger draws a selection box instead of moving the map. Use two fingers to move the map. Tap again to turn it off.' }),
   idle: () => ({ title: 'Idle villager', text: 'Jump to the next villager with nothing to do and select them.' }),
   idleChip: () => ({ title: 'Idle villagers', text: 'How many of your villagers have nothing to do. Tap to jump to the next one.' }),
+  kingChip: () => ({ title: 'Your King', text: 'His health. If he dies, you lose. Tap to look at him and select him. Keep him away from fights, or Garrison him in a Town Hall, Watch Tower or Castle.' }),
   army: () => ({ title: 'All military', text: 'Select every soldier and scout you have, wherever they are.' }),
   stop: () => ({ title: 'Stop', text: 'The selected units stop what they are doing and wait.' }),
   return: () => ({ title: 'Return resources', text: 'Villagers carrying food, wood, gold or stone take it to the nearest drop-off, then go back to work.' }),
@@ -9360,6 +10692,7 @@ for (const id of Object.keys(CONFIG.research)) {
 const RES_NAME = { food: 'food', wood: 'wood', gold: 'gold', stone: 'stone' };
 const UNIT_INFO = {
   villager: 'Gathers food, wood, gold and stone, and carries it home.',
+  king: 'The head of your house. If he dies, you lose. He can fight a little, but keep him safe, or garrison him in a Town Hall, Watch Tower or Castle.',
   militia: 'A cheap foot soldier with a sword and shield. Good against buildings.',
   spearman: 'Holds a long spear. Weak alone, but deadly against riders.',
   archer: 'Shoots arrows from a distance. Strong against foot soldiers; keep it behind them.',
@@ -9399,6 +10732,15 @@ for (const type of TRAIN_TYPES) {
 function costLabel(cost, btn) {
   const c = document.createElement('span'); c.className = 'c';
   const list = Object.entries(cost), digits = list.reduce((n, [, v]) => n + String(v).length, 0);
+  // three costs of the same size (a Wonder): the icons side by side and the number once below
+  if (list.length >= 3 && list.every(([, v]) => v === list[0][1])) {
+    const icons = document.createElement('b');
+    for (const [r] of list) { const ri = document.createElement('i'); ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`; icons.appendChild(ri); }
+    const num = document.createElement('b'); num.textContent = `${list[0][1]} each`;
+    c.appendChild(icons); c.appendChild(num); c.classList.add('stack');
+    if (btn) btn.classList.add('tight');
+    return c;
+  }
   for (const [r, v] of list) {
     const pair = document.createElement('b'), ri = document.createElement('i');
     ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`;
@@ -9500,6 +10842,7 @@ const UI = {
     onTap($('selModeBtn'), () => { Input.setSelectMode(!Input.selectMode); UI.msg(Input.selectMode ? 'Select Mode on: drag one finger to draw a box. Two fingers move the map.' : 'Select Mode off: one finger moves the map again.', 2200); });
     onTap($('idleBtn'), () => Game.nextIdle());
     onTap($('cIdle'), () => Game.nextIdle());
+    onTap($('cKing'), () => Game.findKing());
     onTap($('armyBtn'), () => Game.selectArmy());
     onTap($('stopBtn'), () => Game.stopSelected());
     onTap($('returnBtn'), () => Game.returnSelected());
@@ -9543,6 +10886,32 @@ const UI = {
       this.closeAll(); Game.startGame(Object.assign({}, Game.world.setup));
     }));
     onTap($('gmQuit'), () => { this.closeAll(); Game.quitToMenu(); });
+    onTap($('gmResults'), () => this.showEnd());
+    onTap($('endKeep'), () => this.closeScreen());
+    onTap($('endMenu'), () => { this.closeAll(); Game.quitToMenu(); });
+    onTap($('endNew'), () => { this.closeAll(); Game.quitToMenu(); this.openSetup(); });
+    onTap($('wonderBar'), () => { const b = Game.world && Game.world.entities[+$('wonderBar').dataset.id]; if (b && !b.dead) { Game.lookAt(b.x, b.y); Sound.play('tap'); } });
+    // touching the graph shows the numbers at that moment
+    const chart = $('endChart');
+    // a tap leaves the numbers showing; dragging moves them; tapping the same place again hides them
+    const atX = (e) => e.clientX - chart.getBoundingClientRect().left;
+    let down = null;
+    chart.addEventListener('pointerdown', (e) => {
+      chart.setPointerCapture(e.pointerId);
+      down = { x: atX(e), had: this.chartX, moved: false };
+      this.chartX = down.x; this.drawChart();
+    });
+    chart.addEventListener('pointermove', (e) => {
+      if (!down) { if (e.pointerType === 'mouse') { this.chartX = atX(e); this.drawChart(); } return; }
+      if (Math.abs(atX(e) - down.x) > 6) down.moved = true;
+      this.chartX = atX(e); this.drawChart();
+    });
+    chart.addEventListener('pointerup', (e) => {
+      if (down && !down.moved && down.had !== undefined && Math.abs(down.had - down.x) < 14) { this.chartX = undefined; this.drawChart(); }
+      down = null;
+    });
+    chart.addEventListener('pointercancel', () => { down = null; });
+    chart.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !down) { this.chartX = undefined; this.drawChart(); } });
     onTap($('cfNo'), () => this.closeScreen());
     onTap($('cfYes'), () => { const fn = this.confirmFn; this.closeScreen(); if (fn) fn(); });
 
@@ -9584,8 +10953,15 @@ const UI = {
     this.setText(ic.lastElementChild, String(idle));
     ic.classList.toggle('zero', !idle); ic.classList.toggle('alert', idle > 0);
     $('idleBtn').classList.toggle('dim', !idle);
+    const kc = $('cKing'), kingGame = Victory.kingOn(w);
+    if (kc.hidden === kingGame) kc.hidden = !kingGame;
+    if (kingGame) {
+      const k = Victory.king(w, 0), pct = k ? Math.max(1, Math.round((100 * k.hp) / k.maxHp)) : 0;
+      this.setText(kc.lastElementChild, !k ? 'Fallen' : k.inside >= 0 ? `${pct}% inside` : `${pct}%`);
+      kc.classList.toggle('hurt', !!k && pct < 50); kc.classList.toggle('inside', !!k && k.inside >= 0);
+    }
     let army = false;
-    for (const u of w.units) if (u.owner === 0 && u.alive && isMilitaryType(u.type)) { army = true; break; }
+    for (const u of w.units) if (u.owner === 0 && u.alive && isMilitaryType(u.type) && u.type !== 'king') { army = true; break; }
     $('armyBtn').classList.toggle('dim', !army);
     for (let n = 0; n < CONFIG.armies; n++) {
       const el = $(`army${n + 1}`), k = Game.armyUnits(n).length, badge = el.lastElementChild;
@@ -9599,6 +10975,20 @@ const UI = {
     const nextId = `age${pl.age + 1}`, at = pl.researching[nextId] !== undefined ? w.entities[pl.researching[nextId]] : null;
     const ageText = at && at.queue[0] === nextId ? `${CONFIG.ages[pl.age - 1].name} → ${Math.floor((100 * at.trainT) / CONFIG.research[nextId].seconds)}%` : CONFIG.ages[pl.age - 1].name;
     this.setText($('ageChip').lastElementChild, ageText);
+    // a standing Wonder's countdown
+    const wb = $('wonderBar'), lead = w.over ? null : Victory.leading(w);
+    if (!lead) { if (!wb.hidden) wb.hidden = true; }
+    else {
+      const o = w.players[lead.owner];
+      this.setText(wb.lastElementChild, `${lead.owner === 0 ? 'Your Wonder' : `${o.name}'s Wonder`} ${fmtTime(Math.max(0, Victory.left(w, lead)))}`);
+      if (wb.dataset.id !== String(lead.id)) {
+        wb.dataset.id = String(lead.id);
+        wb.style.borderColor = o.color.main;
+        wb.firstElementChild.src = BuildArt.icon('wonder', o.color, 4);
+        wb.setAttribute('aria-label', `${lead.owner === 0 ? 'Your' : `${o.name}'s`} Wonder: tap to look at it`);
+      }
+      if (wb.hidden) wb.hidden = false;
+    }
     if (w.selection.length) this.showInfo(false);
     const fps = $('fps');
     fps.hidden = !Game.settings.fps;
@@ -9887,7 +11277,8 @@ const UI = {
     const list = [];
     const page = CONFIG.buildPages[this.buildPage] || CONFIG.buildPages[0];
     const trains = done && CONFIG.buildings[b.type].trains ? Research.trains(w, b) : null, studies = done ? Research.list(w, b) : [];
-    if (mode === 'build') { for (const type of page.list) list.push(`b_${type}`); list.push('pageBtn', 'backBtn'); }
+    const pageList = page.list.filter((t) => t !== 'wonder' || Victory.wonderOn(w));
+    if (mode === 'build') { for (const type of pageList) list.push(`b_${type}`); list.push('pageBtn', 'backBtn'); }
     else if (mode === '') {
       if (vills.length) list.push('buildBtn');
       if (trains) for (const t of trains) list.push(`t_${t}`);
@@ -9900,7 +11291,8 @@ const UI = {
       if (units.length) list.push('garrisonBtn');
       if (units.length) list.push('stopBtn');
       if (vills.length) list.push('returnBtn');
-      if (own.length) list.push('deleteBtn');
+      // your King cannot be deleted: that would lose the game at a tap
+      if (own.length && !own.some((e) => e.type === 'king')) list.push('deleteBtn');
     }
     const cm = $('cmds'), on = new Set(list);
     for (const el of cm.children) { const show = on.has(el.id); if (el.hidden === show) el.hidden = !show; }
@@ -9913,7 +11305,7 @@ const UI = {
     // states of the buttons that are showing
     if (on.has('returnBtn')) $('returnBtn').classList.toggle('dim', !vills.some((u) => u.carry > 0));
     if (mode === 'build') {
-      for (const type of page.list) {
+      for (const type of pageList) {
         const el = $(`b_${type}`), def = CONFIG.buildings[type], lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, def.cost);
         el.classList.toggle('locked', lock); el.classList.toggle('short', short);
       }
@@ -10101,6 +11493,172 @@ const UI = {
     this.openScreen('confirm');
   },
   loadProgress(f) { $('loadBar').style.width = `${Math.round(clamp(f, 0, 1) * 100)}%`; },
+  /* ---------- the end of the game ---------- */
+  showEnd() {
+    const w = Game.world, o = w && w.over;
+    if (!o) return;
+    this.chartX = undefined;
+    const t = $('endTitle');
+    t.textContent = o.win ? 'Victory!' : 'Defeat';
+    t.className = o.win ? 'win' : 'lose';
+    $('endWhy').textContent = this.endWhy(w, o);
+    this.endTable(w, o);
+    this.endKind = this.endKind || 'g';
+    this.endSeg();
+    $('endKeep').textContent = o.win ? 'Keep playing' : 'Watch the realm';
+    $('gmResults').hidden = false;
+    if (this.screenStack[this.screenStack.length - 1] !== 'endScreen') this.openScreen('endScreen');
+    requestAnimationFrame(() => this.drawChart());
+  },
+  endWhy(w, o) {
+    const time = fmtTime(o.t / CONFIG.sim.ticksPerSecond);
+    if (o.why === 'wonder') return o.win ? `Your Wonder stood for ten minutes. The realm is yours after ${time}.` : `${w.players[o.by].name} kept a Wonder standing for ten minutes. Their realm rules after ${time}.`;
+    if (o.why === 'king') return o.win ? `Every rival King has fallen. Yours is the last crown standing after ${time}.` : `Your King has been killed. Your house fell after ${time}.`;
+    return o.win ? `Every rival house has fallen. You won by conquest after ${time}.` : `You have no soldiers and no buildings that train people left. Your realm fell after ${time}.`;
+  },
+  endTable(w, o) {
+    const head = ['Player', ['food', 'Food gathered'], ['wood', 'Wood gathered'], ['gold', 'Gold gathered'], ['stone', 'Stone gathered'], 'Villagers', 'Soldiers', 'Kills', 'Losses', 'Razed', 'Age'];
+    const tb = $('endTable');
+    tb.innerHTML = '';
+    const tr = document.createElement('tr');
+    for (const h of head) {
+      const th = document.createElement('th');
+      if (Array.isArray(h)) { const i = document.createElement('i'); i.className = 'ico'; i.style.backgroundImage = `url(${Art.icons[h[0]]})`; i.title = h[1]; i.setAttribute('aria-label', h[1]); th.appendChild(i); }
+      else th.textContent = h;
+      tr.appendChild(th);
+    }
+    tb.appendChild(tr);
+    const winner = o.why === 'wonder' ? (o.win ? 0 : o.by) : o.win ? 0 : -1;
+    for (const pl of w.players) {
+      const row = document.createElement('tr'), s = pl.stats, g = s.gathered;
+      const who = document.createElement('td'), box = document.createElement('div');
+      box.className = 'who';
+      const dot = document.createElement('i'); dot.className = 'dot'; dot.style.background = pl.color.main;
+      const nm = document.createElement('span'); nm.textContent = pl.name;
+      box.append(dot, nm);
+      const tagText = pl.id === winner ? 'Winner' : pl.defeated ? 'Defeated' : '';
+      if (tagText) { const tag = document.createElement('span'); tag.className = `tag${pl.id === winner ? ' win' : ''}`; tag.textContent = tagText; box.appendChild(tag); }
+      who.appendChild(box);
+      row.appendChild(who);
+      const cells = [g.food, g.wood, g.gold, g.stone, s.villagers, s.trained, pl.kills, pl.losses, s.razed, CONFIG.ages[pl.age - 1].name.split(' ')[0]];
+      for (const v of cells) { const td = document.createElement('td'); td.textContent = typeof v === 'number' ? String(Math.round(v)) : v; row.appendChild(td); }
+      tb.appendChild(row);
+    }
+  },
+  endSeg() {
+    const box = $('endSeg');
+    box.innerHTML = '';
+    for (const [k, label] of [['g', 'Resources gathered'], ['v', 'Villagers'], ['m', 'Soldiers']]) {
+      const b = document.createElement('button');
+      b.className = `btn${this.endKind === k ? ' on' : ''}`;
+      b.textContent = label;
+      onTap(b, () => { this.endKind = k; this.endSeg(); this.drawChart(); Sound.play('tick'); });
+      box.appendChild(b);
+    }
+  },
+  /** The economy graph: one line per player over the game. Each line has its own dash and end
+      marker and is named at its end, so it never depends on colour alone. hx: a touched point. */
+  drawChart(hx = this.chartX) {
+    const w = Game.world, cv = $('endChart');
+    if (!w || !w.hist || $('endScreen').hidden) return;
+    const W = cv.clientWidth, Hh = cv.clientHeight;
+    if (!W || !Hh) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, Hh);
+    const H = w.hist, ts = H.t, data = H[this.endKind], P = w.players.length;
+    const ink = '#3b2510', soft = '#6a4a24';
+    const L = 46, R = 124, T = 12, B = 24, pw = Math.max(40, W - L - R), ph = Math.max(30, Hh - T - B);
+    const tMax = Math.max(60, ts[ts.length - 1] || 0);
+    let vMax = 1;
+    for (const s of data) for (const v of s) if (v > vMax) vMax = v;
+    // everything counted here is a whole number, so the scale never steps by less than one
+    const step = Math.max(1, niceStep(vMax / 4)), top = Math.max(step, Math.ceil(vMax / step) * step);
+    const X = (t) => L + (t / tMax) * pw, Y = (v) => T + ph - (v / top) * ph;
+    g.font = '12px system-ui, sans-serif'; g.textBaseline = 'middle';
+    // hairline grid and the scale
+    g.lineWidth = 1; g.strokeStyle = 'rgba(80,50,20,0.18)'; g.fillStyle = soft; g.textAlign = 'right';
+    for (let k = 0; k * step <= top + 1e-6; k++) {
+      const v = k * step, y = Math.round(Y(v)) + 0.5;
+      g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+      g.fillText(v >= 10000 ? `${Math.round(v / 1000)}k` : String(Math.round(v)), L - 6, y);
+    }
+    // time marks every half minute, minute, 2, 5, 10... minutes, whichever gives about six
+    const marks = [0.5, 1, 2, 5, 10, 15, 20, 30, 60], mStep = marks.find((m) => tMax / 60 / m <= 6) || 60;
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (let k = 0; k * mStep * 60 <= tMax + 1e-6; k++) {
+      const m = k * mStep;
+      g.fillText(m === 0 ? '0' : m < 1 ? `${Math.round(m * 60)} s` : `${+m.toFixed(1)} min`, X(m * 60), T + ph + 6);
+    }
+    const dashes = [[], [9, 4], [2.5, 3.5], [12, 4, 3, 4]];
+    const ends = [];
+    for (let p = 0; p < P; p++) {
+      const s = data[p], col = w.players[p].color.main;
+      if (!s || !s.length) continue;
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      const path = () => { g.beginPath(); s.forEach((v, n) => { const x = X(ts[n]), y = Y(v); if (n) g.lineTo(x, y); else g.moveTo(x, y); }); };
+      g.setLineDash(dashes[p % 4]);
+      path(); g.strokeStyle = 'rgba(36,22,10,0.85)'; g.lineWidth = 4.5; g.stroke();
+      path(); g.strokeStyle = col; g.lineWidth = 2.5; g.stroke();
+      g.setLineDash([]);
+      const ex = X(ts[s.length - 1]), ey = Y(s[s.length - 1]);
+      this.chartMark(g, p, ex, ey, col);
+      ends.push({ p, x: ex, y: ey, v: s[s.length - 1] });
+    }
+    // names at the line ends, nudged apart, with a leader line when moved
+    ends.sort((a, b) => a.y - b.y || a.p - b.p);
+    const gap = 16, yLo = T + 6, yHi = T + ph + 4;
+    for (const e of ends) e.ly = clamp(e.y, yLo, yHi);
+    for (let k = 1; k < ends.length; k++) if (ends[k].ly < ends[k - 1].ly + gap) ends[k].ly = ends[k - 1].ly + gap;
+    // if that pushed the last names off the bottom, slide the whole stack up
+    if (ends.length && ends[ends.length - 1].ly > yHi) {
+      ends[ends.length - 1].ly = yHi;
+      for (let k = ends.length - 2; k >= 0; k--) if (ends[k].ly > ends[k + 1].ly - gap) ends[k].ly = ends[k + 1].ly - gap;
+    }
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 'bold 12px system-ui, sans-serif';
+    for (const e of ends) {
+      const ly = e.ly, lx = L + pw + 12;
+      if (Math.abs(ly - e.y) > 2 || lx - e.x > 14) { g.strokeStyle = 'rgba(59,37,16,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(e.x + 6, e.y); g.lineTo(lx - 3, ly); g.stroke(); }
+      g.fillStyle = ink;
+      g.fillText(`${this.shortName(w.players[e.p])} ${Math.round(e.v)}`, lx, ly);
+    }
+    // a touched moment: a line through it and everyone's numbers then
+    if (hx !== undefined && ts.length) {
+      const tAt = clamp(((hx - L) / pw) * tMax, 0, tMax);
+      let n = 0;
+      for (let k = 0; k < ts.length; k++) if (Math.abs(ts[k] - tAt) < Math.abs(ts[n] - tAt)) n = k;
+      const x = Math.round(X(ts[n])) + 0.5;
+      g.strokeStyle = 'rgba(59,37,16,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke();
+      const rows = w.players.map((pl, p) => ({ p, name: this.shortName(pl), v: data[p] ? data[p][n] : 0 })).sort((a, b) => b.v - a.v);
+      g.font = '12px system-ui, sans-serif';
+      const bw = 150, bh = 22 + rows.length * 17, bx = x + 10 + bw > L + pw ? x - 10 - bw : x + 10, by = T + 4;
+      g.fillStyle = 'rgba(253,246,228,0.96)'; g.strokeStyle = 'rgba(59,37,16,0.7)';
+      g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 6) : g.rect(bx, by, bw, bh); g.fill(); g.stroke();
+      g.fillStyle = ink; g.textAlign = 'left'; g.font = 'bold 12px system-ui, sans-serif';
+      g.fillText(fmtTime(ts[n]), bx + 10, by + 11);
+      g.font = '12px system-ui, sans-serif';
+      rows.forEach((r, k) => {
+        const yy = by + 28 + k * 17;
+        this.chartMark(g, r.p, bx + 14, yy, w.players[r.p].color.main);
+        g.fillStyle = ink; g.textAlign = 'left'; g.fillText(r.name, bx + 26, yy);
+        g.textAlign = 'right'; g.fillText(String(Math.round(r.v)), bx + bw - 10, yy);
+      });
+    }
+  },
+  /** A different shape for each player: circle, square, triangle, diamond. */
+  chartMark(g, p, x, y, col) {
+    g.fillStyle = col; g.strokeStyle = 'rgba(36,22,10,0.9)'; g.lineWidth = 1.5;
+    g.beginPath();
+    const r = 5, k = p % 4;
+    if (k === 0) g.arc(x, y, r, 0, TAU);
+    else if (k === 1) g.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
+    else if (k === 2) { g.moveTo(x, y - r * 1.1); g.lineTo(x + r, y + r * 0.8); g.lineTo(x - r, y + r * 0.8); g.closePath(); }
+    else { g.moveTo(x, y - r * 1.15); g.lineTo(x + r, y); g.lineTo(x, y + r * 1.15); g.lineTo(x - r, y); g.closePath(); }
+    g.fill(); g.stroke();
+  },
+  shortName(pl) { return pl.id === 0 ? 'You' : pl.name.replace(/^House /, ''); },
   /* ---------- new game setup ---------- */
   openSetup() {
     const last = Store.get('lastSetup', null);
@@ -10125,6 +11683,11 @@ const UI = {
     seg('optSize', Object.entries(CONFIG.map.sizeNames).map(([k, v]) => [k, `${v} ${CONFIG.map.sizes[k]}`]), 'size');
     seg('optType', Object.entries(CONFIG.map.typeNames), 'mapType');
     seg('optOpp', [[1, '1'], [2, '2'], [3, '3']], 'opponents');
+    seg('optDiff', Object.entries(CONFIG.difficulties), 'difficulty');
+    seg('optWin', Object.entries(CONFIG.victoryTypes), 'victory');
+    seg('optReveal', Object.entries(CONFIG.revealModes), 'reveal');
+    $('optWinNote').textContent = CONFIG.victoryNotes[s.victory] || '';
+    $('optRevealNote').textContent = CONFIG.revealNotes[s.reveal] || '';
     seg('optRes', Object.entries(CONFIG.startResources).map(([k, v]) => [k, v.name]), 'startRes');
     seg('optPop', CONFIG.population.limits.map((n) => [n, String(n)]), 'popLimit');
     const col = $('optColor');
@@ -10151,9 +11714,15 @@ const UI = {
   },
 };
 
+/** A round step (1, 2 or 5 times a power of ten) near v, for chart scales. */
+function niceStep(v) {
+  if (!(v > 0)) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
+}
 function randomSeed() { return 100000 + Math.floor(Math.random() * 900000); }
 function defaultSetup() {
-  return { size: 'small', mapType: 'river', opponents: 1, colorId: 'blue', startRes: 'standard', popLimit: CONFIG.population.defaultLimit, seed: randomSeed() };
+  return { size: 'small', mapType: 'river', opponents: 1, difficulty: 'normal', victory: 'wonder', reveal: 'hidden', colorId: 'blue', startRes: 'standard', popLimit: CONFIG.population.defaultLimit, seed: randomSeed() };
 }
 
 /* ----------------------------- touch tutorial ----------------------------- */
@@ -10527,6 +12096,31 @@ const Sound = {
         this.tone('sine', 98, 82, t + 0.7, 0.6, 0.16);
         break;
       }
+      case 'rivalFallen': // a rival house falls: a low horn falling away over a rumble
+        this.tone('sawtooth', 220, 147, t, 0.7, 0.07);
+        this.tone('triangle', 330, 220, t, 0.7, 0.06);
+        this.hiss(t + 0.1, 0.8, 0.1, 'lowpass', 500, 120);
+        this.tone('sine', 73, 55, t + 0.15, 0.8, 0.16);
+        break;
+      case 'wonder': { // your Wonder stands: bells over a held chord
+        for (const [f, d] of [[523, 0], [659, 0.18], [784, 0.36], [1047, 0.54]]) { this.tone('sine', f, f, t + d, 0.9, 0.08); this.tone('triangle', f * 2, f * 2, t + d, 0.25, 0.03); }
+        for (const f of [262, 330, 392]) this.tone('triangle', f, f, t + 0.5, 1.2, 0.05);
+        break;
+      }
+      case 'victory': { // a long rising brass call, drums, and a held major chord
+        const notes = [[392, 0, 0.18], [523, 0.2, 0.18], [659, 0.4, 0.18], [784, 0.6, 0.3], [659, 0.92, 0.14], [784, 1.08, 0.9]];
+        for (const [f, d, len] of notes) { this.tone('sawtooth', f, f, t + d, len, 0.07); this.tone('triangle', f / 2, f / 2, t + d, len, 0.06); }
+        for (const f of [392, 494, 587]) this.tone('triangle', f, f, t + 1.08, 1.1, 0.045);
+        for (let q = 0; q < 14; q++) this.hiss(t + q * 0.075, 0.06, 0.06 + q * 0.003, 'bandpass', 220, 160, 1.4);
+        this.tone('sine', 98, 82, t + 1.08, 0.9, 0.16);
+        break;
+      }
+      case 'defeat': { // a slow falling call in a minor key, and a last drum beat
+        for (const [f, d, len] of [[440, 0, 0.45], [392, 0.45, 0.45], [349, 0.9, 0.45], [294, 1.35, 1.1]]) { this.tone('triangle', f, f, t + d, len, 0.08); this.tone('sawtooth', f / 2, f / 2, t + d, len, 0.035); }
+        this.tone('sine', 82, 55, t + 1.35, 1.0, 0.18);
+        this.hiss(t + 1.35, 0.6, 0.08, 'lowpass', 400, 100);
+        break;
+      }
       case 'rivalAge': // a far-off horn: a rival moved on
         this.tone('triangle', 294, 294, t, 0.22, 0.08);
         this.tone('triangle', 440, 440, t + 0.2, 0.4, 0.07);
@@ -10626,6 +12220,7 @@ const Save = {
       if (b.seen) o.sn = b.seen;
       if (b.debt) o.db = b.debt;
       if (b.locked) o.lk = 1;
+      if (b.wonderT !== undefined) o.wt = b.wonderT;
       return o;
     };
     return {
@@ -10636,7 +12231,11 @@ const Save = {
         am: p.armies.map((list) => list.filter((id) => index.has(id)).map((id) => index.get(id))),
         // research done, the soldiers promoted, and what all that adds up to
         dn: Object.keys(p.done), pr: Object.assign({}, p.promoted), md: JSON.parse(JSON.stringify(p.mods)),
+        // out of the game, and the numbers for the end screen
+        df: p.defeated ? 1 : 0, da: p.defeatedAt, sx: JSON.parse(JSON.stringify(p.stats)),
       })),
+      // the rival stewards' plans, the economy graph so far, and how the game ended (if it has)
+      ai: AI.pack(w, ref), hist: w.hist, over: w.over,
       // what each player has explored, and the enemy buildings remembered in the fog
       fog: Fog.w === w ? Fog.exp.map((a) => Fog.pack(a)) : null,
       ghosts: w.ghosts.map((g) => ({ t: g.type, o: g.owner, i: g.i, j: g.j, sn: g.seen, p: +g.progress.toFixed(3), hp: Math.round(g.hp) })),
@@ -10674,7 +12273,16 @@ const Save = {
         }
       }
       pl.kills = p.k | 0; pl.losses = p.ls | 0; pl.lostBuildings = p.lb | 0;
+      pl.defeated = !!p.df; pl.defeatedAt = typeof p.da === 'number' ? p.da : -1;
+      if (p.sx) {
+        const s = pl.stats;
+        for (const k of ['villagers', 'trained', 'built', 'razed', 'peakPop']) if (typeof p.sx[k] === 'number') s[k] = p.sx[k];
+        if (p.sx.gathered) for (const r in s.gathered) if (typeof p.sx.gathered[r] === 'number') s.gathered[r] = p.sx.gathered[r];
+      }
     });
+    const P = world.players.length;
+    if (d.hist && Array.isArray(d.hist.t) && ['g', 'v', 'm'].every((k) => Array.isArray(d.hist[k]) && d.hist[k].length === P)) world.hist = d.hist;
+    world.over = d.over && typeof d.over === 'object' ? d.over : null;
     if (d.fog) d.fog.forEach((runs, p) => { if (Fog.exp[p]) Fog.unpack(runs, Fog.exp[p]); });
     for (const g of d.ghosts || []) {
       const def = CONFIG.buildings[g.t];
@@ -10704,7 +12312,7 @@ const Save = {
     }
     (d.start || []).forEach((s, n) => { const b = startB[n]; if (b && s.dead) world.removeBuilding(b); });
     if (!d.units) return;     // a save from before units existed keeps the fresh start
-    for (const u of world.units) { u.gone = true; if (!u.animal && u.owner >= 0) world.players[u.owner].pop--; }
+    for (const u of world.units) { u.gone = true; if (!u.animal && u.owner >= 0 && !CONFIG.units[u.type].noPop) world.players[u.owner].pop--; }
     world.units = [];
     Paths.reset();
     const made = d.units.map((s) => {
@@ -10728,6 +12336,7 @@ const Save = {
       if (b.type === 'farm' && s.a !== undefined) { b.amount = s.a; b.grow = s.g || 0; b.batch = s.ba || 0; b.dry = !!s.dry; }
       if (s.sn) b.seen = s.sn;
       if (s.db) b.debt = s.db;
+      if (typeof s.wt === 'number' && b.type === 'wonder') b.wonderT = s.wt;
     };
     (d.start || []).forEach((s, n) => restore(startB[n], s));
     (d.built || []).forEach((s, n) => restore(builtB[n], s));
@@ -10743,6 +12352,7 @@ const Save = {
         if (b && b.kind === KIND.BUILDING && !b.dead) { u.inside = b.id; u.state = 'inside'; u.order = null; b.garrison.push(u.id); }
       }
     });
+    AI.unpack(world, d.ai, resolve);
     d.units.forEach((s, n) => {
       const u = made[n], o = s.ord;
       if (!o || !u.alive || u.inside >= 0) return;
@@ -10798,7 +12408,7 @@ function isPortraitDevice() {
   if (typeof window.orientation === 'number') return window.orientation % 180 === 0;
   return window.innerHeight > window.innerWidth * 1.15;
 }
-function sameSetup(a, b) { return !!a && !!b && ['size', 'mapType', 'opponents', 'colorId', 'startRes', 'popLimit', 'seed'].every((k) => a[k] === b[k]); }
+function sameSetup(a, b) { return !!a && !!b && ['size', 'mapType', 'opponents', 'colorId', 'startRes', 'popLimit', 'seed', 'difficulty', 'victory', 'reveal'].every((k) => (a[k] || '') === (b[k] || '')); }
 
 function makeAppIcon() {
   const S = 180, c = mkCanvas(S, S), g = c.getContext('2d');
@@ -10984,7 +12594,9 @@ const Game = {
       this.speedIdx = 0;
     }
     Camera.clamp();
-    this.alerts.length = 0; this.lastAlert = null;
+    this.alerts.length = 0; this.lastAlert = null; this.kingAlertT = undefined;
+    $('messages').textContent = '';          // nothing said in an earlier game carries over
+    if (!$('endScreen').hidden) { UI.screenStack = UI.screenStack.filter((s) => s !== 'endScreen'); $('endScreen').hidden = true; }
     Fog.on = true; Fog.update(w);
     if (!w.fogLayer) w.fogLayer = new FogLayer(w);
     UI.loadProgress(0.95);
@@ -10995,6 +12607,8 @@ const Game = {
     UI.loadProgress(1);
     $('loading').hidden = true; $('mainMenu').hidden = true; $('hud').hidden = false;
     this.state = 'play'; this.inGame = true;
+    // the rivals start thinking; a world that has been played is never reused as a fresh one
+    w.aiOn = true; w.played = true;
     this.layout();
     this.mini.resize();
     UI.showInfo();
@@ -11004,13 +12618,17 @@ const Game = {
     Save.write();
     Sound.play('start');
     const s = w.setup;
-    UI.msg(saved ? 'Welcome back to your realm.' : `${CONFIG.map.sizeNames[s.size]} ${CONFIG.map.typeNames[s.mapType]} map · seed ${s.seed}`, 3000);
+    $('gmResults').hidden = !w.over;
+    const rivals = `${s.opponents | 0 || 1} ${CONFIG.difficulties[s.difficulty] || 'Normal'} ${(s.opponents | 0) > 1 ? 'rivals' : 'rival'}`;
+    const mode = s.victory === 'king' ? ' · Kill the King' : s.victory === 'conquest' ? ' · Conquest only' : '';
+    UI.msg(saved ? 'Welcome back to your realm.' : `${CONFIG.map.sizeNames[s.size]} ${CONFIG.map.typeNames[s.mapType]} map · ${rivals}${mode} · seed ${s.seed}`, 3000);
+    if (!saved && s.victory === 'king') UI.msg('Keep your King alive! Tap the crown at the top to find him.', 5200);
     Tutorial.maybeStart();
   },
   continueGame() {
     const save = Save.load();
     if (!save) { $('mContinue').hidden = true; UI.msg('There is no saved game yet.'); return; }
-    if (this.world && this.bgIsSave && sameSetup(this.world.setup, save.setup)) {
+    if (this.world && this.bgIsSave && !this.world.played && sameSetup(this.world.setup, save.setup)) {
       $('mainMenu').hidden = true;
       this.bgIsSave = false;
       this.enterPlay(save);
@@ -11019,7 +12637,7 @@ const Game = {
   quitToMenu() {
     Save.write();
     this.inGame = false; this.bgIsSave = true;
-    if (this.world) this.world.selection.length = 0;
+    if (this.world) { this.world.selection.length = 0; this.world.aiOn = false; }
     Input.reset(); Tutorial.hide(); Tooltip.hide();
     UI.showInfo();
     this.showMainMenu();
@@ -11226,9 +12844,19 @@ const Game = {
   },
   selectArmy() {
     const ids = [];
-    for (const u of this.world.units) if (u.owner === 0 && u.alive && u.inside < 0 && isMilitaryType(u.type)) ids.push(u.id);
+    for (const u of this.world.units) if (u.owner === 0 && u.alive && u.inside < 0 && isMilitaryType(u.type) && u.type !== 'king') ids.push(u.id);
     if (!ids.length) { UI.msg('You have no soldiers yet.'); Sound.play('deselect'); return; }
     this.select(ids);
+  },
+  /** Look at your King and select him; if he is inside a building, select that building. */
+  findKing() {
+    const w = this.world, k = Victory.king(w, 0);
+    if (!k) { UI.msg('Your King has fallen.'); Sound.play('deselect'); return; }
+    const at = k.inside >= 0 ? w.entities[k.inside] : k;
+    Camera.centerOn(at.x, at.y, w.map.heightAt(at.x, at.y) + 1);
+    this.select([at.id]);
+    if (k.inside >= 0) UI.msg(`Your King is safe inside the ${CONFIG.buildings[at.type].name}.`, 2400);
+    Sound.play('tap');
   },
   stopSelected() {
     const units = this.ownUnits();
@@ -11508,15 +13136,32 @@ const Game = {
   underAttack(e, src) {
     if (this.state !== 'play' || this.world !== Fog.w) return;
     const now = this.world.tick / TPS, C = CONFIG.combat;
-    for (const a of this.alerts) if (now - a.t < C.alertSeconds && Math.hypot(a.x - e.x, a.y - e.y) < C.alertRadius) return;
+    // the King always gets his own warning (once in a while), even where others are already being warned about
+    if (e.type === 'king') { if (now - (this.kingAlertT ?? -1e9) < C.alertSeconds) return; this.kingAlertT = now; }
+    else for (const a of this.alerts) if (now - a.t < C.alertSeconds && Math.hypot(a.x - e.x, a.y - e.y) < C.alertRadius) return;
     this.alerts = this.alerts.filter((a) => now - a.t < C.alertSeconds);
     this.alerts.push({ x: e.x, y: e.y, t: now });
     this.lastAlert = { x: e.x, y: e.y };
-    const text = e.kind === KIND.BUILDING ? `Your ${CONFIG.buildings[e.type].name} is under attack!` : e.type === 'villager' ? 'Your villagers are under attack!' : 'Your soldiers are under attack!';
+    const text = e.kind === KIND.BUILDING ? `Your ${CONFIG.buildings[e.type].name} is under attack!` : e.type === 'king' ? 'Your King is under attack!' : e.type === 'villager' ? 'Your villagers are under attack!' : 'Your soldiers are under attack!';
     const x = e.x, y = e.y;
     UI.msg(`${text} Tap here to look.`, 4200, () => this.lookAt(x, y));
     Sound.play('alarm');
     if (this.mini) this.mini.ping(x, y);
+  },
+  /** The game is won or lost: the end screen, with the numbers. The world can still be watched afterwards. */
+  gameOver(win, why, by = -1) {
+    const w = this.world;
+    if (!w || w.over) return;
+    Victory.record(w);
+    w.over = { win, why, by, t: w.tick };
+    if (this.placing) this.cancelPlacement(true);
+    if (this.rallying >= 0) this.endRally(true);
+    if (UI.cmdMode) this.endAim(true);
+    Input.reset(); Tooltip.hide(); Tutorial.hide();
+    Save.write();
+    this.pause('menu');
+    UI.showEnd();
+    Sound.play(win ? 'victory' : 'defeat');
   },
   buildingLost(b) {
     UI.msg(`Your ${CONFIG.buildings[b.type].name} has been destroyed.`, 3200);

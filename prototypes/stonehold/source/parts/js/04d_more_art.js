@@ -339,6 +339,91 @@ function stoneBar(B, a, b, t, H) {
   for (let k = 0; k < n; k++) { const s = (k + 0.5) / n; for (const sd of [1, -1]) list.push([a[0] + dx * s + nx * 0.7 * sd, a[1] + dy * s + ny * 0.7 * sd]); }
   return list;
 }
+/* ---------- Wonder: a stepped sanctuary of pale stone, crowned with a golden spire ---------- */
+/** Gold faces round a convex footprint, from z0 to z1, with a gold top. */
+function goldBand(B, pts, z0, z1) {
+  const { g, P } = B;
+  let cx = 0, cy = 0;
+  for (const p of pts) { cx += p[0]; cy += p[1]; }
+  cx /= pts.length; cy /= pts.length;
+  for (let q = 0; q < pts.length; q++) {
+    const a = pts[q], b = pts[(q + 1) % pts.length];
+    let nx = b[1] - a[1], ny = -(b[0] - a[0]);
+    if (nx * ((a[0] + b[0]) / 2 - cx) + ny * ((a[1] + b[1]) / 2 - cy) < 0) { nx = -nx; ny = -ny; }
+    if (nx + ny <= 0.01) continue;
+    const l = Math.hypot(nx, ny) || 1;
+    polyPath(g, [P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)]);
+    g.fillStyle = shade('#d9a93a', faceShade(nx / l, ny / l) * 1.08); g.fill();
+  }
+  polyPath(g, pts.map((p) => P(p[0], p[1], z1))); g.fillStyle = '#f0cc66'; g.fill();
+}
+/** A gold cone with ribs and a shining orb on top. */
+function goldCone(B, cx, cy, r, z, hgt) {
+  const { g, P, S } = B, apex = P(cx, cy, z + hgt), n = 16;
+  for (let q = 0; q < n; q++) {
+    const a0 = (q / n) * TAU, a1 = ((q + 1) / n) * TAU, nx = Math.cos((a0 + a1) / 2), ny = Math.sin((a0 + a1) / 2);
+    if (nx + ny < -0.3) continue;
+    polyPath(g, [P(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, z), P(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, z), apex]);
+    g.fillStyle = shade(q % 2 ? '#e2b545' : '#c99a2e', faceShade(nx, ny) * 1.1); g.fill();
+  }
+  // a bright edge down the lit side
+  const lit = P(cx + Math.cos(TAU * 0.3) * r, cy + Math.sin(TAU * 0.3) * r, z);
+  g.strokeStyle = 'rgba(255,240,190,0.7)'; g.lineWidth = 0.9 * S; line(g, lit[0], lit[1], apex[0], apex[1]);
+  g.fillStyle = '#fff0b0'; circle(g, apex[0], apex[1] - 1.5 * S, 2.4 * S); g.fill();
+  g.strokeStyle = '#a77a1c'; g.lineWidth = 0.7 * S; g.stroke();
+  return apex;
+}
+/** An arched opening in a face from a to b at fraction s along it. */
+function archWindow(g, P, a, b, s, half, z0, z1, rise, fill) {
+  const x = lerp(a[0], b[0], s), y = lerp(a[1], b[1], s), dx = (b[0] - a[0]) * half, dy = (b[1] - a[1]) * half;
+  const pts = [P(x - dx, y - dy, z0), P(x + dx, y + dy, z0), P(x + dx, y + dy, z1)];
+  for (let k = 0; k <= 8; k++) { const t = Math.PI * (k / 8); pts.push(P(x + dx * Math.cos(t), y + dy * Math.cos(t), z1 + Math.sin(t) * rise)); }
+  pts.push(P(x - dx, y - dy, z1));
+  polyPath(g, pts); g.fillStyle = fill; g.fill();
+}
+function makeWonder(col) {
+  const B = bCanvas(5, 5, 260, 5055), { g, P, S } = B;
+  bShadow(B, [[0.2, 0.2, 4.8, 4.8, 36], [1.5, 1.5, 3.5, 3.5, 160]], [[2.5, 2.5, 262]], 0.46);
+  // three terraces, each a little smaller
+  for (const [m, z0, z1] of [[0.2, 0, 12], [0.62, 12, 24], [1.0, 24, 36]]) prism(B, boxPts(m, m, 5 - m, 5 - m), z0, z1, { topC: '#ddd0b0' });
+  // a grand stair up the front
+  for (let k = 0; k < 10; k++) prism(B, boxPts(2.02, 4.0 + k * 0.08, 2.98, 4.0 + (k + 1) * 0.08), 0, 36 - k * 3.6, { topC: '#e6dabd' });
+  const pinnacle = (x, y) => {
+    const o = octPts(x, y, 0.3);
+    prism(B, o, 36, 98, { face: (a, b, nx, ny) => { if (nx + ny > 0.5) archWindow(g, P, a, b, 0.5, 0.18, 62, 76, 5, '#1e1812'); } });
+    goldBand(B, octPts(x, y, 0.33), 98, 103);
+    goldCone(B, x, y, 0.3, 103, 36);
+  };
+  pinnacle(1.35, 1.35); pinnacle(3.65, 1.35); pinnacle(1.35, 3.65);
+  // the sanctuary: an eight-sided hall with tall windows and banners in the house colour
+  const cx = 2.5, cy = 2.5, drum = octPts(cx, cy, 1.05);
+  prism(B, drum, 36, 122, {
+    face: (a, b, nx, ny) => {
+      archWindow(g, P, a, b, 0.5, 0.15, 58, 92, 9, '#1c1610');
+      archWindow(g, P, a, b, 0.5, 0.1, 62, 90, 6, 'rgba(240,190,90,0.35)');
+      if (nx + ny > 0.9) {
+        // a long banner on each side of the window, gold trimmed
+        for (const sb of [0.16, 0.84]) {
+          const x = lerp(a[0], b[0], sb), y = lerp(a[1], b[1], sb), dx = (b[0] - a[0]) * 0.06, dy = (b[1] - a[1]) * 0.06;
+          const pts = [P(x - dx, y - dy, 112), P(x + dx, y + dy, 112), P(x + dx, y + dy, 70), P(x, y, 64), P(x - dx, y - dy, 70)];
+          polyPath(g, pts); g.fillStyle = col.main; g.fill();
+          g.strokeStyle = '#e0b448'; g.lineWidth = 0.9 * S; g.stroke();
+          const c = P(x, y, 92); g.fillStyle = '#f2d27a'; circle(g, c[0], c[1], 1.7 * S); g.fill();
+        }
+      }
+    },
+  });
+  goldBand(B, octPts(cx, cy, 1.12), 122, 129);
+  // the upper hall and the golden spire
+  const up = octPts(cx, cy, 0.74);
+  prism(B, up, 129, 164, { face: (a, b, nx, ny) => { if (nx + ny > 0.3) archWindow(g, P, a, b, 0.5, 0.16, 138, 152, 5, '#1c1610'); } });
+  goldBand(B, octPts(cx, cy, 0.8), 164, 169);
+  goldCone(B, cx, cy, 0.72, 169, 92);
+  pinnacle(3.65, 3.65);
+  for (const [x, y] of [[3.65, 1.35], [1.35, 3.65], [3.65, 3.65]]) bPole(B, x, y, 139, 166, 'pennant');
+  return bFinish(B, [[0, 0, 0], [5, 0, 0], [5, 5, 0], [0, 5, 0], [1.35, 1.35, 145], [3.65, 1.35, 145], [1.35, 3.65, 145], [3.65, 3.65, 145], [2.5, 2.5, 262]]);
+}
+
 function makeWallPiece(type, mask, col) {
   const B = bCanvas(1, 1, 62, 5000 + mask), { g, P, S, rng } = B;
   const stone = type === 'stoneWall', H = stone ? 32 : 28, c = [0.5, 0.5];

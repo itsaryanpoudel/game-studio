@@ -830,7 +830,7 @@ const BuildArt = {
     if (!sp) {
       const make = {
         house: makeHouse, mill: makeMill, lumberCamp: makeLumberCamp, miningCamp: makeMiningCamp, barracks: makeBarracks, archeryRange: makeArcheryRange, stable: makeStable,
-        blacksmith: makeBlacksmith, watchTower: makeWatchTower, castle: makeCastle, siegeWorkshop: makeSiegeWorkshop, university: makeUniversity,
+        blacksmith: makeBlacksmith, watchTower: makeWatchTower, castle: makeCastle, siegeWorkshop: makeSiegeWorkshop, university: makeUniversity, wonder: makeWonder,
         palisade: (c) => makeWallPiece('palisade', 0, c), stoneWall: (c) => makeWallPiece('stoneWall', 0, c), gate: (c) => makeGate(true, 'shut', c), gateB: (c) => makeGate(false, 'shut', c),
       }[type];
       // buildings of a later age are never drawn in an earlier age's style

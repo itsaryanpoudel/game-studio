@@ -9,7 +9,7 @@ function isPortraitDevice() {
   if (typeof window.orientation === 'number') return window.orientation % 180 === 0;
   return window.innerHeight > window.innerWidth * 1.15;
 }
-function sameSetup(a, b) { return !!a && !!b && ['size', 'mapType', 'opponents', 'colorId', 'startRes', 'popLimit', 'seed'].every((k) => a[k] === b[k]); }
+function sameSetup(a, b) { return !!a && !!b && ['size', 'mapType', 'opponents', 'colorId', 'startRes', 'popLimit', 'seed', 'difficulty', 'victory', 'reveal'].every((k) => (a[k] || '') === (b[k] || '')); }
 
 function makeAppIcon() {
   const S = 180, c = mkCanvas(S, S), g = c.getContext('2d');
@@ -195,7 +195,9 @@ const Game = {
       this.speedIdx = 0;
     }
     Camera.clamp();
-    this.alerts.length = 0; this.lastAlert = null;
+    this.alerts.length = 0; this.lastAlert = null; this.kingAlertT = undefined;
+    $('messages').textContent = '';          // nothing said in an earlier game carries over
+    if (!$('endScreen').hidden) { UI.screenStack = UI.screenStack.filter((s) => s !== 'endScreen'); $('endScreen').hidden = true; }
     Fog.on = true; Fog.update(w);
     if (!w.fogLayer) w.fogLayer = new FogLayer(w);
     UI.loadProgress(0.95);
@@ -206,6 +208,8 @@ const Game = {
     UI.loadProgress(1);
     $('loading').hidden = true; $('mainMenu').hidden = true; $('hud').hidden = false;
     this.state = 'play'; this.inGame = true;
+    // the rivals start thinking; a world that has been played is never reused as a fresh one
+    w.aiOn = true; w.played = true;
     this.layout();
     this.mini.resize();
     UI.showInfo();
@@ -215,13 +219,17 @@ const Game = {
     Save.write();
     Sound.play('start');
     const s = w.setup;
-    UI.msg(saved ? 'Welcome back to your realm.' : `${CONFIG.map.sizeNames[s.size]} ${CONFIG.map.typeNames[s.mapType]} map · seed ${s.seed}`, 3000);
+    $('gmResults').hidden = !w.over;
+    const rivals = `${s.opponents | 0 || 1} ${CONFIG.difficulties[s.difficulty] || 'Normal'} ${(s.opponents | 0) > 1 ? 'rivals' : 'rival'}`;
+    const mode = s.victory === 'king' ? ' · Kill the King' : s.victory === 'conquest' ? ' · Conquest only' : '';
+    UI.msg(saved ? 'Welcome back to your realm.' : `${CONFIG.map.sizeNames[s.size]} ${CONFIG.map.typeNames[s.mapType]} map · ${rivals}${mode} · seed ${s.seed}`, 3000);
+    if (!saved && s.victory === 'king') UI.msg('Keep your King alive! Tap the crown at the top to find him.', 5200);
     Tutorial.maybeStart();
   },
   continueGame() {
     const save = Save.load();
     if (!save) { $('mContinue').hidden = true; UI.msg('There is no saved game yet.'); return; }
-    if (this.world && this.bgIsSave && sameSetup(this.world.setup, save.setup)) {
+    if (this.world && this.bgIsSave && !this.world.played && sameSetup(this.world.setup, save.setup)) {
       $('mainMenu').hidden = true;
       this.bgIsSave = false;
       this.enterPlay(save);
@@ -230,7 +238,7 @@ const Game = {
   quitToMenu() {
     Save.write();
     this.inGame = false; this.bgIsSave = true;
-    if (this.world) this.world.selection.length = 0;
+    if (this.world) { this.world.selection.length = 0; this.world.aiOn = false; }
     Input.reset(); Tutorial.hide(); Tooltip.hide();
     UI.showInfo();
     this.showMainMenu();
@@ -437,9 +445,19 @@ const Game = {
   },
   selectArmy() {
     const ids = [];
-    for (const u of this.world.units) if (u.owner === 0 && u.alive && u.inside < 0 && isMilitaryType(u.type)) ids.push(u.id);
+    for (const u of this.world.units) if (u.owner === 0 && u.alive && u.inside < 0 && isMilitaryType(u.type) && u.type !== 'king') ids.push(u.id);
     if (!ids.length) { UI.msg('You have no soldiers yet.'); Sound.play('deselect'); return; }
     this.select(ids);
+  },
+  /** Look at your King and select him; if he is inside a building, select that building. */
+  findKing() {
+    const w = this.world, k = Victory.king(w, 0);
+    if (!k) { UI.msg('Your King has fallen.'); Sound.play('deselect'); return; }
+    const at = k.inside >= 0 ? w.entities[k.inside] : k;
+    Camera.centerOn(at.x, at.y, w.map.heightAt(at.x, at.y) + 1);
+    this.select([at.id]);
+    if (k.inside >= 0) UI.msg(`Your King is safe inside the ${CONFIG.buildings[at.type].name}.`, 2400);
+    Sound.play('tap');
   },
   stopSelected() {
     const units = this.ownUnits();
@@ -719,15 +737,32 @@ const Game = {
   underAttack(e, src) {
     if (this.state !== 'play' || this.world !== Fog.w) return;
     const now = this.world.tick / TPS, C = CONFIG.combat;
-    for (const a of this.alerts) if (now - a.t < C.alertSeconds && Math.hypot(a.x - e.x, a.y - e.y) < C.alertRadius) return;
+    // the King always gets his own warning (once in a while), even where others are already being warned about
+    if (e.type === 'king') { if (now - (this.kingAlertT ?? -1e9) < C.alertSeconds) return; this.kingAlertT = now; }
+    else for (const a of this.alerts) if (now - a.t < C.alertSeconds && Math.hypot(a.x - e.x, a.y - e.y) < C.alertRadius) return;
     this.alerts = this.alerts.filter((a) => now - a.t < C.alertSeconds);
     this.alerts.push({ x: e.x, y: e.y, t: now });
     this.lastAlert = { x: e.x, y: e.y };
-    const text = e.kind === KIND.BUILDING ? `Your ${CONFIG.buildings[e.type].name} is under attack!` : e.type === 'villager' ? 'Your villagers are under attack!' : 'Your soldiers are under attack!';
+    const text = e.kind === KIND.BUILDING ? `Your ${CONFIG.buildings[e.type].name} is under attack!` : e.type === 'king' ? 'Your King is under attack!' : e.type === 'villager' ? 'Your villagers are under attack!' : 'Your soldiers are under attack!';
     const x = e.x, y = e.y;
     UI.msg(`${text} Tap here to look.`, 4200, () => this.lookAt(x, y));
     Sound.play('alarm');
     if (this.mini) this.mini.ping(x, y);
+  },
+  /** The game is won or lost: the end screen, with the numbers. The world can still be watched afterwards. */
+  gameOver(win, why, by = -1) {
+    const w = this.world;
+    if (!w || w.over) return;
+    Victory.record(w);
+    w.over = { win, why, by, t: w.tick };
+    if (this.placing) this.cancelPlacement(true);
+    if (this.rallying >= 0) this.endRally(true);
+    if (UI.cmdMode) this.endAim(true);
+    Input.reset(); Tooltip.hide(); Tutorial.hide();
+    Save.write();
+    this.pause('menu');
+    UI.showEnd();
+    Sound.play(win ? 'victory' : 'defeat');
   },
   buildingLost(b) {
     UI.msg(`Your ${CONFIG.buildings[b.type].name} has been destroyed.`, 3200);

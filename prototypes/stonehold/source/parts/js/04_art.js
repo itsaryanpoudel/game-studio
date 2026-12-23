@@ -927,6 +927,16 @@ function makeIcon(name) {
       g.font = 'bold 13px Georgia, serif'; g.strokeText('z', 54, 8); g.fillText('z', 54, 8);
       break;
     }
+    case 'crown': { // a gold crown with five points and three jewels
+      const pts = [[8, 50], [8, 22], [19, 34], [25, 14], [32, 30], [39, 14], [45, 34], [56, 22], [56, 50]];
+      polyPath(g, pts);
+      const gr = g.createLinearGradient(0, 14, 0, 50); gr.addColorStop(0, '#ffe58a'); gr.addColorStop(0.55, '#e0ae32'); gr.addColorStop(1, '#a8741a');
+      g.fillStyle = gr; g.fill(); outline(3);
+      g.fillStyle = '#c99a2e'; g.fillRect(8, 42, 48, 8); g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 2; g.strokeRect(8, 42, 48, 8);
+      for (const [x, y] of [[8, 22], [25, 14], [39, 14], [56, 22]]) { g.beginPath(); g.arc(x, y, 3.2, 0, TAU); g.fillStyle = '#fff1b8'; g.fill(); outline(1.6); }
+      for (const [x, col] of [[20, '#2d64d8'], [32, '#cf2f2a'], [44, '#2e9a3c']]) { g.beginPath(); g.arc(x, 46, 3, 0, TAU); g.fillStyle = col; g.fill(); outline(1.4); }
+      break;
+    }
     case 'army': { // crossed spears over a shield
       for (const [a, b, cc, d] of [[10, 54, 54, 10], [54, 54, 10, 10]]) {
         g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 7; line(g, a, b, cc, d);
@@ -1046,7 +1056,7 @@ const Art = {
     for (const col of CONFIG.players.colors) this.getTownHall(col);
     progress(0.9); await nextFrame();
     this.icons = {};
-    for (const n of ['food', 'wood', 'gold', 'stone', 'pop', 'age', 'pause', 'play', 'menu', 'townhall', 'deselect', 'box', 'idle', 'army', 'stop', 'return', 'delete']) this.icons[n] = makeIcon(n);
+    for (const n of ['food', 'wood', 'gold', 'stone', 'pop', 'age', 'pause', 'play', 'menu', 'townhall', 'deselect', 'box', 'idle', 'army', 'stop', 'return', 'delete', 'crown']) this.icons[n] = makeIcon(n);
     UnitArt.init();
     BuildArt.init();
     for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel', 'amove', 'patrol', 'stance', 'formation', 'garrison', 'ungarrison', 'lock', 'unlock', 'more', 'turn']) this.icons[n] = makeCmdIcon(n).toDataURL();

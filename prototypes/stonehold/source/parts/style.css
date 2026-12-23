@@ -108,6 +108,11 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 .panel h4{margin:14px 0 8px;font-size:17px;color:#5b3a17}
 .panel p{margin:0 0 10px}
 .panel .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.optNote{margin:6px 0 0;font-size:14px;line-height:1.35;color:#5b3a17;max-width:340px}
+#cKing.hurt b{color:#ffb4a0}#cKing.inside b{color:#d9f0ff}
+/* on short screens the setup list scrolls but Back and Start stay in reach at the bottom */
+#setup .foot{position:sticky;bottom:-22px;z-index:1;margin:14px -24px -22px;padding:12px 24px 16px;
+  background:var(--parch) 0 0/256px 256px,#e9d7ad;border-top:1px solid rgba(80,50,20,.22);border-radius:0 0 13px 13px}
 #mainMenu{background:radial-gradient(ellipse at 50% 45%,rgba(10,6,2,.10),rgba(10,6,2,.72))}
 #mainMenu .stack{display:flex;flex-direction:column;align-items:center;gap:12px}
 #title{margin:0;font-size:clamp(46px,9vw,88px);line-height:1;letter-spacing:6px;font-weight:bold;
@@ -138,6 +143,32 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 @keyframes turn{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0deg)}}
 @media (prefers-reduced-motion:reduce){.ipad{animation:none}}
 #confirm .panel{max-width:420px;text-align:center}
+
+/* ---------- the end of a game ---------- */
+.endp{width:min(900px,100%);text-align:center;padding:18px 22px}
+.endp h2{font-size:36px;margin-bottom:2px;letter-spacing:2px}
+.endp h2.win{color:#7a4d17}
+.endp h2.lose{color:#7a1d12}
+#endWhy{font-size:17px;margin-bottom:6px}
+.endTable{overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;margin:4px 0}
+#endTable{border-collapse:collapse;width:100%;font-size:15px}
+#endTable th{font-size:13px;color:#5b3a17;padding:4px 6px;text-align:right;white-space:nowrap}
+#endTable th .ico{width:18px;height:18px;display:inline-block;vertical-align:-4px;background-size:contain;background-repeat:no-repeat}
+#endTable th:first-child,#endTable td:first-child{text-align:left}
+#endTable td{padding:6px;text-align:right;border-top:1px solid rgba(80,50,20,.25);white-space:nowrap;font-variant-numeric:tabular-nums}
+#endTable td.sum{font-weight:bold}
+#endTable .who{display:flex;align-items:center;gap:8px;font-weight:bold}
+#endTable .dot{width:14px;height:14px;border-radius:50%;border:2px solid #24160a;flex:none}
+#endTable .tag{font-size:12px;font-weight:bold;padding:2px 6px;border-radius:6px;background:rgba(80,50,20,.14);color:#5b3a17}
+#endTable .tag.win{background:#7a4d17;color:#fff4c9}
+.endGraph{margin-top:8px}
+.endGraph .seg{justify-content:center;margin-bottom:6px}
+#endChart{width:100%;height:clamp(120px,26vh,220px);display:block;border-radius:10px;background:rgba(80,50,20,.08);touch-action:none}
+/* ---------- the countdown of a standing Wonder ---------- */
+#wonderBar{position:absolute;top:calc(var(--top) + 8px);right:calc(var(--sar) + 10px);display:flex;align-items:center;gap:8px;height:50px;padding:0 16px 0 6px;
+  border-radius:25px;border:3px solid #24160a;color:#fff4c9;font-size:16px;font-weight:bold;text-shadow:0 1px 2px #000;box-shadow:0 4px 10px rgba(0,0,0,.5);touch-action:manipulation;pointer-events:auto}
+#wonderBar img{width:40px;height:40px;object-fit:contain;pointer-events:none}
+#wonderBar span{pointer-events:none;white-space:nowrap}
 
 /* ---------- compact layouts (Split View, small windows) ---------- */
 @media (max-width:900px){:root{--mmw:204px;--mmh:102px}}

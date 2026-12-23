@@ -6,7 +6,7 @@ const TPS = CONFIG.sim.ticksPerSecond, DT = 1 / TPS;
 const RES_TYPES = { tree: 1, gold: 1, stone: 1, berry: 1, fish: 1 };
 const JOB_OF = { tree: 'chop', gold: 'mine', stone: 'mine', berry: 'forage', fish: 'fish' };
 const RATE_OF = { tree: 'chop', gold: 'gold', stone: 'stone', berry: 'forage', fish: 'fish' };
-const UNIT_HIT = { swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
+const UNIT_HIT = { king: [-9, -32, 9, 3], swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
   lightRider: [-14, -38, 14, 4], knight: [-15, -40, 15, 4], paladin: [-15, -41, 15, 4], horseArcher: [-14, -38, 14, 4],
   batteringRam: [-26, -30, 26, 7], catapult: [-25, -34, 25, 7], trebuchet: [-36, -58, 36, 8], villager: [-8, -27, 8, 3], militia: [-9, -28, 9, 3], spearman: [-9, -30, 9, 3], archer: [-9, -28, 9, 3], skirmisher: [-9, -28, 9, 3], scout: [-14, -38, 14, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
 
@@ -328,12 +328,14 @@ const Sim = {
     for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; this.think(world, u); }
     Nav.who = -1;
     Build.step(world);
+    AI.step(world);
     this.separate(world);
     for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; this.integrate(world, u); }
     Nav.who = -1;
     this.updateShots(world);
     if (world.tick % 10 === 0) this.claimSheep(world);
     if (world.tick % CONFIG.fog.updateTicks === 0) Fog.update(world);
+    Victory.step(world);
     for (let q = world.stumps.length - 1; q >= 0; q--) {
       const e = world.stumps[q];
       if (--e.stumpT <= 0) { e.dead = true; world.stumps.splice(q, 1); }
@@ -575,7 +577,7 @@ const Sim = {
     const d = world.entities[u.dropAt];
     if (!d || d.dead) { this.startDrop(world, u); return; }
     if (rectDist(u.x, u.y, d.i, d.j, d.w, d.h) <= CONFIG.gather.dropReach + u.radius + 0.1) {
-      world.players[u.owner].res[u.carryRes] += u.carry;
+      world.earn(u.owner, u.carryRes, u.carry);
       if (u.owner === 0) { Game.sfx('drop', u); Tutorial.event('gather'); }
       u.carry = 0; u.state = 'idle'; u.path = null;
       if (explicit) u.order = u.order.resume || null;
@@ -589,7 +591,7 @@ const Sim = {
     }
   },
   forceDrop(world, u, d, explicit) {
-    world.players[u.owner].res[u.carryRes] += u.carry;
+    world.earn(u.owner, u.carryRes, u.carry);
     if (u.owner === 0) { Game.sfx('drop', u); Tutorial.event('gather'); }
     u.carry = 0; u.state = 'idle'; u.path = null;
     if (explicit) u.order = u.order.resume || null;
@@ -723,7 +725,7 @@ const Sim = {
     u.state = 'dying'; u.timer = CONFIG.timing.dyingSeconds; u.anim = 'death'; u.at = 0; u.striking = -1;
     if (!u.animal) {
       u.dead = true;
-      if (u.owner >= 0) { world.players[u.owner].pop--; world.players[u.owner].losses++; }
+      if (u.owner >= 0) { if (!CONFIG.units[u.type].noPop) world.players[u.owner].pop--; world.players[u.owner].losses++; }
       if (u.owner >= 0) Game.sfx(isMilitaryType(u.type) ? 'dieSoldier' : 'die', u);
       if (u.owner === 0) Game.unitLost(u);
     } else Game.sfx(u.type === 'boar' ? 'grunt' : 'thud', u);
@@ -1068,7 +1070,7 @@ Object.assign(World.prototype, {
     if (def.packSeconds) { u.packed = true; u.packT = 0; }
     u.id = this.entities.length;
     this.entities.push(u); this.units.push(u);
-    if (!A && owner >= 0) this.players[owner].pop++;
+    if (!A && owner >= 0 && !def.noPop) this.players[owner].pop++;
     if (A) { u.home = { x, y }; u.wanderT = hash2(u.id, 3, 9) * 6; }
     if (!('at' in props)) u.at = hash2(u.id, 1, 2) * 3;
     return u;
@@ -1088,6 +1090,14 @@ Object.assign(World.prototype, {
         const h = hash2((this.setup.seed >>> 0) % 9973, p * 7 + q, 41);
         const dir = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
         this.addUnit(type, p, x, y, { sex: q === 0 ? 0 : q === 1 ? 1 : h < 0.5 ? 0 : 1, look: Math.floor(h * 97) % 4, dir });
+      }
+      // in a Kill the King game, the King waits at the right-hand side of his Town Hall, where he can be seen
+      if (this.setup.victory === 'king') {
+        const ang = a - Math.PI / 2;
+        let x = th.x + Math.cos(ang) * 3.7, y = th.y + Math.sin(ang) * 3.7;
+        if (!Nav.okAt(x, y)) { const n = Nav.nearest(x, y, -1, 8); if (n) { x = n.x; y = n.y; } }
+        const k = this.addUnit('king', p, x, y, { sex: 0, look: 2, dir: 1 });
+        k.stance = 'defensive';
       }
     });
   },
@@ -1111,6 +1121,13 @@ Object.assign(World.prototype, {
     else t.dead = true;
     Game.dropFromSelection(t.id);
     Game.terrainChanged(t);
+  },
+  /** Resources handed in at a drop-off: kept, and counted for the end of the game. */
+  earn(owner, res, n) {
+    const pl = this.players[owner];
+    if (!pl || !(res in pl.res)) return;
+    pl.res[res] += n;
+    pl.stats.gathered[res] += n;
   },
   accepts(b, res) { const def = CONFIG.buildings[b.type]; return b.progress >= 1 && (b.type === 'townHall' || !!(def.dropoff && def.dropoff.includes(res))); },
   dropoffFor(owner, res, x, y) {

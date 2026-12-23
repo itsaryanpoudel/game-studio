@@ -12,6 +12,9 @@ const Fog = {
     this.w = world;
     this.vis = []; this.exp = [];
     for (let p = 0; p < P; p++) { this.vis.push(new Uint8Array(N * N)); this.exp.push(new Uint8Array(N * N)); }
+    // how much of the map everyone knows from the start: the same for every player, rivals too
+    this.mode = (world.setup && world.setup.reveal) || 'hidden';
+    if (this.mode !== 'hidden') for (const e of this.exp) e.fill(1);
     this.tileA = new Uint8Array(N * N).fill(255);
     for (const b of world.buildings) b.seen = 1 << b.owner;
     this.update(world);
@@ -47,13 +50,14 @@ const Fog = {
   update(world) {
     if (world !== this.w) return;
     const N = this.N, P = this.vis.length;
-    for (let p = 0; p < P; p++) this.vis[p].fill(0);
-    for (const u of world.units) {
+    const all = this.mode === 'visible';
+    for (let p = 0; p < P; p++) this.vis[p].fill(all ? 1 : 0);
+    if (!all) for (const u of world.units) {
       if (u.gone || u.dead || u.owner < 0 || u.inside >= 0 || u.state === 'dying' || u.carcass) continue;
       if (u.animal && u.type !== 'sheep') continue;
       this.stamp(this.vis[u.owner], u.x, u.y, u.animal ? 2 : Combat.sight(u));
     }
-    for (const b of world.buildings) if (!b.dead && b.owner >= 0) this.stampRect(this.vis[b.owner], b, Combat.sight(b));
+    if (!all) for (const b of world.buildings) if (!b.dead && b.owner >= 0) this.stampRect(this.vis[b.owner], b, Combat.sight(b));
     for (let p = 0; p < P; p++) { const v = this.vis[p], e = this.exp[p]; for (let k = 0; k < N * N; k++) e[k] |= v[k]; }
     // what each player knows of everyone else's buildings
     for (const b of world.buildings) {

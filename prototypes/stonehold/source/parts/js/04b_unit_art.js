@@ -304,9 +304,9 @@ function drawLoad(R, kind, P) {
 /* ---------- people ---------- */
 const HUMAN_ANIMS = { idle: 4, walk: 8, chop: 8, mine: 8, forage: 8, butcher: 8, fish: 8, throw: 6, death: 6, build: 8, till: 8, harvest: 8, attack: 6 };
 /** The soldier's kit for each type of foot soldier (villagers have none). */
-const KITS = { militia: 'militia', spearman: 'spearman', archer: 'archer', skirmisher: 'skirmisher', swordsman: 'swordsman', pikeman: 'pikeman', longbowman: 'longbowman', eliteSkirmisher: 'eliteSkirmisher' };
+const KITS = { king: 'king', militia: 'militia', spearman: 'spearman', archer: 'archer', skirmisher: 'skirmisher', swordsman: 'swordsman', pikeman: 'pikeman', longbowman: 'longbowman', eliteSkirmisher: 'eliteSkirmisher' };
 /** Promoted soldiers move like the soldier they grew from. */
-const POSE_OF = { swordsman: 'militia', pikeman: 'spearman', longbowman: 'archer', eliteSkirmisher: 'skirmisher' };
+const POSE_OF = { king: 'militia', swordsman: 'militia', pikeman: 'spearman', longbowman: 'archer', eliteSkirmisher: 'skirmisher' };
 /** How each rider looks: helmet, armour, weapon and horse. */
 const RIDER_KITS = { scout: 'scout', lightRider: 'light', knight: 'knight', paladin: 'paladin', horseArcher: 'horseArcher' };
 const WORK_TOOL = { chop: 'axe', mine: 'pick', forage: 'basket', butcher: 'knife', fish: 'rod', throw: 'spear', build: 'hammer', till: 'hoe', harvest: 'sickle' };
@@ -614,7 +614,7 @@ function drawHuman(g, ax, ay, o) {
   const [eL, hL] = ik(shL, P.handL, 5.4, 5.3, [-0.5, -0.6, -0.6]), [eR, hR] = ik(shR, P.handR, 5.4, 5.3, [-0.5, 0.6, -0.6]);
   const kit = o.kit || '', base = POSE_OF[kit] || kit;
   const coat = kit ? pal.team : pal.cloth, coatFar = kit ? pal.teamDark : pal.clothFar;
-  const sleeve = kit === 'swordsman' || base === 'spearman' ? '#8d939b' : kit === 'longbowman' ? '#5e6a3c' : base === 'militia' ? '#7a5a3a' : kit ? hexMix(pal.team, '#5a4a32', 0.5) : pal.cloth;
+  const sleeve = kit === 'king' ? pal.team : kit === 'swordsman' || base === 'spearman' ? '#8d939b' : kit === 'longbowman' ? '#5e6a3c' : base === 'militia' ? '#7a5a3a' : kit ? hexMix(pal.team, '#5a4a32', 0.5) : pal.cloth;
   const sleeveFar = kit ? hexMix(sleeve, '#000000', 0.25) : pal.clothFar;
   // legs
   R.seg(hipL, kL, 2.7, pal.trousers, pal.trousersFar);
@@ -639,7 +639,19 @@ function drawHuman(g, ax, ay, o) {
   }
   R.seg(hipC, sh, 5.0, coat, coatFar);
   R.poly([v3.add(hipL, [0, -0.8, -0.6]), v3.add(hipR, [0, 0.8, -0.6]), v3.add(shR, [0, 0.4, 0.4]), v3.add(shL, [0, -0.4, 0.4])], coat, coatFar, 0.05);
-  if (kit) {
+  if (kit === 'king') {
+    // a long royal robe in the house colour with a gold hem, and a cape of deep red behind
+    const hem = [], waist = [];
+    for (let q = 0; q < 10; q++) {
+      const a = (q / 10) * TAU, c = Math.cos(a), s = Math.sin(a);
+      hem.push([c * 4.3 + Math.sin(lean) * 1.2, s * 3.9, 1.4]);
+      waist.push([c * 2.7 + Math.sin(lean) * 3.0, s * 3.0, hip + 2.2]);
+    }
+    const robe = convexHull(hem.concat(waist).map((p) => R.P(p)).map((p) => [p[0], p[1]]));
+    R.parts.push({ t: 2, Q: robe, col: pal.team, far: pal.teamDark, d: R.centre + 0.35, ol: true });
+    R.seg([2.9 + Math.sin(lean) * 1.2, -2.6, 1.7], [2.9 + Math.sin(lean) * 1.2, 2.6, 1.7], 0.9, '#e2b84a', '#9a7426', 0.4, false);
+    R.poly([v3.add(shL, [-1.2, -0.6, 0.3]), v3.add(shR, [-1.2, 0.6, 0.3]), [-3.4, 4.9, 1.2], [-3.4, -4.9, 1.2]], '#8a1c22', '#5e1016', -0.4);
+  } else if (kit) {
     // a soldier's tabard hangs below the belt, front and back
     const lo = Math.max(2, hip - 5.2);
     R.poly([v3.add(hipL, [0.9, 0.3, 0.2]), v3.add(hipR, [0.9, -0.3, 0.2]), [1.5 + Math.sin(lean) * 1.2, 1.5, lo], [1.5 + Math.sin(lean) * 1.2, -1.5, lo]], coat, coatFar, 0.25);
@@ -651,7 +663,7 @@ function drawHuman(g, ax, ay, o) {
       R.seg(v3.add(sh, [0.3, -2.6, -0.3]), v3.add(sh, [0.3, 2.6, -0.3]), 1.0, '#d4ad4a', '#8a6a2a', 0.09, false);
     }
   }
-  R.seg(v3.add(hipL, [0.3, -0.4, 0.8]), v3.add(hipR, [0.3, 0.4, 0.8]), 1.1, '#4a3420', '#3a2818', 0.3, false);
+  R.seg(v3.add(hipL, [0.3, -0.4, 0.8]), v3.add(hipR, [0.3, 0.4, 0.8]), 1.1, kit === 'king' ? '#e2b84a' : '#4a3420', kit === 'king' ? '#9a7426' : '#3a2818', 0.3, false);
   // a quiver or a bundle of javelins on the back, or the spearman's shield
   if (base === 'archer') {
     const q0 = v3.add(hipC, [-2.4, -1.4, 3.2]), q1 = v3.add(sh, [-2.6, -0.4, 1.8]);
@@ -696,13 +708,25 @@ function drawHuman(g, ax, ay, o) {
       R.seg(v3.add(head, [-0.45, 0, 3.6]), v3.add(head, [-0.5, 0, 5.2]), 1.4, '#a4aab2', '#767c84', 0.036);
       R.seg(v3.add(head, [2.75, 0, 1.3]), v3.add(head, [3.05, 0, -0.2]), 0.7, '#80868e', '#80868e', 0.04);
     }
+  } else if (kit === 'king') {
+    // a white fur collar, and a gold crown with points and red stones
+    R.seg(v3.add(sh, [0.2, -3.6, 0.2]), v3.add(sh, [0.2, 3.6, 0.2]), 1.7, '#f3eee2', '#c9c2b2', 0.06, true);
+    const ring = [];
+    for (let q = 0; q < 12; q++) { const a = (q / 12) * TAU; ring.push(v3.add(head, [Math.cos(a) * 2.75 - 0.4, Math.sin(a) * 2.75, 2.0])); }
+    R.poly(ring, '#e8bf4a', '#a77a1c', 0.034, true);
+    for (let q = 0; q < 6; q++) {
+      const a = (q / 6) * TAU, b0 = v3.add(head, [Math.cos(a) * 2.6 - 0.4, Math.sin(a) * 2.6, 2.2]);
+      R.seg(b0, v3.add(b0, [0, 0, 1.7]), 0.8, '#f2cf62', '#a77a1c', 0.036, false);
+      R.ball(v3.add(b0, [0, 0, 1.9]), 0.45, '#fff0b0', '#c99a2e', 0.037, false);
+    }
+    R.ball(v3.add(head, [2.0, 0, 2.3]), 0.5, '#d8283a', '#8a1622', 0.038, false);
   } else if (kit === 'archer') {
     // a hood in the team's colour
     R.ball(v3.add(head, [-0.7, 0, 0.95]), 3.35, pal.team, pal.teamDark, 0.03);
     R.seg(v3.add(head, [-2.4, 0, 2.2]), v3.add(head, [-3.9, 0, 0.2]), 1.3, pal.team, pal.teamDark, 0.025);
   }
   // shield on the left arm
-  if (P.shield) {
+  if (P.shield && kit !== 'king') {
     const n = v3.norm([0.75, -0.66, 0.05]);
     shieldDisc(R, v3.add(hL, v3.mul(n, 0.9)), n, P.shield === 2 ? (kit === 'eliteSkirmisher' ? 2.9 : 2.3) : kit === 'swordsman' ? 4.1 : 3.5, pal, 0.2);
   }

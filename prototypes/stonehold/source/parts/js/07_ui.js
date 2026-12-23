@@ -78,6 +78,7 @@ const TIPS = {
   selmode: () => ({ title: `Select Mode (${Input.selectMode ? 'on' : 'off'})`, text: 'While on, dragging one finger draws a selection box instead of moving the map. Use two fingers to move the map. Tap again to turn it off.' }),
   idle: () => ({ title: 'Idle villager', text: 'Jump to the next villager with nothing to do and select them.' }),
   idleChip: () => ({ title: 'Idle villagers', text: 'How many of your villagers have nothing to do. Tap to jump to the next one.' }),
+  kingChip: () => ({ title: 'Your King', text: 'His health. If he dies, you lose. Tap to look at him and select him. Keep him away from fights, or Garrison him in a Town Hall, Watch Tower or Castle.' }),
   army: () => ({ title: 'All military', text: 'Select every soldier and scout you have, wherever they are.' }),
   stop: () => ({ title: 'Stop', text: 'The selected units stop what they are doing and wait.' }),
   return: () => ({ title: 'Return resources', text: 'Villagers carrying food, wood, gold or stone take it to the nearest drop-off, then go back to work.' }),
@@ -129,6 +130,7 @@ for (const id of Object.keys(CONFIG.research)) {
 const RES_NAME = { food: 'food', wood: 'wood', gold: 'gold', stone: 'stone' };
 const UNIT_INFO = {
   villager: 'Gathers food, wood, gold and stone, and carries it home.',
+  king: 'The head of your house. If he dies, you lose. He can fight a little, but keep him safe, or garrison him in a Town Hall, Watch Tower or Castle.',
   militia: 'A cheap foot soldier with a sword and shield. Good against buildings.',
   spearman: 'Holds a long spear. Weak alone, but deadly against riders.',
   archer: 'Shoots arrows from a distance. Strong against foot soldiers; keep it behind them.',
@@ -168,6 +170,15 @@ for (const type of TRAIN_TYPES) {
 function costLabel(cost, btn) {
   const c = document.createElement('span'); c.className = 'c';
   const list = Object.entries(cost), digits = list.reduce((n, [, v]) => n + String(v).length, 0);
+  // three costs of the same size (a Wonder): the icons side by side and the number once below
+  if (list.length >= 3 && list.every(([, v]) => v === list[0][1])) {
+    const icons = document.createElement('b');
+    for (const [r] of list) { const ri = document.createElement('i'); ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`; icons.appendChild(ri); }
+    const num = document.createElement('b'); num.textContent = `${list[0][1]} each`;
+    c.appendChild(icons); c.appendChild(num); c.classList.add('stack');
+    if (btn) btn.classList.add('tight');
+    return c;
+  }
   for (const [r, v] of list) {
     const pair = document.createElement('b'), ri = document.createElement('i');
     ri.className = 'ico'; ri.style.backgroundImage = `url(${Art.icons[r]})`;
@@ -269,6 +280,7 @@ const UI = {
     onTap($('selModeBtn'), () => { Input.setSelectMode(!Input.selectMode); UI.msg(Input.selectMode ? 'Select Mode on: drag one finger to draw a box. Two fingers move the map.' : 'Select Mode off: one finger moves the map again.', 2200); });
     onTap($('idleBtn'), () => Game.nextIdle());
     onTap($('cIdle'), () => Game.nextIdle());
+    onTap($('cKing'), () => Game.findKing());
     onTap($('armyBtn'), () => Game.selectArmy());
     onTap($('stopBtn'), () => Game.stopSelected());
     onTap($('returnBtn'), () => Game.returnSelected());
@@ -312,6 +324,32 @@ const UI = {
       this.closeAll(); Game.startGame(Object.assign({}, Game.world.setup));
     }));
     onTap($('gmQuit'), () => { this.closeAll(); Game.quitToMenu(); });
+    onTap($('gmResults'), () => this.showEnd());
+    onTap($('endKeep'), () => this.closeScreen());
+    onTap($('endMenu'), () => { this.closeAll(); Game.quitToMenu(); });
+    onTap($('endNew'), () => { this.closeAll(); Game.quitToMenu(); this.openSetup(); });
+    onTap($('wonderBar'), () => { const b = Game.world && Game.world.entities[+$('wonderBar').dataset.id]; if (b && !b.dead) { Game.lookAt(b.x, b.y); Sound.play('tap'); } });
+    // touching the graph shows the numbers at that moment
+    const chart = $('endChart');
+    // a tap leaves the numbers showing; dragging moves them; tapping the same place again hides them
+    const atX = (e) => e.clientX - chart.getBoundingClientRect().left;
+    let down = null;
+    chart.addEventListener('pointerdown', (e) => {
+      chart.setPointerCapture(e.pointerId);
+      down = { x: atX(e), had: this.chartX, moved: false };
+      this.chartX = down.x; this.drawChart();
+    });
+    chart.addEventListener('pointermove', (e) => {
+      if (!down) { if (e.pointerType === 'mouse') { this.chartX = atX(e); this.drawChart(); } return; }
+      if (Math.abs(atX(e) - down.x) > 6) down.moved = true;
+      this.chartX = atX(e); this.drawChart();
+    });
+    chart.addEventListener('pointerup', (e) => {
+      if (down && !down.moved && down.had !== undefined && Math.abs(down.had - down.x) < 14) { this.chartX = undefined; this.drawChart(); }
+      down = null;
+    });
+    chart.addEventListener('pointercancel', () => { down = null; });
+    chart.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !down) { this.chartX = undefined; this.drawChart(); } });
     onTap($('cfNo'), () => this.closeScreen());
     onTap($('cfYes'), () => { const fn = this.confirmFn; this.closeScreen(); if (fn) fn(); });
 
@@ -353,8 +391,15 @@ const UI = {
     this.setText(ic.lastElementChild, String(idle));
     ic.classList.toggle('zero', !idle); ic.classList.toggle('alert', idle > 0);
     $('idleBtn').classList.toggle('dim', !idle);
+    const kc = $('cKing'), kingGame = Victory.kingOn(w);
+    if (kc.hidden === kingGame) kc.hidden = !kingGame;
+    if (kingGame) {
+      const k = Victory.king(w, 0), pct = k ? Math.max(1, Math.round((100 * k.hp) / k.maxHp)) : 0;
+      this.setText(kc.lastElementChild, !k ? 'Fallen' : k.inside >= 0 ? `${pct}% inside` : `${pct}%`);
+      kc.classList.toggle('hurt', !!k && pct < 50); kc.classList.toggle('inside', !!k && k.inside >= 0);
+    }
     let army = false;
-    for (const u of w.units) if (u.owner === 0 && u.alive && isMilitaryType(u.type)) { army = true; break; }
+    for (const u of w.units) if (u.owner === 0 && u.alive && isMilitaryType(u.type) && u.type !== 'king') { army = true; break; }
     $('armyBtn').classList.toggle('dim', !army);
     for (let n = 0; n < CONFIG.armies; n++) {
       const el = $(`army${n + 1}`), k = Game.armyUnits(n).length, badge = el.lastElementChild;
@@ -368,6 +413,20 @@ const UI = {
     const nextId = `age${pl.age + 1}`, at = pl.researching[nextId] !== undefined ? w.entities[pl.researching[nextId]] : null;
     const ageText = at && at.queue[0] === nextId ? `${CONFIG.ages[pl.age - 1].name} → ${Math.floor((100 * at.trainT) / CONFIG.research[nextId].seconds)}%` : CONFIG.ages[pl.age - 1].name;
     this.setText($('ageChip').lastElementChild, ageText);
+    // a standing Wonder's countdown
+    const wb = $('wonderBar'), lead = w.over ? null : Victory.leading(w);
+    if (!lead) { if (!wb.hidden) wb.hidden = true; }
+    else {
+      const o = w.players[lead.owner];
+      this.setText(wb.lastElementChild, `${lead.owner === 0 ? 'Your Wonder' : `${o.name}'s Wonder`} ${fmtTime(Math.max(0, Victory.left(w, lead)))}`);
+      if (wb.dataset.id !== String(lead.id)) {
+        wb.dataset.id = String(lead.id);
+        wb.style.borderColor = o.color.main;
+        wb.firstElementChild.src = BuildArt.icon('wonder', o.color, 4);
+        wb.setAttribute('aria-label', `${lead.owner === 0 ? 'Your' : `${o.name}'s`} Wonder: tap to look at it`);
+      }
+      if (wb.hidden) wb.hidden = false;
+    }
     if (w.selection.length) this.showInfo(false);
     const fps = $('fps');
     fps.hidden = !Game.settings.fps;
@@ -656,7 +715,8 @@ const UI = {
     const list = [];
     const page = CONFIG.buildPages[this.buildPage] || CONFIG.buildPages[0];
     const trains = done && CONFIG.buildings[b.type].trains ? Research.trains(w, b) : null, studies = done ? Research.list(w, b) : [];
-    if (mode === 'build') { for (const type of page.list) list.push(`b_${type}`); list.push('pageBtn', 'backBtn'); }
+    const pageList = page.list.filter((t) => t !== 'wonder' || Victory.wonderOn(w));
+    if (mode === 'build') { for (const type of pageList) list.push(`b_${type}`); list.push('pageBtn', 'backBtn'); }
     else if (mode === '') {
       if (vills.length) list.push('buildBtn');
       if (trains) for (const t of trains) list.push(`t_${t}`);
@@ -669,7 +729,8 @@ const UI = {
       if (units.length) list.push('garrisonBtn');
       if (units.length) list.push('stopBtn');
       if (vills.length) list.push('returnBtn');
-      if (own.length) list.push('deleteBtn');
+      // your King cannot be deleted: that would lose the game at a tap
+      if (own.length && !own.some((e) => e.type === 'king')) list.push('deleteBtn');
     }
     const cm = $('cmds'), on = new Set(list);
     for (const el of cm.children) { const show = on.has(el.id); if (el.hidden === show) el.hidden = !show; }
@@ -682,7 +743,7 @@ const UI = {
     // states of the buttons that are showing
     if (on.has('returnBtn')) $('returnBtn').classList.toggle('dim', !vills.some((u) => u.carry > 0));
     if (mode === 'build') {
-      for (const type of page.list) {
+      for (const type of pageList) {
         const el = $(`b_${type}`), def = CONFIG.buildings[type], lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, def.cost);
         el.classList.toggle('locked', lock); el.classList.toggle('short', short);
       }
@@ -870,6 +931,172 @@ const UI = {
     this.openScreen('confirm');
   },
   loadProgress(f) { $('loadBar').style.width = `${Math.round(clamp(f, 0, 1) * 100)}%`; },
+  /* ---------- the end of the game ---------- */
+  showEnd() {
+    const w = Game.world, o = w && w.over;
+    if (!o) return;
+    this.chartX = undefined;
+    const t = $('endTitle');
+    t.textContent = o.win ? 'Victory!' : 'Defeat';
+    t.className = o.win ? 'win' : 'lose';
+    $('endWhy').textContent = this.endWhy(w, o);
+    this.endTable(w, o);
+    this.endKind = this.endKind || 'g';
+    this.endSeg();
+    $('endKeep').textContent = o.win ? 'Keep playing' : 'Watch the realm';
+    $('gmResults').hidden = false;
+    if (this.screenStack[this.screenStack.length - 1] !== 'endScreen') this.openScreen('endScreen');
+    requestAnimationFrame(() => this.drawChart());
+  },
+  endWhy(w, o) {
+    const time = fmtTime(o.t / CONFIG.sim.ticksPerSecond);
+    if (o.why === 'wonder') return o.win ? `Your Wonder stood for ten minutes. The realm is yours after ${time}.` : `${w.players[o.by].name} kept a Wonder standing for ten minutes. Their realm rules after ${time}.`;
+    if (o.why === 'king') return o.win ? `Every rival King has fallen. Yours is the last crown standing after ${time}.` : `Your King has been killed. Your house fell after ${time}.`;
+    return o.win ? `Every rival house has fallen. You won by conquest after ${time}.` : `You have no soldiers and no buildings that train people left. Your realm fell after ${time}.`;
+  },
+  endTable(w, o) {
+    const head = ['Player', ['food', 'Food gathered'], ['wood', 'Wood gathered'], ['gold', 'Gold gathered'], ['stone', 'Stone gathered'], 'Villagers', 'Soldiers', 'Kills', 'Losses', 'Razed', 'Age'];
+    const tb = $('endTable');
+    tb.innerHTML = '';
+    const tr = document.createElement('tr');
+    for (const h of head) {
+      const th = document.createElement('th');
+      if (Array.isArray(h)) { const i = document.createElement('i'); i.className = 'ico'; i.style.backgroundImage = `url(${Art.icons[h[0]]})`; i.title = h[1]; i.setAttribute('aria-label', h[1]); th.appendChild(i); }
+      else th.textContent = h;
+      tr.appendChild(th);
+    }
+    tb.appendChild(tr);
+    const winner = o.why === 'wonder' ? (o.win ? 0 : o.by) : o.win ? 0 : -1;
+    for (const pl of w.players) {
+      const row = document.createElement('tr'), s = pl.stats, g = s.gathered;
+      const who = document.createElement('td'), box = document.createElement('div');
+      box.className = 'who';
+      const dot = document.createElement('i'); dot.className = 'dot'; dot.style.background = pl.color.main;
+      const nm = document.createElement('span'); nm.textContent = pl.name;
+      box.append(dot, nm);
+      const tagText = pl.id === winner ? 'Winner' : pl.defeated ? 'Defeated' : '';
+      if (tagText) { const tag = document.createElement('span'); tag.className = `tag${pl.id === winner ? ' win' : ''}`; tag.textContent = tagText; box.appendChild(tag); }
+      who.appendChild(box);
+      row.appendChild(who);
+      const cells = [g.food, g.wood, g.gold, g.stone, s.villagers, s.trained, pl.kills, pl.losses, s.razed, CONFIG.ages[pl.age - 1].name.split(' ')[0]];
+      for (const v of cells) { const td = document.createElement('td'); td.textContent = typeof v === 'number' ? String(Math.round(v)) : v; row.appendChild(td); }
+      tb.appendChild(row);
+    }
+  },
+  endSeg() {
+    const box = $('endSeg');
+    box.innerHTML = '';
+    for (const [k, label] of [['g', 'Resources gathered'], ['v', 'Villagers'], ['m', 'Soldiers']]) {
+      const b = document.createElement('button');
+      b.className = `btn${this.endKind === k ? ' on' : ''}`;
+      b.textContent = label;
+      onTap(b, () => { this.endKind = k; this.endSeg(); this.drawChart(); Sound.play('tick'); });
+      box.appendChild(b);
+    }
+  },
+  /** The economy graph: one line per player over the game. Each line has its own dash and end
+      marker and is named at its end, so it never depends on colour alone. hx: a touched point. */
+  drawChart(hx = this.chartX) {
+    const w = Game.world, cv = $('endChart');
+    if (!w || !w.hist || $('endScreen').hidden) return;
+    const W = cv.clientWidth, Hh = cv.clientHeight;
+    if (!W || !Hh) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, Hh);
+    const H = w.hist, ts = H.t, data = H[this.endKind], P = w.players.length;
+    const ink = '#3b2510', soft = '#6a4a24';
+    const L = 46, R = 124, T = 12, B = 24, pw = Math.max(40, W - L - R), ph = Math.max(30, Hh - T - B);
+    const tMax = Math.max(60, ts[ts.length - 1] || 0);
+    let vMax = 1;
+    for (const s of data) for (const v of s) if (v > vMax) vMax = v;
+    // everything counted here is a whole number, so the scale never steps by less than one
+    const step = Math.max(1, niceStep(vMax / 4)), top = Math.max(step, Math.ceil(vMax / step) * step);
+    const X = (t) => L + (t / tMax) * pw, Y = (v) => T + ph - (v / top) * ph;
+    g.font = '12px system-ui, sans-serif'; g.textBaseline = 'middle';
+    // hairline grid and the scale
+    g.lineWidth = 1; g.strokeStyle = 'rgba(80,50,20,0.18)'; g.fillStyle = soft; g.textAlign = 'right';
+    for (let k = 0; k * step <= top + 1e-6; k++) {
+      const v = k * step, y = Math.round(Y(v)) + 0.5;
+      g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+      g.fillText(v >= 10000 ? `${Math.round(v / 1000)}k` : String(Math.round(v)), L - 6, y);
+    }
+    // time marks every half minute, minute, 2, 5, 10... minutes, whichever gives about six
+    const marks = [0.5, 1, 2, 5, 10, 15, 20, 30, 60], mStep = marks.find((m) => tMax / 60 / m <= 6) || 60;
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (let k = 0; k * mStep * 60 <= tMax + 1e-6; k++) {
+      const m = k * mStep;
+      g.fillText(m === 0 ? '0' : m < 1 ? `${Math.round(m * 60)} s` : `${+m.toFixed(1)} min`, X(m * 60), T + ph + 6);
+    }
+    const dashes = [[], [9, 4], [2.5, 3.5], [12, 4, 3, 4]];
+    const ends = [];
+    for (let p = 0; p < P; p++) {
+      const s = data[p], col = w.players[p].color.main;
+      if (!s || !s.length) continue;
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      const path = () => { g.beginPath(); s.forEach((v, n) => { const x = X(ts[n]), y = Y(v); if (n) g.lineTo(x, y); else g.moveTo(x, y); }); };
+      g.setLineDash(dashes[p % 4]);
+      path(); g.strokeStyle = 'rgba(36,22,10,0.85)'; g.lineWidth = 4.5; g.stroke();
+      path(); g.strokeStyle = col; g.lineWidth = 2.5; g.stroke();
+      g.setLineDash([]);
+      const ex = X(ts[s.length - 1]), ey = Y(s[s.length - 1]);
+      this.chartMark(g, p, ex, ey, col);
+      ends.push({ p, x: ex, y: ey, v: s[s.length - 1] });
+    }
+    // names at the line ends, nudged apart, with a leader line when moved
+    ends.sort((a, b) => a.y - b.y || a.p - b.p);
+    const gap = 16, yLo = T + 6, yHi = T + ph + 4;
+    for (const e of ends) e.ly = clamp(e.y, yLo, yHi);
+    for (let k = 1; k < ends.length; k++) if (ends[k].ly < ends[k - 1].ly + gap) ends[k].ly = ends[k - 1].ly + gap;
+    // if that pushed the last names off the bottom, slide the whole stack up
+    if (ends.length && ends[ends.length - 1].ly > yHi) {
+      ends[ends.length - 1].ly = yHi;
+      for (let k = ends.length - 2; k >= 0; k--) if (ends[k].ly > ends[k + 1].ly - gap) ends[k].ly = ends[k + 1].ly - gap;
+    }
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 'bold 12px system-ui, sans-serif';
+    for (const e of ends) {
+      const ly = e.ly, lx = L + pw + 12;
+      if (Math.abs(ly - e.y) > 2 || lx - e.x > 14) { g.strokeStyle = 'rgba(59,37,16,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(e.x + 6, e.y); g.lineTo(lx - 3, ly); g.stroke(); }
+      g.fillStyle = ink;
+      g.fillText(`${this.shortName(w.players[e.p])} ${Math.round(e.v)}`, lx, ly);
+    }
+    // a touched moment: a line through it and everyone's numbers then
+    if (hx !== undefined && ts.length) {
+      const tAt = clamp(((hx - L) / pw) * tMax, 0, tMax);
+      let n = 0;
+      for (let k = 0; k < ts.length; k++) if (Math.abs(ts[k] - tAt) < Math.abs(ts[n] - tAt)) n = k;
+      const x = Math.round(X(ts[n])) + 0.5;
+      g.strokeStyle = 'rgba(59,37,16,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke();
+      const rows = w.players.map((pl, p) => ({ p, name: this.shortName(pl), v: data[p] ? data[p][n] : 0 })).sort((a, b) => b.v - a.v);
+      g.font = '12px system-ui, sans-serif';
+      const bw = 150, bh = 22 + rows.length * 17, bx = x + 10 + bw > L + pw ? x - 10 - bw : x + 10, by = T + 4;
+      g.fillStyle = 'rgba(253,246,228,0.96)'; g.strokeStyle = 'rgba(59,37,16,0.7)';
+      g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 6) : g.rect(bx, by, bw, bh); g.fill(); g.stroke();
+      g.fillStyle = ink; g.textAlign = 'left'; g.font = 'bold 12px system-ui, sans-serif';
+      g.fillText(fmtTime(ts[n]), bx + 10, by + 11);
+      g.font = '12px system-ui, sans-serif';
+      rows.forEach((r, k) => {
+        const yy = by + 28 + k * 17;
+        this.chartMark(g, r.p, bx + 14, yy, w.players[r.p].color.main);
+        g.fillStyle = ink; g.textAlign = 'left'; g.fillText(r.name, bx + 26, yy);
+        g.textAlign = 'right'; g.fillText(String(Math.round(r.v)), bx + bw - 10, yy);
+      });
+    }
+  },
+  /** A different shape for each player: circle, square, triangle, diamond. */
+  chartMark(g, p, x, y, col) {
+    g.fillStyle = col; g.strokeStyle = 'rgba(36,22,10,0.9)'; g.lineWidth = 1.5;
+    g.beginPath();
+    const r = 5, k = p % 4;
+    if (k === 0) g.arc(x, y, r, 0, TAU);
+    else if (k === 1) g.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
+    else if (k === 2) { g.moveTo(x, y - r * 1.1); g.lineTo(x + r, y + r * 0.8); g.lineTo(x - r, y + r * 0.8); g.closePath(); }
+    else { g.moveTo(x, y - r * 1.15); g.lineTo(x + r, y); g.lineTo(x, y + r * 1.15); g.lineTo(x - r, y); g.closePath(); }
+    g.fill(); g.stroke();
+  },
+  shortName(pl) { return pl.id === 0 ? 'You' : pl.name.replace(/^House /, ''); },
   /* ---------- new game setup ---------- */
   openSetup() {
     const last = Store.get('lastSetup', null);
@@ -894,6 +1121,11 @@ const UI = {
     seg('optSize', Object.entries(CONFIG.map.sizeNames).map(([k, v]) => [k, `${v} ${CONFIG.map.sizes[k]}`]), 'size');
     seg('optType', Object.entries(CONFIG.map.typeNames), 'mapType');
     seg('optOpp', [[1, '1'], [2, '2'], [3, '3']], 'opponents');
+    seg('optDiff', Object.entries(CONFIG.difficulties), 'difficulty');
+    seg('optWin', Object.entries(CONFIG.victoryTypes), 'victory');
+    seg('optReveal', Object.entries(CONFIG.revealModes), 'reveal');
+    $('optWinNote').textContent = CONFIG.victoryNotes[s.victory] || '';
+    $('optRevealNote').textContent = CONFIG.revealNotes[s.reveal] || '';
     seg('optRes', Object.entries(CONFIG.startResources).map(([k, v]) => [k, v.name]), 'startRes');
     seg('optPop', CONFIG.population.limits.map((n) => [n, String(n)]), 'popLimit');
     const col = $('optColor');
@@ -920,9 +1152,15 @@ const UI = {
   },
 };
 
+/** A round step (1, 2 or 5 times a power of ten) near v, for chart scales. */
+function niceStep(v) {
+  if (!(v > 0)) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
+}
 function randomSeed() { return 100000 + Math.floor(Math.random() * 900000); }
 function defaultSetup() {
-  return { size: 'small', mapType: 'river', opponents: 1, colorId: 'blue', startRes: 'standard', popLimit: CONFIG.population.defaultLimit, seed: randomSeed() };
+  return { size: 'small', mapType: 'river', opponents: 1, difficulty: 'normal', victory: 'wonder', reveal: 'hidden', colorId: 'blue', startRes: 'standard', popLimit: CONFIG.population.defaultLimit, seed: randomSeed() };
 }
 
 /* ----------------------------- touch tutorial ----------------------------- */

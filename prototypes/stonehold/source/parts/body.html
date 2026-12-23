@@ -9,6 +9,7 @@
       <div class="chip" id="cStone" data-tip="stone"><i class="ico" data-icon="stone"></i><b>0</b></div>
       <div class="chip" id="cPop" data-tip="pop"><i class="ico" data-icon="pop"></i><b>0/0</b></div>
       <button class="chip tap" id="cIdle" data-tip="idleChip" aria-label="Idle villagers"><i class="ico" data-icon="idle"></i><b>0</b></button>
+      <button class="chip tap" id="cKing" data-tip="kingChip" aria-label="Your King" hidden><i class="ico" data-icon="crown"></i><b>100%</b></button>
     </div>
     <div class="grp" id="ctlGrp">
       <div class="chip" id="ageChip" data-tip="age"><i class="ico" data-icon="age"></i><span>Hearth Age</span></div>
@@ -78,6 +79,7 @@
     </div>
   </div>
 
+  <button id="wonderBar" class="wood" hidden aria-label="Wonder countdown"><img alt=""><span></span></button>
   <div id="messages"></div>
   <div id="ageBanner" hidden><div class="ab-in"><canvas id="ageCrest" width="160" height="160"></canvas><div><small>You have reached the</small><b id="ageName">Banner Age</b><span id="ageNew"></span></div></div></div>
   <div id="fps" hidden></div>
@@ -118,6 +120,9 @@
       <div><h4>Map size</h4><div class="seg" id="optSize"></div></div>
       <div><h4>Map type</h4><div class="seg" id="optType"></div></div>
       <div><h4>Opponents</h4><div class="seg" id="optOpp"></div></div>
+      <div><h4>Difficulty</h4><div class="seg" id="optDiff"></div></div>
+      <div><h4>Victory</h4><div class="seg" id="optWin"></div><p class="optNote" id="optWinNote"></p></div>
+      <div><h4>Map at start</h4><div class="seg" id="optReveal"></div><p class="optNote" id="optRevealNote"></p></div>
       <div><h4>Your colour</h4><div class="seg" id="optColor"></div></div>
       <div><h4>Starting resources</h4><div class="seg" id="optRes"></div></div>
       <div><h4>Population limit</h4><div class="seg" id="optPop"></div></div>
@@ -168,6 +173,23 @@
       <li>Select the Town Hall and tap the <b>villager</b> button to train one (50 food). Tap a waiting villager in the queue to cancel it and get the food back.</li>
       <li>The <b>flag</b> button sets where new villagers go. Point it at a tree, mine, bush or farm and they start work there.</li>
     </ul>
+    <h4>Soldiers and ages</h4>
+    <ul>
+      <li>Train soldiers at the <b>Barracks</b>, <b>Archery Range</b>, <b>Stable</b> and, later, the <b>Siege Workshop</b> and <b>Castle</b>. Select them and tap the map to move, or tap an enemy to attack.</li>
+      <li><b>Attack-Move</b> and <b>Patrol</b> fight everything on the way. <b>Stance</b> and <b>Formation</b> change how they fight and line up.</li>
+      <li>When raiders come, <b>Garrison</b> villagers in a Town Hall, Watch Tower or Castle. They are safe inside, and every 3 people add an arrow.</li>
+      <li>Two buildings of your current age let your Town Hall advance to the next age, which unlocks more buildings, soldiers and upgrades.</li>
+    </ul>
+    <h4>Rivals and winning</h4>
+    <ul>
+      <li>Rival houses (Easy, Normal or Hard, chosen in New Game) play by your rules: the same costs, the same fog, no cheating. They scout, build up, advance and attack.</li>
+      <li>A first attack comes after about 15 minutes on Easy, 10 on Normal and 7 on Hard. A message tells you where. Tap it to look.</li>
+      <li><b>Conquest:</b> a house falls when it has no soldiers and no buildings that train people. Be the last one standing.</li>
+      <li><b>Wonder:</b> in the Crown Age you can build a Wonder (1000 wood, gold and stone). Keep it standing for 10 minutes to win. Everyone sees where it is, and the countdown shows top right. Tap it to look.</li>
+      <li><b>Kill the King:</b> every house starts with a King behind its Town Hall. When a King dies, his house is out; the last King standing wins. The crown at the top shows your King's health. Tap it to find him. He can fight a little, and can hide inside a Town Hall, Watch Tower or Castle. If that building falls, he comes out. Wonders cannot be built in this mode.</li>
+      <li><b>Map at start</b> (in New Game): <b>Hidden</b> keeps the land dark until you explore it. <b>Explored</b> shows the whole land from the start, but you only see enemies near your own people. <b>All visible</b> has no fog at all. Rivals get the same view as you.</li>
+      <li>The end screen shows what each house gathered, trained, killed and lost, with a graph over time. Touch the graph to read the numbers at any moment.</li>
+    </ul>
     <h4>Time</h4>
     <ul>
       <li>The top bar has <b>Pause</b> and <b>Speed</b> (1x, 1.5x, 2x).</li>
@@ -185,9 +207,23 @@
       <button class="btn gold big" id="gmResume">Resume</button>
       <button class="btn big" id="gmSettings">Settings</button>
       <button class="btn big" id="gmHowto">How to Play</button>
+      <button class="btn big" id="gmResults" hidden>Results</button>
       <button class="btn big" id="gmRestart">Restart this map</button>
       <button class="btn big" id="gmQuit">Save and quit</button>
     </div>
+  </div>
+</div>
+
+<div id="endScreen" class="screen" hidden>
+  <div class="panel parch endp">
+    <h2 id="endTitle">Victory</h2>
+    <p id="endWhy"></p>
+    <div class="endTable"><table id="endTable"></table></div>
+    <div class="endGraph">
+      <div class="seg" id="endSeg"></div>
+      <canvas id="endChart"></canvas>
+    </div>
+    <div class="foot"><button class="btn big" id="endMenu">Main Menu</button><button class="btn big" id="endNew">New Game</button><button class="btn gold big" id="endKeep">Keep playing</button></div>
   </div>
 </div>
 

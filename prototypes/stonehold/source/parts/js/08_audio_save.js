@@ -322,6 +322,31 @@ const Sound = {
         this.tone('sine', 98, 82, t + 0.7, 0.6, 0.16);
         break;
       }
+      case 'rivalFallen': // a rival house falls: a low horn falling away over a rumble
+        this.tone('sawtooth', 220, 147, t, 0.7, 0.07);
+        this.tone('triangle', 330, 220, t, 0.7, 0.06);
+        this.hiss(t + 0.1, 0.8, 0.1, 'lowpass', 500, 120);
+        this.tone('sine', 73, 55, t + 0.15, 0.8, 0.16);
+        break;
+      case 'wonder': { // your Wonder stands: bells over a held chord
+        for (const [f, d] of [[523, 0], [659, 0.18], [784, 0.36], [1047, 0.54]]) { this.tone('sine', f, f, t + d, 0.9, 0.08); this.tone('triangle', f * 2, f * 2, t + d, 0.25, 0.03); }
+        for (const f of [262, 330, 392]) this.tone('triangle', f, f, t + 0.5, 1.2, 0.05);
+        break;
+      }
+      case 'victory': { // a long rising brass call, drums, and a held major chord
+        const notes = [[392, 0, 0.18], [523, 0.2, 0.18], [659, 0.4, 0.18], [784, 0.6, 0.3], [659, 0.92, 0.14], [784, 1.08, 0.9]];
+        for (const [f, d, len] of notes) { this.tone('sawtooth', f, f, t + d, len, 0.07); this.tone('triangle', f / 2, f / 2, t + d, len, 0.06); }
+        for (const f of [392, 494, 587]) this.tone('triangle', f, f, t + 1.08, 1.1, 0.045);
+        for (let q = 0; q < 14; q++) this.hiss(t + q * 0.075, 0.06, 0.06 + q * 0.003, 'bandpass', 220, 160, 1.4);
+        this.tone('sine', 98, 82, t + 1.08, 0.9, 0.16);
+        break;
+      }
+      case 'defeat': { // a slow falling call in a minor key, and a last drum beat
+        for (const [f, d, len] of [[440, 0, 0.45], [392, 0.45, 0.45], [349, 0.9, 0.45], [294, 1.35, 1.1]]) { this.tone('triangle', f, f, t + d, len, 0.08); this.tone('sawtooth', f / 2, f / 2, t + d, len, 0.035); }
+        this.tone('sine', 82, 55, t + 1.35, 1.0, 0.18);
+        this.hiss(t + 1.35, 0.6, 0.08, 'lowpass', 400, 100);
+        break;
+      }
       case 'rivalAge': // a far-off horn: a rival moved on
         this.tone('triangle', 294, 294, t, 0.22, 0.08);
         this.tone('triangle', 440, 440, t + 0.2, 0.4, 0.07);
@@ -421,6 +446,7 @@ const Save = {
       if (b.seen) o.sn = b.seen;
       if (b.debt) o.db = b.debt;
       if (b.locked) o.lk = 1;
+      if (b.wonderT !== undefined) o.wt = b.wonderT;
       return o;
     };
     return {
@@ -431,7 +457,11 @@ const Save = {
         am: p.armies.map((list) => list.filter((id) => index.has(id)).map((id) => index.get(id))),
         // research done, the soldiers promoted, and what all that adds up to
         dn: Object.keys(p.done), pr: Object.assign({}, p.promoted), md: JSON.parse(JSON.stringify(p.mods)),
+        // out of the game, and the numbers for the end screen
+        df: p.defeated ? 1 : 0, da: p.defeatedAt, sx: JSON.parse(JSON.stringify(p.stats)),
       })),
+      // the rival stewards' plans, the economy graph so far, and how the game ended (if it has)
+      ai: AI.pack(w, ref), hist: w.hist, over: w.over,
       // what each player has explored, and the enemy buildings remembered in the fog
       fog: Fog.w === w ? Fog.exp.map((a) => Fog.pack(a)) : null,
       ghosts: w.ghosts.map((g) => ({ t: g.type, o: g.owner, i: g.i, j: g.j, sn: g.seen, p: +g.progress.toFixed(3), hp: Math.round(g.hp) })),
@@ -469,7 +499,16 @@ const Save = {
         }
       }
       pl.kills = p.k | 0; pl.losses = p.ls | 0; pl.lostBuildings = p.lb | 0;
+      pl.defeated = !!p.df; pl.defeatedAt = typeof p.da === 'number' ? p.da : -1;
+      if (p.sx) {
+        const s = pl.stats;
+        for (const k of ['villagers', 'trained', 'built', 'razed', 'peakPop']) if (typeof p.sx[k] === 'number') s[k] = p.sx[k];
+        if (p.sx.gathered) for (const r in s.gathered) if (typeof p.sx.gathered[r] === 'number') s.gathered[r] = p.sx.gathered[r];
+      }
     });
+    const P = world.players.length;
+    if (d.hist && Array.isArray(d.hist.t) && ['g', 'v', 'm'].every((k) => Array.isArray(d.hist[k]) && d.hist[k].length === P)) world.hist = d.hist;
+    world.over = d.over && typeof d.over === 'object' ? d.over : null;
     if (d.fog) d.fog.forEach((runs, p) => { if (Fog.exp[p]) Fog.unpack(runs, Fog.exp[p]); });
     for (const g of d.ghosts || []) {
       const def = CONFIG.buildings[g.t];
@@ -499,7 +538,7 @@ const Save = {
     }
     (d.start || []).forEach((s, n) => { const b = startB[n]; if (b && s.dead) world.removeBuilding(b); });
     if (!d.units) return;     // a save from before units existed keeps the fresh start
-    for (const u of world.units) { u.gone = true; if (!u.animal && u.owner >= 0) world.players[u.owner].pop--; }
+    for (const u of world.units) { u.gone = true; if (!u.animal && u.owner >= 0 && !CONFIG.units[u.type].noPop) world.players[u.owner].pop--; }
     world.units = [];
     Paths.reset();
     const made = d.units.map((s) => {
@@ -523,6 +562,7 @@ const Save = {
       if (b.type === 'farm' && s.a !== undefined) { b.amount = s.a; b.grow = s.g || 0; b.batch = s.ba || 0; b.dry = !!s.dry; }
       if (s.sn) b.seen = s.sn;
       if (s.db) b.debt = s.db;
+      if (typeof s.wt === 'number' && b.type === 'wonder') b.wonderT = s.wt;
     };
     (d.start || []).forEach((s, n) => restore(startB[n], s));
     (d.built || []).forEach((s, n) => restore(builtB[n], s));
@@ -538,6 +578,7 @@ const Save = {
         if (b && b.kind === KIND.BUILDING && !b.dead) { u.inside = b.id; u.state = 'inside'; u.order = null; b.garrison.push(u.id); }
       }
     });
+    AI.unpack(world, d.ai, resolve);
     d.units.forEach((s, n) => {
       const u = made[n], o = s.ord;
       if (!o || !u.alive || u.inside >= 0) return;

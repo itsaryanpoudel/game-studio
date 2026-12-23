@@ -17,6 +17,7 @@ const Build = {
   /** Why a building type cannot be built yet ('' when it can). */
   locked(world, owner, type) {
     const def = CONFIG.buildings[type], pl = world.players[owner];
+    if (def.victorySeconds && !Victory.wonderOn(world)) return Victory.kingOn(world) ? 'Wonders do not win the game in a Kill the King game.' : 'Wonders do not win the game in a Conquest only game.';
     if (def.age > pl.age) return `Needs the ${CONFIG.ages[def.age - 1].name}.`;
     if (def.needs && !world.buildings.some((b) => !b.dead && b.owner === owner && b.type === def.needs && b.progress >= 1)) return `Needs a finished ${CONFIG.buildings[def.needs].name}.`;
     if (def.extraNeedsAge && pl.age < def.extraNeedsAge && world.buildings.some((b) => !b.dead && b.owner === owner && b.type === type))
@@ -120,6 +121,7 @@ const Build = {
   complete(world, b) {
     b.hp = b.maxHp;
     world.finishBuilding(b);
+    if (!CONFIG.buildings[b.type].wall) world.players[b.owner].stats.built++;
     if (CONFIG.buildings[b.type].gate) Nav.setGate(b);
     if (b.type === 'farm') { world.setGround(b, T.FARM); b.grow = 0; b.batch = 0; }
     const def0 = CONFIG.buildings[b.type];
@@ -451,6 +453,8 @@ const Production = {
     const h = hash2(world.entities.length, b.id, 77);
     const dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
     const u = world.addUnit(type, b.owner, x, y, { sex: type === 'villager' && h >= 0.5 ? 1 : 0, look: Math.floor(h * 97) % 4, dir });
+    const ps = world.players[b.owner].stats;
+    if (type === 'villager') ps.villagers++; else ps.trained++;
     if (b.owner === 0) { Game.sfx(type === 'villager' ? 'ready' : 'readySoldier', b); Tutorial.event('trained'); }
     if (r) this.sendToRally(world, u, r);
     return u;

@@ -123,8 +123,12 @@ const Combat = {
     if (u.stance === 'defensive' && src.kind === KIND.BUILDING) return;
     this.engage(u, src, null);
   },
+  /** Counts what was brought down: enemy people as kills, enemy buildings as razed (animals do not count). */
   credit(world, from, t) {
-    if (from.owner >= 0 && from.owner !== t.owner && world.players[from.owner]) world.players[from.owner].kills++;
+    const pl = from.owner >= 0 ? world.players[from.owner] : null;
+    if (!pl || t.owner < 0 || from.owner === t.owner || (t.kind === KIND.UNIT && t.animal)) return;
+    if (t.kind === KIND.BUILDING) pl.stats.razed++;
+    else pl.kills++;
   },
   /* ---------- buildings take damage, burn and fall ---------- */
   hitBuilding(world, from, b, amount, kind) {
@@ -143,6 +147,7 @@ const Combat = {
     const pl = world.players[b.owner];
     if (pl) pl.lostBuildings = (pl.lostBuildings || 0) + 1;
     Fog.remember(world, b);
+    if (b.type === 'wonder' && b.progress >= 1) Victory.wonderLost(world, b);
     if (b.owner === 0) Game.buildingLost(b);
     else if (b.type !== 'farm') Game.sfx('collapse', b);
     world.removeBuilding(b, true);
@@ -185,7 +190,7 @@ const Combat = {
   enter(world, u, b) {
     if (!b.garrison) b.garrison = [];
     // villagers put down what they carry if the building takes it
-    if (u.carry > 0 && world.accepts(b, u.carryRes)) { world.players[u.owner].res[u.carryRes] += u.carry; u.carry = 0; }
+    if (u.carry > 0 && world.accepts(b, u.carryRes)) { world.earn(u.owner, u.carryRes, u.carry); u.carry = 0; }
     Paths.cancel(u);
     u.inside = b.id; u.order = null; u.state = 'inside'; u.vx = u.vy = 0; u.striking = -1;
     b.garrison.push(u.id);

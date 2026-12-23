@@ -8,7 +8,7 @@
 
 /* =============================== CONFIG ============================== */
 const CONFIG = {
-  saveVersion: 5,
+  saveVersion: 6,
   sim: { ticksPerSecond: 20, speeds: [1, 1.5, 2] },
   tile: { w: 64, h: 32, elevationPx: 16 },
   camera: { zoomMin: 0.6, zoomMax: 1.8, zoomStart: 1, friction: 0.9, minSpeed: 0.015, menuDriftPxPerSec: 16 },
@@ -148,12 +148,15 @@ const CONFIG = {
       trains: ['batteringRam', 'catapult'], desc: 'Builds Battering Rams that smash buildings and Catapults that hurl stones over walls.' },
     university: { name: 'University', age: 3, size: [4, 4], cost: { wood: 200 }, hp: 2100, buildSeconds: 60, sight: 5, armor: { melee: 1, pierce: 8 },
       desc: 'Researches stronger buildings and walls, longer tower range and better siege aim.' },
-    wonder: { name: 'Wonder', age: 4, size: [5, 5], cost: { wood: 1000, gold: 1000, stone: 1000 }, hp: 4800, victorySeconds: 600, desc: 'Defend it for 10 minutes to win.' },
+    wonder: { name: 'Wonder', age: 4, ageCounts: false, size: [5, 5], cost: { wood: 1000, gold: 1000, stone: 1000 }, hp: 4800, buildSeconds: 420, sight: 8, armor: { melee: 4, pierce: 8 },
+      victorySeconds: 600, desc: 'A great monument. Once it is finished, keep it standing for 10 minutes to win the game. Every player is told where it is.' },
   },
   units: {
     // cls: what a unit counts as for bonus damage (bonus: { class: extra damage })
     villager: { name: 'Villager', cost: { food: 50 }, trainSeconds: 25, hp: 25, attack: 3, range: 0, speed: 0.8, armor: { melee: 0, pierce: 0 }, carry: 10,
       radius: 0.2, huntDamage: 4, huntRange: 3, huntReload: 1.4, reload: 2, sight: 4, cls: ['villager'] },
+    // the King of each house in a Kill the King game: never trained, takes no room, and his fall ends his house
+    king: { name: 'King', cost: {}, trainSeconds: 0, hp: 220, attack: 6, range: 0, speed: 0.8, armor: { melee: 2, pierce: 3 }, reload: 2, sight: 7, radius: 0.24, cls: ['infantry'], king: true, noPop: true },
     militia: { name: 'Militia', cost: { food: 60, gold: 20 }, trainSeconds: 21, hp: 45, attack: 5, range: 0, speed: 0.9, armor: { melee: 0, pierce: 1 }, bonus: { building: 3 },
       reload: 2, sight: 4, radius: 0.22, cls: ['infantry'] },
     spearman: { name: 'Spearman', cost: { food: 35, wood: 25 }, trainSeconds: 22, hp: 45, attack: 3, range: 0, speed: 1.0, armor: { melee: 0, pierce: 0 }, bonus: { cavalry: 15 },
@@ -206,11 +209,11 @@ const CONFIG = {
   timing: { spacing: 0.62, corpseSeconds: 14, stumpSeconds: 30, dyingSeconds: 1.2 },
   // The buildings a villager can put up in this version, in build-menu order.
   buildMenu: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'townHall', 'blacksmith', 'barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'university',
-    'palisade', 'stoneWall', 'gate', 'watchTower'],
+    'palisade', 'stoneWall', 'gate', 'watchTower', 'wonder'],
   // the build menu in three pages of seven, so it always fits in three rows of buttons
   buildPages: [
     { name: 'Village', list: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'townHall', 'blacksmith'] },
-    { name: 'Army', list: ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'university'] },
+    { name: 'Army', list: ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'university', 'wonder'] },
     { name: 'Defence', list: ['palisade', 'stoneWall', 'gate', 'watchTower'] },
   ],
   walls: { maxLength: 40 },
@@ -259,6 +262,39 @@ const CONFIG = {
     promoteSkirm: { name: 'Elite Skirmishers', at: 'archeryRange', age: 3, cost: { wood: 230, gold: 130 }, seconds: 50, promote: { skirmisher: 'eliteSkirmisher' }, icon: 'promote', desc: 'Every Skirmisher becomes an Elite Skirmisher: tougher, longer range.' },
     promoteScout: { name: 'Light Riders', at: 'stable', age: 3, cost: { food: 150, gold: 50 }, seconds: 45, promote: { scout: 'lightRider' }, icon: 'promote', desc: 'Every Scout becomes a Light Rider: tougher and hits harder.' },
     promoteKnight: { name: 'Paladins', at: 'stable', age: 4, cost: { food: 300, gold: 300 }, seconds: 60, promote: { knight: 'paladin' }, icon: 'promote', desc: 'Every Knight becomes a Paladin: the strongest rider.' },
+  },
+  // Rival houses. think: seconds between decisions. villagers: how many it keeps in each age.
+  // army: most soldiers it keeps; wave: soldiers it needs before marching; firstAttack: seconds into the
+  // game when its first army sets out (it arrives about a minute later); waveGap: seconds between attacks;
+  // retreat: it pulls back when its side of a fight is weaker than this share of the enemy's.
+  ai: {
+    levels: {
+      easy: { name: 'Easy', think: 1.6, villagers: [15, 22, 26, 28], army: 12, wave: 5, firstAttack: 870, waveGap: 330, maxAge: 3, queue: 1,
+        barracksAt: 13, retreat: 0.45, research: 0.35, towers: 0, wonder: false, repair: false, hide: false, rescout: false },
+      normal: { name: 'Normal', think: 1.0, villagers: [20, 30, 38, 42], army: 24, wave: 7, firstAttack: 570, waveGap: 240, maxAge: 4, queue: 2,
+        barracksAt: 11, retreat: 0.6, research: 0.7, towers: 1, wonder: true, repair: true, hide: true, rescout: true },
+      hard: { name: 'Hard', think: 0.6, villagers: [23, 35, 45, 52], army: 38, wave: 8, firstAttack: 280, waveGap: 170, maxAge: 4, queue: 2,
+        barracksAt: 9, retreat: 0.72, research: 1, towers: 2, wonder: true, repair: true, hide: true, rescout: true },
+    },
+    baseRadius: 15,          // enemy soldiers this close to the Town Hall are a threat
+    gatherPoint: 7,          // soldiers wait this many tiles from the Town Hall, towards the middle of the map
+    fightRadius: 9,          // how far around its army it weighs up a fight
+    wonderAfter: 1800,       // seconds into the game before a rival starts a Wonder
+    waypointGap: 11,         // tiles between the places a scout visits
+  },
+  victory: { checkSeconds: 1, historySeconds: 20, historyMax: 240 },
+  difficulties: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
+  victoryTypes: { wonder: 'Conquest or Wonder', conquest: 'Conquest only', king: 'Kill the King' },
+  victoryNotes: {
+    wonder: "Destroy every rival's soldiers and buildings that train people, or keep a Wonder standing for 10 minutes.",
+    conquest: "Destroy every rival's soldiers and buildings that train people. Wonders cannot be built.",
+    king: 'Every house starts with a King. When a King dies, his house is out. Keep yours alive and be the last King standing.',
+  },
+  revealModes: { hidden: 'Hidden', explored: 'Explored', visible: 'All visible' },
+  revealNotes: {
+    hidden: 'The land is dark until your people explore it.',
+    explored: 'The whole land is shown from the start, but you only see enemies near your own people.',
+    visible: 'Everything is in view all game long, enemies too. No fog.',
   },
   construction: {
     // n builders finish in buildSeconds x 3 / (n + 2): 1 = 100%, 2 = 75%, 3 = 60%, 4 = 50% of the time
