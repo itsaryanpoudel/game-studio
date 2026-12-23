@@ -152,6 +152,7 @@ const Research = {
     Build.pay(pl, r.cost);
     pl.researching[id] = b.id;
     b.queue.push(id);
+    if (r.ageUp && world === Fog.w) ArtPrep.age(world, b.owner, r.ageUp);
     return '';
   },
   /** The research finished: apply it, and tell the player. */

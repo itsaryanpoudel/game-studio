@@ -78,6 +78,7 @@ const CONFIG = {
     highGroundBonus: 0.25, minDamage: 1,
     scanSeconds: 0.5,             // how often idle soldiers look around for enemies
     leash: 7,                     // defensive units chase this far from where they stood, then go back
+    chaseLeash: 16,               // aggressive units chase an enemy they picked themselves this far, then give up
     strikeAt: 0.32,               // seconds into a swing when the blow lands
     alertSeconds: 12, alertRadius: 12,   // one "under attack" message per place and time
     garrisonHeal: 0.5,            // hit points a second for people inside a building
@@ -199,14 +200,14 @@ const CONFIG = {
     trebuchet: { name: 'Trebuchet', age: 4, cost: { wood: 200, gold: 200 }, trainSeconds: 50, hp: 150, attack: 200, range: 16, minRange: 4, speed: 0.8, armor: { melee: 2, pierce: 8 },
       buildingsOnly: true, packSeconds: 4, radius: 0.5, reload: 10, sight: 10, siege: true, cls: ['siege'], shot: 'boulder' },
     // elite soldiers: each faction trains its own at the Castle from the Keep Age
-    claymore: { name: 'Claymore Guard', age: 3, elite: 'highland', cost: { food: 65, gold: 30 }, trainSeconds: 24, hp: 70, attack: 11, range: 0, speed: 1.0, armor: { melee: 0, pierce: 1 },
-      bonus: { infantry: 2, building: 2 }, reload: 2, sight: 5, radius: 0.23, cls: ['infantry'] },
+    claymore: { name: 'Claymore Guard', age: 3, elite: 'highland', cost: { food: 65, gold: 30 }, trainSeconds: 24, hp: 70, attack: 12, range: 0, speed: 1.0, armor: { melee: 1, pierce: 1 },
+      bonus: { infantry: 4, building: 2 }, reload: 2, sight: 5, radius: 0.23, cls: ['infantry'] },
     riverguard: { name: 'Riverguard', age: 3, elite: 'river', cost: { food: 55, gold: 40 }, trainSeconds: 26, hp: 80, attack: 7, range: 0, speed: 0.85, armor: { melee: 2, pierce: 6 },
       bonus: { cavalry: 10 }, reload: 2.2, sight: 5, radius: 0.24, cls: ['infantry', 'spear'] },
     lancer: { name: 'Steppe Lancer', age: 3, elite: 'steppe', cost: { food: 70, gold: 55 }, trainSeconds: 28, hp: 95, attack: 12, range: 0, speed: 1.45, armor: { melee: 1, pierce: 2 },
       bonus: { archer: 4, siege: 8 }, radius: 0.3, reload: 2, sight: 6, cavalry: true, cls: ['cavalry'] },
-    arbalester: { name: 'Arbalester', age: 3, elite: 'mountain', cost: { wood: 35, gold: 50 }, trainSeconds: 28, hp: 40, attack: 7, range: 5, speed: 0.9, armor: { melee: 0, pierce: 2 },
-      bonus: { infantry: 2, cavalry: 2 }, reload: 2.6, sight: 7, radius: 0.22, cls: ['archer'], shot: 'arrow' },
+    arbalester: { name: 'Arbalester', age: 3, elite: 'mountain', cost: { wood: 35, gold: 50 }, trainSeconds: 28, hp: 40, attack: 8, range: 5, speed: 0.9, armor: { melee: 0, pierce: 2 },
+      bonus: { infantry: 3, cavalry: 3 }, reload: 2.3, sight: 7, radius: 0.22, cls: ['archer'], shot: 'arrow' },
     // ships (naval) sail on water only. A fishing boat holds carry fish; a transport carries people on board
     fishingBoat: { name: 'Fishing Boat', cost: { wood: 75 }, trainSeconds: 30, hp: 60, attack: 0, range: 0, speed: 1.2, armor: { melee: 0, pierce: 1 }, carry: 15,
       radius: 0.42, sight: 5, naval: true, cls: ['ship'] },
@@ -297,7 +298,7 @@ const CONFIG = {
       normal: { name: 'Normal', think: 1.0, villagers: [20, 30, 38, 42], army: 24, wave: 7, firstAttack: 570, waveGap: 240, maxAge: 4, queue: 2,
         barracksAt: 11, retreat: 0.6, research: 0.7, towers: 1, wonder: true, repair: true, hide: true, rescout: true },
       hard: { name: 'Hard', think: 0.6, villagers: [23, 35, 45, 52], army: 38, wave: 8, firstAttack: 280, waveGap: 170, maxAge: 4, queue: 2,
-        barracksAt: 9, retreat: 0.72, research: 1, towers: 2, wonder: true, repair: true, hide: true, rescout: true },
+        barracksAt: 8, earlyWood: 0.46, firstWave: 0.5, retreat: 0.72, research: 1, towers: 2, wonder: true, repair: true, hide: true, rescout: true },
     },
     baseRadius: 15,          // enemy soldiers this close to the Town Hall are a threat
     gatherPoint: 7,          // soldiers wait this many tiles from the Town Hall, towards the middle of the map
@@ -311,12 +312,12 @@ const CONFIG = {
   // Castle, and its own roofs and banners. gather: x per gathering job; cost: x per building (or per
   // resource for every building); hp / speed / range / attack: for the unit groups named.
   factions: {
-    highland: { name: 'Highland Clans', eco: 'Villagers mine gold and stone 15% faster.', mil: 'Foot soldiers have 20% more hit points.',
-      elite: 'claymore', gather: { gold: 1.15, stone: 1.15 }, hp: { infantry: 1.2 } },
+    highland: { name: 'Highland Clans', eco: 'Villagers mine gold and stone 15% faster.', mil: 'Foot soldiers have 15% more hit points.',
+      elite: 'claymore', gather: { gold: 1.15, stone: 1.15 }, hp: { infantry: 1.15 } },
     river: { name: 'River Kingdom', eco: 'Docks cost a third less, and fishing is 20% faster.', mil: 'Ships have 20% more hit points and hit 1 harder.',
       elite: 'riverguard', gather: { fish: 1.2, boatFish: 1.2 }, cost: { dock: 0.67 }, hp: { ship: 1.2 }, attack: { ship: 1 } },
-    steppe: { name: 'Steppe Riders', eco: 'Villagers hunt and butcher animals 25% faster.', mil: 'Riders move 10% faster.',
-      elite: 'lancer', gather: { butcher: 1.25 }, speed: { cavalry: 1.1 } },
+    steppe: { name: 'Steppe Riders', eco: 'Villagers hunt and butcher animals 25% faster.', mil: 'Riders move 15% faster.',
+      elite: 'lancer', gather: { butcher: 1.25 }, speed: { cavalry: 1.15 } },
     mountain: { name: 'Mountain Realm', eco: 'Houses cost 40% less, and every building costs 20% less stone.', mil: 'Archers shoot 1 tile further.',
       elite: 'arbalester', cost: { house: 0.6 }, costRes: { stone: 0.8 }, range: { footArcher: 1 } },
   },

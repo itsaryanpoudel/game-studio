@@ -445,7 +445,7 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
     <button class="btn mbtn" id="mSettings">Settings</button>
     <button class="btn mbtn" id="mHowto">How to Play</button>
   </div>
-  <p id="menuFoot">Version 0.8 · Every picture, sound and tune is made by the game itself.</p>
+  <p id="menuFoot">Version 1.0 · Every picture, sound and tune is made by the game itself.</p>
 </div>
 
 <div id="setup" class="screen" hidden>
@@ -709,6 +709,7 @@ const CONFIG = {
     highGroundBonus: 0.25, minDamage: 1,
     scanSeconds: 0.5,             // how often idle soldiers look around for enemies
     leash: 7,                     // defensive units chase this far from where they stood, then go back
+    chaseLeash: 16,               // aggressive units chase an enemy they picked themselves this far, then give up
     strikeAt: 0.32,               // seconds into a swing when the blow lands
     alertSeconds: 12, alertRadius: 12,   // one "under attack" message per place and time
     garrisonHeal: 0.5,            // hit points a second for people inside a building
@@ -830,14 +831,14 @@ const CONFIG = {
     trebuchet: { name: 'Trebuchet', age: 4, cost: { wood: 200, gold: 200 }, trainSeconds: 50, hp: 150, attack: 200, range: 16, minRange: 4, speed: 0.8, armor: { melee: 2, pierce: 8 },
       buildingsOnly: true, packSeconds: 4, radius: 0.5, reload: 10, sight: 10, siege: true, cls: ['siege'], shot: 'boulder' },
     // elite soldiers: each faction trains its own at the Castle from the Keep Age
-    claymore: { name: 'Claymore Guard', age: 3, elite: 'highland', cost: { food: 65, gold: 30 }, trainSeconds: 24, hp: 70, attack: 11, range: 0, speed: 1.0, armor: { melee: 0, pierce: 1 },
-      bonus: { infantry: 2, building: 2 }, reload: 2, sight: 5, radius: 0.23, cls: ['infantry'] },
+    claymore: { name: 'Claymore Guard', age: 3, elite: 'highland', cost: { food: 65, gold: 30 }, trainSeconds: 24, hp: 70, attack: 12, range: 0, speed: 1.0, armor: { melee: 1, pierce: 1 },
+      bonus: { infantry: 4, building: 2 }, reload: 2, sight: 5, radius: 0.23, cls: ['infantry'] },
     riverguard: { name: 'Riverguard', age: 3, elite: 'river', cost: { food: 55, gold: 40 }, trainSeconds: 26, hp: 80, attack: 7, range: 0, speed: 0.85, armor: { melee: 2, pierce: 6 },
       bonus: { cavalry: 10 }, reload: 2.2, sight: 5, radius: 0.24, cls: ['infantry', 'spear'] },
     lancer: { name: 'Steppe Lancer', age: 3, elite: 'steppe', cost: { food: 70, gold: 55 }, trainSeconds: 28, hp: 95, attack: 12, range: 0, speed: 1.45, armor: { melee: 1, pierce: 2 },
       bonus: { archer: 4, siege: 8 }, radius: 0.3, reload: 2, sight: 6, cavalry: true, cls: ['cavalry'] },
-    arbalester: { name: 'Arbalester', age: 3, elite: 'mountain', cost: { wood: 35, gold: 50 }, trainSeconds: 28, hp: 40, attack: 7, range: 5, speed: 0.9, armor: { melee: 0, pierce: 2 },
-      bonus: { infantry: 2, cavalry: 2 }, reload: 2.6, sight: 7, radius: 0.22, cls: ['archer'], shot: 'arrow' },
+    arbalester: { name: 'Arbalester', age: 3, elite: 'mountain', cost: { wood: 35, gold: 50 }, trainSeconds: 28, hp: 40, attack: 8, range: 5, speed: 0.9, armor: { melee: 0, pierce: 2 },
+      bonus: { infantry: 3, cavalry: 3 }, reload: 2.3, sight: 7, radius: 0.22, cls: ['archer'], shot: 'arrow' },
     // ships (naval) sail on water only. A fishing boat holds carry fish; a transport carries people on board
     fishingBoat: { name: 'Fishing Boat', cost: { wood: 75 }, trainSeconds: 30, hp: 60, attack: 0, range: 0, speed: 1.2, armor: { melee: 0, pierce: 1 }, carry: 15,
       radius: 0.42, sight: 5, naval: true, cls: ['ship'] },
@@ -928,7 +929,7 @@ const CONFIG = {
       normal: { name: 'Normal', think: 1.0, villagers: [20, 30, 38, 42], army: 24, wave: 7, firstAttack: 570, waveGap: 240, maxAge: 4, queue: 2,
         barracksAt: 11, retreat: 0.6, research: 0.7, towers: 1, wonder: true, repair: true, hide: true, rescout: true },
       hard: { name: 'Hard', think: 0.6, villagers: [23, 35, 45, 52], army: 38, wave: 8, firstAttack: 280, waveGap: 170, maxAge: 4, queue: 2,
-        barracksAt: 9, retreat: 0.72, research: 1, towers: 2, wonder: true, repair: true, hide: true, rescout: true },
+        barracksAt: 8, earlyWood: 0.46, firstWave: 0.5, retreat: 0.72, research: 1, towers: 2, wonder: true, repair: true, hide: true, rescout: true },
     },
     baseRadius: 15,          // enemy soldiers this close to the Town Hall are a threat
     gatherPoint: 7,          // soldiers wait this many tiles from the Town Hall, towards the middle of the map
@@ -942,12 +943,12 @@ const CONFIG = {
   // Castle, and its own roofs and banners. gather: x per gathering job; cost: x per building (or per
   // resource for every building); hp / speed / range / attack: for the unit groups named.
   factions: {
-    highland: { name: 'Highland Clans', eco: 'Villagers mine gold and stone 15% faster.', mil: 'Foot soldiers have 20% more hit points.',
-      elite: 'claymore', gather: { gold: 1.15, stone: 1.15 }, hp: { infantry: 1.2 } },
+    highland: { name: 'Highland Clans', eco: 'Villagers mine gold and stone 15% faster.', mil: 'Foot soldiers have 15% more hit points.',
+      elite: 'claymore', gather: { gold: 1.15, stone: 1.15 }, hp: { infantry: 1.15 } },
     river: { name: 'River Kingdom', eco: 'Docks cost a third less, and fishing is 20% faster.', mil: 'Ships have 20% more hit points and hit 1 harder.',
       elite: 'riverguard', gather: { fish: 1.2, boatFish: 1.2 }, cost: { dock: 0.67 }, hp: { ship: 1.2 }, attack: { ship: 1 } },
-    steppe: { name: 'Steppe Riders', eco: 'Villagers hunt and butcher animals 25% faster.', mil: 'Riders move 10% faster.',
-      elite: 'lancer', gather: { butcher: 1.25 }, speed: { cavalry: 1.1 } },
+    steppe: { name: 'Steppe Riders', eco: 'Villagers hunt and butcher animals 25% faster.', mil: 'Riders move 15% faster.',
+      elite: 'lancer', gather: { butcher: 1.25 }, speed: { cavalry: 1.15 } },
     mountain: { name: 'Mountain Realm', eco: 'Houses cost 40% less, and every building costs 20% less stone.', mil: 'Archers shoot 1 tile further.',
       elite: 'arbalester', cost: { house: 0.6 }, costRes: { stone: 0.8 }, range: { footArcher: 1 } },
   },
@@ -1880,7 +1881,7 @@ class World {
     this.selection = [];
     this.players = [];
     this.emitters = [];
-    this.particles = new ParticlePool(420);
+    this.particles = new ParticlePool(640);
     this.units = []; this.buildings = []; this.stumps = []; this.rubble = []; this.ghosts = [];
     this.farmAt = new Int32Array(map.N * map.N).fill(-1);   // the farm on each tile (farms can be walked on, so they don't block)
     this.shots = new ShotPool(160);
@@ -1989,7 +1990,7 @@ class ParticlePool {
     this.n = n; this.x = new Float32Array(n); this.y = new Float32Array(n); this.vx = new Float32Array(n); this.vy = new Float32Array(n);
     this.life = new Float32Array(n); this.max = new Float32Array(n); this.size = new Float32Array(n); this.dark = new Uint8Array(n); this.next = 0;
   }
-  /** dark: 1 = black smoke from a fire. */
+  /** dark: 1 = black smoke from a fire, 2 = a spark from a blow on armour, 3 = a fleck of dust. */
   spawn(x, y, vx, vy, life, size, dark = 0) {
     const k = this.next; this.next = (this.next + 1) % this.n;
     this.x[k] = x; this.y[k] = y; this.vx[k] = vx; this.vy[k] = vy; this.life[k] = life; this.max[k] = life; this.size[k] = size; this.dark[k] = dark;
@@ -1999,6 +2000,7 @@ class ParticlePool {
       if (this.life[k] <= 0) continue;
       this.life[k] -= dt;
       this.x[k] += this.vx[k] * dt; this.y[k] += this.vy[k] * dt;
+      if (this.dark[k] >= 2) { this.vy[k] += 150 * dt; continue; }   // sparks and flecks fall
       this.vx[k] += 3.5 * dt;          // a light breeze to the east
       this.vy[k] *= 1 - 0.25 * dt;
     }
@@ -2843,6 +2845,7 @@ const Sim = {
     if (world.map.heightAt(from.x, from.y) > world.map.heightAt(t.x, t.y) + 0.5) dmg *= 1 + CONFIG.combat.highGroundBonus;
     if (kind === 'pierce' && def.arrowResist) dmg *= 1 - def.arrowResist;
     t.hp -= dmg; t.hurtAt = world.tick;
+    if (world === Fog.w) Game.hitFx(world, t, from, kind);
     if (t.animal) this.animalHit(world, t, from);
     else Combat.attacked(world, t, from);
     if (t.hp <= 0) { this.kill(world, t); Combat.credit(world, from, t); }
@@ -4133,6 +4136,8 @@ Object.assign(Sim, {
     const def = CONFIG.units[u.type];
     // a defensive soldier does not chase too far from where they were standing
     if (o.auto && o.home && u.stance === 'defensive' && Math.hypot(u.x - o.home.x, u.y - o.home.y) > CONFIG.combat.leash) { this.goBack(world, u, o.home); return; }
+    // nor does a soldier standing about follow an enemy it picked by itself (say, a fast rider) right across the map
+    if (o.auto && o.home && Math.hypot(u.x - o.home.x, u.y - o.home.y) > CONFIG.combat.chaseLeash) { this.goBack(world, u, o.home); return; }
     const reach = Combat.reach(u, t, world), d = Combat.dist(u, t);
     // catapults and trebuchets cannot hit what is right next to them: back off a little first
     if (def.minRange && d < def.minRange) {
@@ -4639,6 +4644,7 @@ const Research = {
     Build.pay(pl, r.cost);
     pl.researching[id] = b.id;
     b.queue.push(id);
+    if (r.ageUp && world === Fog.w) ArtPrep.age(world, b.owner, r.ageUp);
     return '';
   },
   /** The research finished: apply it, and tell the player. */
@@ -4944,6 +4950,8 @@ const AI = {
     if (defenders.length) st.defending = true;
     // villagers: shelter from a raid too strong to fight, or chase off a lone rider together
     const ours = Math.sqrt(mine.hp * mine.dps), theirs = Math.sqrt(them.hp * them.dps);
+    // only a raid that its soldiers cannot easily handle is worth spending the savings for the next age on
+    st.threatStrong = theirs > ours * 0.75;
     if (L.hide && raid.length >= 2 && theirs > ours * 1.2) {
       for (const v of c.vills) {
         if (v.inside >= 0 || (v.order && v.order.type === 'garrison')) continue;
@@ -5077,7 +5085,12 @@ const AI = {
   /** The share of workers each resource should have now. */
   split(world, st, c) {
     const pl = c.pl, age = pl.age, w = { food: 0.6, wood: 0.4, gold: 0, stone: 0 };
-    if (age === 1) { if (c.vills.length >= 10 || (c.b.barracks || []).length) Object.assign(w, { food: 0.57, wood: 0.37, gold: 0.06 }); }
+    if (age === 1) {
+      if (c.vills.length >= 10 || (c.b.barracks || []).length) Object.assign(w, { food: 0.57, wood: 0.37, gold: 0.06 });
+      // a hard rival cuts more wood early on, and leaves gold for later, for a barracks and spearmen in time for its first attack
+      const L = this.level(world);
+      if (L.earlyWood && !st.army.waves && !st.wantAge) { w.wood = L.earlyWood; w.food = 1 - L.earlyWood; w.gold = 0; }
+    }
     else if (age === 2) Object.assign(w, { food: 0.44, wood: 0.36, gold: 0.15, stone: 0.05 });
     else if (age === 3) Object.assign(w, { food: 0.4, wood: 0.32, gold: 0.22, stone: 0.06 });
     else Object.assign(w, { food: 0.36, wood: 0.3, gold: 0.26, stone: 0.08 });
@@ -5396,8 +5409,9 @@ const AI = {
     if (!soon && !threatened) cap = Math.min(cap, 2);       // a guard or two to start with
     let have = c.soldiers.length + c.queued;
     if (have >= cap) return;
-    // while it saves for the next age, only a first army or a threat is paid for out of those savings
-    const urgent = threatened || this.arming(world, st, c) || (soon && have < L.wave + 2 * (pl.age - 1) && t < (L.firstAttack + 120) * TPS);
+    // while it saves for the next age, only a first army or a real threat is paid for out of those savings
+    const danger = threatened && (st.threatStrong || !st.wantAge);
+    const urgent = danger || this.arming(world, st, c) || (soon && have < L.wave + 2 * (pl.age - 1) && t < (L.firstAttack + 120) * TPS);
     // otherwise villagers come first: a bigger economy makes a bigger army later
     if (!urgent && c.vills.length < L.villagers[pl.age - 1] * 0.7) return;
     for (const type of AI_PRODUCTION) for (const b of c.b[type] || []) {
@@ -5480,6 +5494,13 @@ const AI = {
     }
   },
   /** The soldier this building should train next: what beats the enemies seen, with a mix. */
+  /** Does this house's military bonus make this soldier better (Highland foot soldiers, Steppe riders, Mountain archers)? */
+  houseFavours(world, p, type) {
+    const f = Stats.fac(world, p);
+    if (!f) return false;
+    const groups = Stats.groupsOf(type);
+    return ['hp', 'speed', 'range', 'attack'].some((k) => f[k] && groups.some((g) => f[k][g] !== undefined));
+  },
   pickUnit(world, st, c, b) {
     const tier = this.tier(world), pl = c.pl, opts = Research.trains(world, b);
     if (!opts.length) return null;
@@ -5510,6 +5531,7 @@ const AI = {
       const k = AI_COUNTER[t] || {};
       if (total > 0) for (const cl in k) s += (seen[cl] / total) * k[cl] * 2;
       s *= 1 + d.hp / 300;                    // tougher soldiers are worth a little more
+      if (this.houseFavours(world, st.p, t)) s *= 1.3;   // and those its house is good at more still
       s /= 1 + (own[t] || 0) / 5;             // and a mix is better than many of one
       if (d.cost.gold && pl.res.gold < d.cost.gold + 60) s *= 0.25;
       // what it can pay for now beats a better soldier it would wait a long time for
@@ -5557,6 +5579,20 @@ const AI = {
         .sort((a, q) => CONFIG.units[q.type].speed - CONFIG.units[a.type].speed)[0];
       if (!s) return;
       st.scout = s.id; st.wpCur = -1;
+      if (!st.scouted && !st.guessed) {
+        // houses always start spread evenly around the middle of the land, as every player knows,
+        // so the first look goes to those places (nearest first) before the slow sweep of the map
+        st.guessed = true;
+        const N = world.map.N, cx = N / 2, cy = N / 2, P = world.players.length, h = c.home;
+        const a0 = Math.atan2(h.y - cy, h.x - cx), R = Math.hypot(h.x - cx, h.y - cy);
+        const spots = [];
+        for (let k = 1; k < P; k++) {
+          const a = a0 + (k * TAU) / P;
+          spots.push([clamp(cx + Math.cos(a) * R, 4, N - 5), clamp(cy + Math.sin(a) * R, 4, N - 5), 1]);
+        }
+        spots.sort((q, r) => Math.hypot(q[0] - h.x, q[1] - h.y) - Math.hypot(r[0] - h.x, r[1] - h.y));
+        st.visit = spots;
+      }
       if (st.scouted) {
         // a second look at the enemy bases it knows
         st.visit = [];
@@ -5576,9 +5612,17 @@ const AI = {
     };
     if (s.hp < s.maxHp * 0.45) { done(180); return; }
     s.stance = 'passive';
+    // on the way to a guessed town: once a building there comes into view, turn back before its arrows reach
+    const g = st.guessAt;
+    if (g && s.order && s.order.type === 'move' && world.buildings.some((b) => !b.dead && b.owner >= 0 && b.owner !== p && Math.hypot(b.x - g[0], b.y - g[1]) < 16 && Fog.seen(p, b))) {
+      st.guessAt = null;
+      Orders.move(world, [s], s.x + (c.home.x - s.x) * 0.12, s.y + (c.home.y - s.y) * 0.12);
+      return;
+    }
     if (s.order && s.order.type === 'move') return;
+    st.guessAt = null;
     if (st.wpCur >= 0) st.wpDone[st.wpCur] = 1;
-    if (st.visit.length) { const v = st.visit.shift(); st.wpCur = -1; Orders.move(world, [s], v[0], v[1]); return; }
+    if (st.visit.length) { const v = st.visit.shift(); st.wpCur = -1; st.guessAt = v[2] ? v : null; Orders.move(world, [s], v[0], v[1]); return; }
     const n = this.knowsAll(world, st) && st.wpDone.filter(Boolean).length > (world.aiWps ? world.aiWps.length * 0.6 : 0) ? -1 : this.nextWaypoint(world, st, s.x, s.y);
     if (n < 0) { done(240); return; }
     st.wpCur = n;
@@ -5601,7 +5645,7 @@ const AI = {
       const need = Math.min(L.wave + 2 * (pl.age - 1), Math.round(L.army * 0.7));
       // the first attack goes close to its time even if a little short; later ones wait longer for a full wave
       const late = t > A.next + (A.waves ? 150 : 45) * TPS;
-      if (home.length < need && !(late && home.length >= Math.ceil(need * 0.6))) return;
+      if (home.length < need && !(late && home.length >= Math.ceil(need * (A.waves ? 0.6 : L.firstWave || 0.6)))) return;
       const g = this.centroid(home), tgt = this.target(world, st, g);
       if (!tgt && st.scout >= 0) return;     // the scout is still looking for the enemy
       A.group = home.map((u) => u.id); A.size = home.length; A.foe = tgt ? tgt.owner : -1; A.waves = (A.waves || 0) + 1;
@@ -9901,6 +9945,24 @@ const BuildArt = {
     if (def.gate) return this.piece(e.type, pl.style, pl.age, this.gateState(e, world));
     return this.get(e.type, pl.style, pl.age);
   },
+  /** A house has moved on to a new age: its buildings are never shown in the older looks again,
+      so those pictures are let go (this keeps picture memory down on the iPad). */
+  forgetOlder(col, age) {
+    // keys are type|colour|age, or w|type|colour|age|mask for wall pieces and gates (a colour id can itself hold a |)
+    const ageIn = (rest) => (rest.startsWith(col.id + '|') ? parseInt(rest.slice(col.id.length + 1), 10) : NaN);
+    for (const key of Object.keys(this.sprites)) {
+      const p = key.split('|'), wall = p[0] === 'w';
+      const a = ageIn(key.slice((wall ? p[0].length + p[1].length + 2 : p[0].length + 1)));
+      if (a < age) delete this.sprites[key];
+    }
+    // the town hall is also kept by the main picture store, keyed colour (age 1) or colour|age
+    for (const key of Object.keys(Art.townHall)) {
+      const a = key === col.id ? 1 : ageIn(key);
+      if (a < age) delete Art.townHall[key];
+    }
+  },
+  /** The build-menu icon if it has been drawn already (or null). */
+  iconIfReady(type, col, age = 1) { return this.icons[`${type}|${col.id}|${age}`] || null; },
   /** Data-URL icons for the build menu, in the player's colour. */
   icon(type, col, age = 1) {
     const key = `${type}|${col.id}|${age}`;
@@ -9918,7 +9980,7 @@ const BuildArt = {
     }
     return this.icons[key];
   },
-  /** Draws the common buildings for the colours in play ahead of time. */
+  /** Draws the common buildings for the colours in play ahead of time (called while the game loads). */
   prewarm(world) {
     for (const pl of world.players) {
       for (const t of ['house', 'mill', 'lumberCamp', 'miningCamp', 'barracks', 'archeryRange', 'stable']) this.get(t, pl.style, pl.age || 1);
@@ -9926,6 +9988,35 @@ const BuildArt = {
       for (const b of world.entities) if (b && b.kind === KIND.BUILDING && !b.dead && b.owner === pl.id && b.progress >= 1) this.spriteFor(b, world);
     }
     this.foundation(2, 2); this.scaffold(2, 2); this.foundation(3, 3);
+  },
+};
+
+/** Pictures that will soon be needed are drawn ahead of time, one at a time between frames,
+    so nothing stalls when they are needed: when a house starts researching its next age,
+    its buildings (and, for you, the build menu) are redrawn in that age's look in the background. */
+const ArtPrep = {
+  q: [], keys: new Set(),
+  add(key, fn) { if (this.keys.has(key)) return; this.keys.add(key); this.q.push([key, fn]); },
+  /** Draws pictures from the queue for up to ms milliseconds (always at least one). */
+  work(ms) {
+    const end = performance.now() + ms;
+    while (this.q.length) {
+      const [key, fn] = this.q.shift();
+      this.keys.delete(key);
+      fn();
+      if (performance.now() >= end) break;
+    }
+  },
+  clear() { this.q.length = 0; this.keys.clear(); },
+  age(world, owner, age) {
+    const pl = world.players[owner], col = pl.style;
+    const types = new Set();
+    for (const b of world.buildings) {
+      const def = CONFIG.buildings[b.type];
+      if (b.owner === owner && !b.dead && b.type !== 'farm' && !def.wall && !def.gate) types.add(b.type);
+    }
+    for (const t of types) this.add(`s|${t}|${col.id}|${age}`, () => BuildArt.get(t, col, age));
+    if (owner === 0) for (const t of CONFIG.buildMenu) this.add(`i|${t}|${col.id}|${age}`, () => BuildArt.icon(t, col, age));
   },
 };
 /* ==================== RENDERER · KEEPS, WALLS AND WORKSHOPS ==================== */
@@ -10831,6 +10922,19 @@ function rasterTri(Q, ax, ay, au, av, al, bx, by, bu, bv, bl, cx, cy, cu, cv, cl
   }
 }
 
+/** The land fades into the dark over its last few tiles, so the map has a soft edge rather than a hard cut. */
+const EDGE_FADE = [0.06, 0.4, 0.7, 0.9];
+function edgeFade(vi, vj, N) {
+  const d = Math.min(vi, vj, N - vi, N - vj);
+  return d >= EDGE_FADE.length ? 1 : EDGE_FADE[d];
+}
+/** The same fade at any point of the land (for the quick low-detail ground shown while the detailed ground is drawn). */
+function edgeFadeAt(u, v, N) {
+  const d = Math.min(u, v, N - u, N - v), n = EDGE_FADE.length;
+  if (d >= n) return 1;
+  const a = Math.max(0, Math.floor(d)), f = d - a, lo = EDGE_FADE[a], hi = a + 1 < n ? EDGE_FADE[a + 1] : 1;
+  return lo + (hi - lo) * f;
+}
 class TerrainRenderer {
   constructor(map, world) {
     this.map = map; this.world = world;
@@ -10861,7 +10965,7 @@ class TerrainRenderer {
       const u = (Y / 16 + X / 32) / 2, v = (Y / 16 - X / 32) / 2;
       if (u < 0 || v < 0 || u >= N || v >= N) continue;
       const i = u | 0, j = v | 0, k = j * N + i, t = map.terrain[k];
-      const l = t <= T.SHALLOW ? 1 : map.light[j * V + i];
+      const l = (t <= T.SHALLOW ? 1 : map.light[j * V + i]) * edgeFadeAt(u, v, N);
       let col = avg[t];
       const b = map.blocker[k];
       if (b >= 0 && ents[b].kind === KIND.TREE) col = [42, 70, 30];
@@ -10916,7 +11020,7 @@ class TerrainRenderer {
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
         const k = j * V + i;
         const hN = hv[k], hE = hv[k + 1], hW = hv[k + V], hS = hv[k + V + 1];
-        const lN = lt[k], lE = lt[k + 1], lW = lt[k + V], lS = lt[k + V + 1];
+        const lN = lt[k] * edgeFade(i, j, N), lE = lt[k + 1] * edgeFade(i + 1, j, N), lW = lt[k + V] * edgeFade(i, j + 1, N), lS = lt[k + V + 1] * edgeFade(i + 1, j + 1, N);
         const nx = e * 32 - X0, ny = d * 16 - hN * 16 - Y0;
         const ex = nx + 32, ey = (d + 1) * 16 - hE * 16 - Y0;
         const sx = nx, sy = (d + 2) * 16 - hS * 16 - Y0;
@@ -10952,6 +11056,7 @@ class TerrainRenderer {
     each((i, j, k) => {
       const bl = map.blocker[k];
       if (farmAt[k] >= 0 || (bl >= 0 && ents[bl].kind === KIND.BUILDING)) return;   // cleared ground under buildings and fields
+      if (Math.min(i, j, N - 1 - i, N - 1 - j) < 2) return;                         // nor on the dark rim of the map
       for (let q = map.decorStart[k]; q < map.decorStart[k + 1]; q++) {
         const x = map.decorX[q], y = map.decorY[q], p = isoProject(x, y, map.heightAt(x, y));
         const sp = D[map.decorKind[q]][map.decorVar[q]];
@@ -11536,6 +11641,7 @@ const Renderer = {
     const N = map.N, fx = Art.fx, water = this.water;
     for (let q = 0; q < water.length; q++) {
       const k = water[q], i = k % N, j = (k / N) | 0, h = hash2(i, j, 91);
+      if (Math.min(i, j, N - 1 - i, N - 1 - j) < 2) continue;   // the dark rim of the map stays still
       const cx = (i - j) * 32, cy = (i + j + 1) * 16, flx = map.flowX[k], fly = map.flowY[k];
       if (flx || fly) {
         if (h < (reduced ? 0.3 : 0.62)) {
@@ -11788,9 +11894,19 @@ const Renderer = {
     for (let k = 0; k < pool.n; k++) {
       const life = pool.life[k];
       if (life <= 0) continue;
+      const kind = pool.dark[k];
+      if (kind >= 2) {
+        // a spark (bright, with a short trail) or a fleck of earth
+        const a = life / pool.max[k], x = pool.x[k], y = pool.y[k], s = pool.size[k];
+        ctx.globalAlpha = Math.min(1, a * 1.6);
+        ctx.fillStyle = kind === 2 ? '#fff1b8' : '#7a6447';
+        ctx.fillRect(x - s / 2, y - s / 2, s, s);
+        if (kind === 2) { ctx.globalAlpha *= 0.5; ctx.fillStyle = '#ffb347'; ctx.fillRect(x - pool.vx[k] * 0.025 - s / 2, y - pool.vy[k] * 0.025 - s / 2, s, s); }
+        continue;
+      }
       const t = 1 - life / pool.max[k], size = pool.size[k] * (0.6 + t * 1.7);
-      ctx.globalAlpha = Math.min(1, (1 - t) * 1.5) * (reduced ? 0.4 : pool.dark[k] ? 0.75 : 0.55);
-      ctx.drawImage(pool.dark[k] ? smoke : puff, pool.x[k] - size / 2, pool.y[k] - size / 2, size, size);
+      ctx.globalAlpha = Math.min(1, (1 - t) * 1.5) * (reduced ? 0.4 : kind ? 0.75 : 0.55);
+      ctx.drawImage(kind ? smoke : puff, pool.x[k] - size / 2, pool.y[k] - size / 2, size, size);
     }
     ctx.globalAlpha = 1;
   },
@@ -12801,7 +12917,15 @@ const UI = {
     for (const type of CONFIG.buildMenu) {
       const def = CONFIG.buildings[type], b = document.createElement('button');
       b.className = 'btn bbtn'; b.id = `b_${type}`; b.dataset.tip = `b_${type}`; b.setAttribute('aria-label', `Build ${def.name}`);
-      const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${BuildArt.icon(type, col, age)})`; b.appendChild(ic);
+      const ic = document.createElement('i'); ic.className = 'ico'; b.appendChild(ic);
+      let url = BuildArt.iconIfReady(type, col, age);
+      if (!url) {
+        // an older age's picture stands in for a moment while the new one is drawn between frames
+        for (let a = age - 1; a >= 1 && !url; a--) url = BuildArt.iconIfReady(type, col, a);
+        if (url) ArtPrep.add(`i|${type}|${col.id}|${age}`, () => { const u = BuildArt.icon(type, col, age); if (this.bbKey === key) ic.style.backgroundImage = `url(${u})`; });
+        else url = BuildArt.icon(type, col, age);
+      }
+      ic.style.backgroundImage = `url(${url})`;
       b.appendChild(costLabel(Build.cost(pl0, type), b));
       b.hidden = true;
       onTap(b, () => Game.startPlacement(type));
@@ -14904,6 +15028,8 @@ const Game = {
     if (!$('endScreen').hidden) { UI.screenStack = UI.screenStack.filter((s) => s !== 'endScreen'); $('endScreen').hidden = true; }
     Fog.on = true; Fog.update(w);
     if (!w.fogLayer) w.fogLayer = new FogLayer(w);
+    ArtPrep.clear();
+    w.players.forEach((pl, p) => { for (const id in pl.researching) { const r = Research.def(id); if (r && r.ageUp) ArtPrep.age(w, p, r.ageUp); } });
     UI.loadProgress(0.95);
     await nextFrame();
     const hw = View.w / 2 / Camera.zoom, hh = View.h / 2 / Camera.zoom;
@@ -15411,6 +15537,7 @@ const Game = {
     const w = this.world, pl = w.players[owner], A = CONFIG.ages[pl.age - 1];
     for (const b of w.buildings) if (b.owner === owner) b.firePts = null;
     pl.ageT = w.tick;
+    BuildArt.forgetOlder(pl.style, pl.age);
     if (owner !== 0) { UI.msg(`${pl.name} has reached the ${A.name}.`, 3600); Sound.play('rivalAge'); return; }
     UI.ageBanner(pl.age);
     Sound.play('fanfare');
@@ -15670,10 +15797,29 @@ const Game = {
     if (this.mini) this.mini.dirty = true;
     this.drawGen++;
   },
+  /** A blow lands where you can see it: sparks fly off armour, otherwise a little dust and earth.
+      Only for the eye (the game itself is not changed), a few per step at most, and none in Battery Saver. */
+  hitFx(w, t, from, kind) {
+    if (this.settings.saver || this.state !== 'play' || (this.fxN = (this.fxN || 0) + 1) > 6) return;
+    const N = w.map.N, k = clamp(Math.floor(t.y), 0, N - 1) * N + clamp(Math.floor(t.x), 0, N - 1);
+    if (Fog.on && Fog.w === w && !Fog.vis[0][k]) return;
+    const gx = (t.x - t.y) * 32, gy = (t.x + t.y) * 16 - w.map.heightAt(t.x, t.y) * 16;
+    if (Math.abs(gx - Camera.x) > View.w / Camera.zoom / 2 + 60 || Math.abs(gy - Camera.y) > View.h / Camera.zoom / 2 + 90) return;
+    const def = t.animal ? null : CONFIG.units[t.type], P = w.particles, R = Math.random;
+    const tall = def && def.siege ? 24 : def && def.naval ? 18 : def && def.cavalry ? 21 : t.animal ? 8 : 15;
+    const side = from ? Math.sign((from.x - from.y) - (t.x - t.y)) || 1 : 1;
+    if (kind === 'melee' && def && (def.cavalry || def.siege || def.naval || def.armor.melee >= 1 || def.king)) {
+      for (let q = 0; q < 5; q++) P.spawn(gx + side * 3, gy - tall + R() * 4, side * (8 + R() * 40) + (R() - 0.5) * 30, -35 - R() * 40, 0.22 + R() * 0.16, 1.8, 2);
+    } else {
+      P.spawn(gx + (R() - 0.5) * 4, gy - 2, (R() - 0.5) * 6, -5, 0.55, 7 + R() * 3, 0);
+      for (let q = 0; q < 2; q++) P.spawn(gx + (R() - 0.5) * 5, gy - tall * 0.4, (R() - 0.5) * 36, -22 - R() * 22, 0.3 + R() * 0.15, 1.5, 3);
+    }
+  },
   /* ------------------------------ simulation ------------------------------ */
   tick() {
     const w = this.world;
     w.tick++;
+    this.fxN = 0;
     Sim.step(w);
     const k = this.settings.saver ? 0.5 : 1;
     // smoke from burning buildings; more of it when badly hurt
@@ -15685,6 +15831,15 @@ const Game = {
         const p = pts[Math.floor(Math.random() * pts.length)];
         w.particles.spawn(b.sx + p[0] + (Math.random() - 0.5) * 4, b.sy + p[1] - 14, (Math.random() - 0.5) * 4, -16 - Math.random() * 8, 3 + Math.random() * 1.2, (heavy ? 24 : 17) + Math.random() * 6, 1);
       }
+    }
+    // galloping horses kick up dust behind them
+    if (!this.settings.saver && this.state === 'play' && w.tick % 2 === 0) for (const u of Renderer.shown) {
+      if (!u.alive || u.naval || u.speedNow < 0.85 || Math.random() > 0.4) continue;
+      const def = CONFIG.units[u.type];
+      if (!def || !def.cavalry) continue;
+      const dx = u.x - u.px, dy = u.y - u.py, sx = (dx - dy) * 32, sy = (dx + dy) * 16, L = Math.hypot(sx, sy);
+      if (L < 0.01) continue;
+      w.particles.spawn(u.sx - (sx / L) * 9 + (Math.random() - 0.5) * 4, u.sy - 1 - (sy / L) * 4, (-sx / L) * 7 + (Math.random() - 0.5) * 4, -4 - Math.random() * 4, 0.6 + Math.random() * 0.3, 6 + Math.random() * 3, 0);
     }
     for (const em of w.emitters) {
       em.acc += (em.rate / CONFIG.sim.ticksPerSecond) * k;
@@ -15727,6 +15882,7 @@ const Game = {
       if (worked) this.drawKey = '';
     }
     if (this.state === 'play') {
+      if (ArtPrep.q.length && now - (this.prepAt || 0) > 50) { this.prepAt = now; ArtPrep.work(4); }
       this.mini.draw(false, now);
       UI.update(now);
       if (this.inGame && !this.isPaused() && now - this.lastSave > CONFIG.autosaveSeconds * 1000) {

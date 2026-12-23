@@ -767,7 +767,15 @@ const UI = {
     for (const type of CONFIG.buildMenu) {
       const def = CONFIG.buildings[type], b = document.createElement('button');
       b.className = 'btn bbtn'; b.id = `b_${type}`; b.dataset.tip = `b_${type}`; b.setAttribute('aria-label', `Build ${def.name}`);
-      const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${BuildArt.icon(type, col, age)})`; b.appendChild(ic);
+      const ic = document.createElement('i'); ic.className = 'ico'; b.appendChild(ic);
+      let url = BuildArt.iconIfReady(type, col, age);
+      if (!url) {
+        // an older age's picture stands in for a moment while the new one is drawn between frames
+        for (let a = age - 1; a >= 1 && !url; a--) url = BuildArt.iconIfReady(type, col, a);
+        if (url) ArtPrep.add(`i|${type}|${col.id}|${age}`, () => { const u = BuildArt.icon(type, col, age); if (this.bbKey === key) ic.style.backgroundImage = `url(${u})`; });
+        else url = BuildArt.icon(type, col, age);
+      }
+      ic.style.backgroundImage = `url(${url})`;
       b.appendChild(costLabel(Build.cost(pl0, type), b));
       b.hidden = true;
       onTap(b, () => Game.startPlacement(type));

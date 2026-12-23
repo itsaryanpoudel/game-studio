@@ -78,7 +78,7 @@ class World {
     this.selection = [];
     this.players = [];
     this.emitters = [];
-    this.particles = new ParticlePool(420);
+    this.particles = new ParticlePool(640);
     this.units = []; this.buildings = []; this.stumps = []; this.rubble = []; this.ghosts = [];
     this.farmAt = new Int32Array(map.N * map.N).fill(-1);   // the farm on each tile (farms can be walked on, so they don't block)
     this.shots = new ShotPool(160);
@@ -187,7 +187,7 @@ class ParticlePool {
     this.n = n; this.x = new Float32Array(n); this.y = new Float32Array(n); this.vx = new Float32Array(n); this.vy = new Float32Array(n);
     this.life = new Float32Array(n); this.max = new Float32Array(n); this.size = new Float32Array(n); this.dark = new Uint8Array(n); this.next = 0;
   }
-  /** dark: 1 = black smoke from a fire. */
+  /** dark: 1 = black smoke from a fire, 2 = a spark from a blow on armour, 3 = a fleck of dust. */
   spawn(x, y, vx, vy, life, size, dark = 0) {
     const k = this.next; this.next = (this.next + 1) % this.n;
     this.x[k] = x; this.y[k] = y; this.vx[k] = vx; this.vy[k] = vy; this.life[k] = life; this.max[k] = life; this.size[k] = size; this.dark[k] = dark;
@@ -197,6 +197,7 @@ class ParticlePool {
       if (this.life[k] <= 0) continue;
       this.life[k] -= dt;
       this.x[k] += this.vx[k] * dt; this.y[k] += this.vy[k] * dt;
+      if (this.dark[k] >= 2) { this.vy[k] += 150 * dt; continue; }   // sparks and flecks fall
       this.vx[k] += 3.5 * dt;          // a light breeze to the east
       this.vy[k] *= 1 - 0.25 * dt;
     }

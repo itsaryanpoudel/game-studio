@@ -102,6 +102,19 @@ function rasterTri(Q, ax, ay, au, av, al, bx, by, bu, bv, bl, cx, cy, cu, cv, cl
   }
 }
 
+/** The land fades into the dark over its last few tiles, so the map has a soft edge rather than a hard cut. */
+const EDGE_FADE = [0.06, 0.4, 0.7, 0.9];
+function edgeFade(vi, vj, N) {
+  const d = Math.min(vi, vj, N - vi, N - vj);
+  return d >= EDGE_FADE.length ? 1 : EDGE_FADE[d];
+}
+/** The same fade at any point of the land (for the quick low-detail ground shown while the detailed ground is drawn). */
+function edgeFadeAt(u, v, N) {
+  const d = Math.min(u, v, N - u, N - v), n = EDGE_FADE.length;
+  if (d >= n) return 1;
+  const a = Math.max(0, Math.floor(d)), f = d - a, lo = EDGE_FADE[a], hi = a + 1 < n ? EDGE_FADE[a + 1] : 1;
+  return lo + (hi - lo) * f;
+}
 class TerrainRenderer {
   constructor(map, world) {
     this.map = map; this.world = world;
@@ -132,7 +145,7 @@ class TerrainRenderer {
       const u = (Y / 16 + X / 32) / 2, v = (Y / 16 - X / 32) / 2;
       if (u < 0 || v < 0 || u >= N || v >= N) continue;
       const i = u | 0, j = v | 0, k = j * N + i, t = map.terrain[k];
-      const l = t <= T.SHALLOW ? 1 : map.light[j * V + i];
+      const l = (t <= T.SHALLOW ? 1 : map.light[j * V + i]) * edgeFadeAt(u, v, N);
       let col = avg[t];
       const b = map.blocker[k];
       if (b >= 0 && ents[b].kind === KIND.TREE) col = [42, 70, 30];
@@ -187,7 +200,7 @@ class TerrainRenderer {
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
         const k = j * V + i;
         const hN = hv[k], hE = hv[k + 1], hW = hv[k + V], hS = hv[k + V + 1];
-        const lN = lt[k], lE = lt[k + 1], lW = lt[k + V], lS = lt[k + V + 1];
+        const lN = lt[k] * edgeFade(i, j, N), lE = lt[k + 1] * edgeFade(i + 1, j, N), lW = lt[k + V] * edgeFade(i, j + 1, N), lS = lt[k + V + 1] * edgeFade(i + 1, j + 1, N);
         const nx = e * 32 - X0, ny = d * 16 - hN * 16 - Y0;
         const ex = nx + 32, ey = (d + 1) * 16 - hE * 16 - Y0;
         const sx = nx, sy = (d + 2) * 16 - hS * 16 - Y0;
@@ -223,6 +236,7 @@ class TerrainRenderer {
     each((i, j, k) => {
       const bl = map.blocker[k];
       if (farmAt[k] >= 0 || (bl >= 0 && ents[bl].kind === KIND.BUILDING)) return;   // cleared ground under buildings and fields
+      if (Math.min(i, j, N - 1 - i, N - 1 - j) < 2) return;                         // nor on the dark rim of the map
       for (let q = map.decorStart[k]; q < map.decorStart[k + 1]; q++) {
         const x = map.decorX[q], y = map.decorY[q], p = isoProject(x, y, map.heightAt(x, y));
         const sp = D[map.decorKind[q]][map.decorVar[q]];
@@ -807,6 +821,7 @@ const Renderer = {
     const N = map.N, fx = Art.fx, water = this.water;
     for (let q = 0; q < water.length; q++) {
       const k = water[q], i = k % N, j = (k / N) | 0, h = hash2(i, j, 91);
+      if (Math.min(i, j, N - 1 - i, N - 1 - j) < 2) continue;   // the dark rim of the map stays still
       const cx = (i - j) * 32, cy = (i + j + 1) * 16, flx = map.flowX[k], fly = map.flowY[k];
       if (flx || fly) {
         if (h < (reduced ? 0.3 : 0.62)) {
@@ -1059,9 +1074,19 @@ const Renderer = {
     for (let k = 0; k < pool.n; k++) {
       const life = pool.life[k];
       if (life <= 0) continue;
+      const kind = pool.dark[k];
+      if (kind >= 2) {
+        // a spark (bright, with a short trail) or a fleck of earth
+        const a = life / pool.max[k], x = pool.x[k], y = pool.y[k], s = pool.size[k];
+        ctx.globalAlpha = Math.min(1, a * 1.6);
+        ctx.fillStyle = kind === 2 ? '#fff1b8' : '#7a6447';
+        ctx.fillRect(x - s / 2, y - s / 2, s, s);
+        if (kind === 2) { ctx.globalAlpha *= 0.5; ctx.fillStyle = '#ffb347'; ctx.fillRect(x - pool.vx[k] * 0.025 - s / 2, y - pool.vy[k] * 0.025 - s / 2, s, s); }
+        continue;
+      }
       const t = 1 - life / pool.max[k], size = pool.size[k] * (0.6 + t * 1.7);
-      ctx.globalAlpha = Math.min(1, (1 - t) * 1.5) * (reduced ? 0.4 : pool.dark[k] ? 0.75 : 0.55);
-      ctx.drawImage(pool.dark[k] ? smoke : puff, pool.x[k] - size / 2, pool.y[k] - size / 2, size, size);
+      ctx.globalAlpha = Math.min(1, (1 - t) * 1.5) * (reduced ? 0.4 : kind ? 0.75 : 0.55);
+      ctx.drawImage(kind ? smoke : puff, pool.x[k] - size / 2, pool.y[k] - size / 2, size, size);
     }
     ctx.globalAlpha = 1;
   },

@@ -239,6 +239,8 @@ const AI = {
     if (defenders.length) st.defending = true;
     // villagers: shelter from a raid too strong to fight, or chase off a lone rider together
     const ours = Math.sqrt(mine.hp * mine.dps), theirs = Math.sqrt(them.hp * them.dps);
+    // only a raid that its soldiers cannot easily handle is worth spending the savings for the next age on
+    st.threatStrong = theirs > ours * 0.75;
     if (L.hide && raid.length >= 2 && theirs > ours * 1.2) {
       for (const v of c.vills) {
         if (v.inside >= 0 || (v.order && v.order.type === 'garrison')) continue;
@@ -372,7 +374,12 @@ const AI = {
   /** The share of workers each resource should have now. */
   split(world, st, c) {
     const pl = c.pl, age = pl.age, w = { food: 0.6, wood: 0.4, gold: 0, stone: 0 };
-    if (age === 1) { if (c.vills.length >= 10 || (c.b.barracks || []).length) Object.assign(w, { food: 0.57, wood: 0.37, gold: 0.06 }); }
+    if (age === 1) {
+      if (c.vills.length >= 10 || (c.b.barracks || []).length) Object.assign(w, { food: 0.57, wood: 0.37, gold: 0.06 });
+      // a hard rival cuts more wood early on, and leaves gold for later, for a barracks and spearmen in time for its first attack
+      const L = this.level(world);
+      if (L.earlyWood && !st.army.waves && !st.wantAge) { w.wood = L.earlyWood; w.food = 1 - L.earlyWood; w.gold = 0; }
+    }
     else if (age === 2) Object.assign(w, { food: 0.44, wood: 0.36, gold: 0.15, stone: 0.05 });
     else if (age === 3) Object.assign(w, { food: 0.4, wood: 0.32, gold: 0.22, stone: 0.06 });
     else Object.assign(w, { food: 0.36, wood: 0.3, gold: 0.26, stone: 0.08 });
@@ -691,8 +698,9 @@ const AI = {
     if (!soon && !threatened) cap = Math.min(cap, 2);       // a guard or two to start with
     let have = c.soldiers.length + c.queued;
     if (have >= cap) return;
-    // while it saves for the next age, only a first army or a threat is paid for out of those savings
-    const urgent = threatened || this.arming(world, st, c) || (soon && have < L.wave + 2 * (pl.age - 1) && t < (L.firstAttack + 120) * TPS);
+    // while it saves for the next age, only a first army or a real threat is paid for out of those savings
+    const danger = threatened && (st.threatStrong || !st.wantAge);
+    const urgent = danger || this.arming(world, st, c) || (soon && have < L.wave + 2 * (pl.age - 1) && t < (L.firstAttack + 120) * TPS);
     // otherwise villagers come first: a bigger economy makes a bigger army later
     if (!urgent && c.vills.length < L.villagers[pl.age - 1] * 0.7) return;
     for (const type of AI_PRODUCTION) for (const b of c.b[type] || []) {
@@ -775,6 +783,13 @@ const AI = {
     }
   },
   /** The soldier this building should train next: what beats the enemies seen, with a mix. */
+  /** Does this house's military bonus make this soldier better (Highland foot soldiers, Steppe riders, Mountain archers)? */
+  houseFavours(world, p, type) {
+    const f = Stats.fac(world, p);
+    if (!f) return false;
+    const groups = Stats.groupsOf(type);
+    return ['hp', 'speed', 'range', 'attack'].some((k) => f[k] && groups.some((g) => f[k][g] !== undefined));
+  },
   pickUnit(world, st, c, b) {
     const tier = this.tier(world), pl = c.pl, opts = Research.trains(world, b);
     if (!opts.length) return null;
@@ -805,6 +820,7 @@ const AI = {
       const k = AI_COUNTER[t] || {};
       if (total > 0) for (const cl in k) s += (seen[cl] / total) * k[cl] * 2;
       s *= 1 + d.hp / 300;                    // tougher soldiers are worth a little more
+      if (this.houseFavours(world, st.p, t)) s *= 1.3;   // and those its house is good at more still
       s /= 1 + (own[t] || 0) / 5;             // and a mix is better than many of one
       if (d.cost.gold && pl.res.gold < d.cost.gold + 60) s *= 0.25;
       // what it can pay for now beats a better soldier it would wait a long time for
@@ -852,6 +868,20 @@ const AI = {
         .sort((a, q) => CONFIG.units[q.type].speed - CONFIG.units[a.type].speed)[0];
       if (!s) return;
       st.scout = s.id; st.wpCur = -1;
+      if (!st.scouted && !st.guessed) {
+        // houses always start spread evenly around the middle of the land, as every player knows,
+        // so the first look goes to those places (nearest first) before the slow sweep of the map
+        st.guessed = true;
+        const N = world.map.N, cx = N / 2, cy = N / 2, P = world.players.length, h = c.home;
+        const a0 = Math.atan2(h.y - cy, h.x - cx), R = Math.hypot(h.x - cx, h.y - cy);
+        const spots = [];
+        for (let k = 1; k < P; k++) {
+          const a = a0 + (k * TAU) / P;
+          spots.push([clamp(cx + Math.cos(a) * R, 4, N - 5), clamp(cy + Math.sin(a) * R, 4, N - 5), 1]);
+        }
+        spots.sort((q, r) => Math.hypot(q[0] - h.x, q[1] - h.y) - Math.hypot(r[0] - h.x, r[1] - h.y));
+        st.visit = spots;
+      }
       if (st.scouted) {
         // a second look at the enemy bases it knows
         st.visit = [];
@@ -871,9 +901,17 @@ const AI = {
     };
     if (s.hp < s.maxHp * 0.45) { done(180); return; }
     s.stance = 'passive';
+    // on the way to a guessed town: once a building there comes into view, turn back before its arrows reach
+    const g = st.guessAt;
+    if (g && s.order && s.order.type === 'move' && world.buildings.some((b) => !b.dead && b.owner >= 0 && b.owner !== p && Math.hypot(b.x - g[0], b.y - g[1]) < 16 && Fog.seen(p, b))) {
+      st.guessAt = null;
+      Orders.move(world, [s], s.x + (c.home.x - s.x) * 0.12, s.y + (c.home.y - s.y) * 0.12);
+      return;
+    }
     if (s.order && s.order.type === 'move') return;
+    st.guessAt = null;
     if (st.wpCur >= 0) st.wpDone[st.wpCur] = 1;
-    if (st.visit.length) { const v = st.visit.shift(); st.wpCur = -1; Orders.move(world, [s], v[0], v[1]); return; }
+    if (st.visit.length) { const v = st.visit.shift(); st.wpCur = -1; st.guessAt = v[2] ? v : null; Orders.move(world, [s], v[0], v[1]); return; }
     const n = this.knowsAll(world, st) && st.wpDone.filter(Boolean).length > (world.aiWps ? world.aiWps.length * 0.6 : 0) ? -1 : this.nextWaypoint(world, st, s.x, s.y);
     if (n < 0) { done(240); return; }
     st.wpCur = n;
@@ -896,7 +934,7 @@ const AI = {
       const need = Math.min(L.wave + 2 * (pl.age - 1), Math.round(L.army * 0.7));
       // the first attack goes close to its time even if a little short; later ones wait longer for a full wave
       const late = t > A.next + (A.waves ? 150 : 45) * TPS;
-      if (home.length < need && !(late && home.length >= Math.ceil(need * 0.6))) return;
+      if (home.length < need && !(late && home.length >= Math.ceil(need * (A.waves ? 0.6 : L.firstWave || 0.6)))) return;
       const g = this.centroid(home), tgt = this.target(world, st, g);
       if (!tgt && st.scout >= 0) return;     // the scout is still looking for the enemy
       A.group = home.map((u) => u.id); A.size = home.length; A.foe = tgt ? tgt.owner : -1; A.waves = (A.waves || 0) + 1;

@@ -277,6 +277,8 @@ Object.assign(Sim, {
     const def = CONFIG.units[u.type];
     // a defensive soldier does not chase too far from where they were standing
     if (o.auto && o.home && u.stance === 'defensive' && Math.hypot(u.x - o.home.x, u.y - o.home.y) > CONFIG.combat.leash) { this.goBack(world, u, o.home); return; }
+    // nor does a soldier standing about follow an enemy it picked by itself (say, a fast rider) right across the map
+    if (o.auto && o.home && Math.hypot(u.x - o.home.x, u.y - o.home.y) > CONFIG.combat.chaseLeash) { this.goBack(world, u, o.home); return; }
     const reach = Combat.reach(u, t, world), d = Combat.dist(u, t);
     // catapults and trebuchets cannot hit what is right next to them: back off a little first
     if (def.minRange && d < def.minRange) {

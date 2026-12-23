@@ -902,6 +902,24 @@ const BuildArt = {
     if (def.gate) return this.piece(e.type, pl.style, pl.age, this.gateState(e, world));
     return this.get(e.type, pl.style, pl.age);
   },
+  /** A house has moved on to a new age: its buildings are never shown in the older looks again,
+      so those pictures are let go (this keeps picture memory down on the iPad). */
+  forgetOlder(col, age) {
+    // keys are type|colour|age, or w|type|colour|age|mask for wall pieces and gates (a colour id can itself hold a |)
+    const ageIn = (rest) => (rest.startsWith(col.id + '|') ? parseInt(rest.slice(col.id.length + 1), 10) : NaN);
+    for (const key of Object.keys(this.sprites)) {
+      const p = key.split('|'), wall = p[0] === 'w';
+      const a = ageIn(key.slice((wall ? p[0].length + p[1].length + 2 : p[0].length + 1)));
+      if (a < age) delete this.sprites[key];
+    }
+    // the town hall is also kept by the main picture store, keyed colour (age 1) or colour|age
+    for (const key of Object.keys(Art.townHall)) {
+      const a = key === col.id ? 1 : ageIn(key);
+      if (a < age) delete Art.townHall[key];
+    }
+  },
+  /** The build-menu icon if it has been drawn already (or null). */
+  iconIfReady(type, col, age = 1) { return this.icons[`${type}|${col.id}|${age}`] || null; },
   /** Data-URL icons for the build menu, in the player's colour. */
   icon(type, col, age = 1) {
     const key = `${type}|${col.id}|${age}`;
@@ -919,7 +937,7 @@ const BuildArt = {
     }
     return this.icons[key];
   },
-  /** Draws the common buildings for the colours in play ahead of time. */
+  /** Draws the common buildings for the colours in play ahead of time (called while the game loads). */
   prewarm(world) {
     for (const pl of world.players) {
       for (const t of ['house', 'mill', 'lumberCamp', 'miningCamp', 'barracks', 'archeryRange', 'stable']) this.get(t, pl.style, pl.age || 1);
@@ -927,5 +945,34 @@ const BuildArt = {
       for (const b of world.entities) if (b && b.kind === KIND.BUILDING && !b.dead && b.owner === pl.id && b.progress >= 1) this.spriteFor(b, world);
     }
     this.foundation(2, 2); this.scaffold(2, 2); this.foundation(3, 3);
+  },
+};
+
+/** Pictures that will soon be needed are drawn ahead of time, one at a time between frames,
+    so nothing stalls when they are needed: when a house starts researching its next age,
+    its buildings (and, for you, the build menu) are redrawn in that age's look in the background. */
+const ArtPrep = {
+  q: [], keys: new Set(),
+  add(key, fn) { if (this.keys.has(key)) return; this.keys.add(key); this.q.push([key, fn]); },
+  /** Draws pictures from the queue for up to ms milliseconds (always at least one). */
+  work(ms) {
+    const end = performance.now() + ms;
+    while (this.q.length) {
+      const [key, fn] = this.q.shift();
+      this.keys.delete(key);
+      fn();
+      if (performance.now() >= end) break;
+    }
+  },
+  clear() { this.q.length = 0; this.keys.clear(); },
+  age(world, owner, age) {
+    const pl = world.players[owner], col = pl.style;
+    const types = new Set();
+    for (const b of world.buildings) {
+      const def = CONFIG.buildings[b.type];
+      if (b.owner === owner && !b.dead && b.type !== 'farm' && !def.wall && !def.gate) types.add(b.type);
+    }
+    for (const t of types) this.add(`s|${t}|${col.id}|${age}`, () => BuildArt.get(t, col, age));
+    if (owner === 0) for (const t of CONFIG.buildMenu) this.add(`i|${t}|${col.id}|${age}`, () => BuildArt.icon(t, col, age));
   },
 };

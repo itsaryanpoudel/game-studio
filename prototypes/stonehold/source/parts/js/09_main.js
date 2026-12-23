@@ -245,6 +245,8 @@ const Game = {
     if (!$('endScreen').hidden) { UI.screenStack = UI.screenStack.filter((s) => s !== 'endScreen'); $('endScreen').hidden = true; }
     Fog.on = true; Fog.update(w);
     if (!w.fogLayer) w.fogLayer = new FogLayer(w);
+    ArtPrep.clear();
+    w.players.forEach((pl, p) => { for (const id in pl.researching) { const r = Research.def(id); if (r && r.ageUp) ArtPrep.age(w, p, r.ageUp); } });
     UI.loadProgress(0.95);
     await nextFrame();
     const hw = View.w / 2 / Camera.zoom, hh = View.h / 2 / Camera.zoom;
@@ -752,6 +754,7 @@ const Game = {
     const w = this.world, pl = w.players[owner], A = CONFIG.ages[pl.age - 1];
     for (const b of w.buildings) if (b.owner === owner) b.firePts = null;
     pl.ageT = w.tick;
+    BuildArt.forgetOlder(pl.style, pl.age);
     if (owner !== 0) { UI.msg(`${pl.name} has reached the ${A.name}.`, 3600); Sound.play('rivalAge'); return; }
     UI.ageBanner(pl.age);
     Sound.play('fanfare');
@@ -1011,10 +1014,29 @@ const Game = {
     if (this.mini) this.mini.dirty = true;
     this.drawGen++;
   },
+  /** A blow lands where you can see it: sparks fly off armour, otherwise a little dust and earth.
+      Only for the eye (the game itself is not changed), a few per step at most, and none in Battery Saver. */
+  hitFx(w, t, from, kind) {
+    if (this.settings.saver || this.state !== 'play' || (this.fxN = (this.fxN || 0) + 1) > 6) return;
+    const N = w.map.N, k = clamp(Math.floor(t.y), 0, N - 1) * N + clamp(Math.floor(t.x), 0, N - 1);
+    if (Fog.on && Fog.w === w && !Fog.vis[0][k]) return;
+    const gx = (t.x - t.y) * 32, gy = (t.x + t.y) * 16 - w.map.heightAt(t.x, t.y) * 16;
+    if (Math.abs(gx - Camera.x) > View.w / Camera.zoom / 2 + 60 || Math.abs(gy - Camera.y) > View.h / Camera.zoom / 2 + 90) return;
+    const def = t.animal ? null : CONFIG.units[t.type], P = w.particles, R = Math.random;
+    const tall = def && def.siege ? 24 : def && def.naval ? 18 : def && def.cavalry ? 21 : t.animal ? 8 : 15;
+    const side = from ? Math.sign((from.x - from.y) - (t.x - t.y)) || 1 : 1;
+    if (kind === 'melee' && def && (def.cavalry || def.siege || def.naval || def.armor.melee >= 1 || def.king)) {
+      for (let q = 0; q < 5; q++) P.spawn(gx + side * 3, gy - tall + R() * 4, side * (8 + R() * 40) + (R() - 0.5) * 30, -35 - R() * 40, 0.22 + R() * 0.16, 1.8, 2);
+    } else {
+      P.spawn(gx + (R() - 0.5) * 4, gy - 2, (R() - 0.5) * 6, -5, 0.55, 7 + R() * 3, 0);
+      for (let q = 0; q < 2; q++) P.spawn(gx + (R() - 0.5) * 5, gy - tall * 0.4, (R() - 0.5) * 36, -22 - R() * 22, 0.3 + R() * 0.15, 1.5, 3);
+    }
+  },
   /* ------------------------------ simulation ------------------------------ */
   tick() {
     const w = this.world;
     w.tick++;
+    this.fxN = 0;
     Sim.step(w);
     const k = this.settings.saver ? 0.5 : 1;
     // smoke from burning buildings; more of it when badly hurt
@@ -1026,6 +1048,15 @@ const Game = {
         const p = pts[Math.floor(Math.random() * pts.length)];
         w.particles.spawn(b.sx + p[0] + (Math.random() - 0.5) * 4, b.sy + p[1] - 14, (Math.random() - 0.5) * 4, -16 - Math.random() * 8, 3 + Math.random() * 1.2, (heavy ? 24 : 17) + Math.random() * 6, 1);
       }
+    }
+    // galloping horses kick up dust behind them
+    if (!this.settings.saver && this.state === 'play' && w.tick % 2 === 0) for (const u of Renderer.shown) {
+      if (!u.alive || u.naval || u.speedNow < 0.85 || Math.random() > 0.4) continue;
+      const def = CONFIG.units[u.type];
+      if (!def || !def.cavalry) continue;
+      const dx = u.x - u.px, dy = u.y - u.py, sx = (dx - dy) * 32, sy = (dx + dy) * 16, L = Math.hypot(sx, sy);
+      if (L < 0.01) continue;
+      w.particles.spawn(u.sx - (sx / L) * 9 + (Math.random() - 0.5) * 4, u.sy - 1 - (sy / L) * 4, (-sx / L) * 7 + (Math.random() - 0.5) * 4, -4 - Math.random() * 4, 0.6 + Math.random() * 0.3, 6 + Math.random() * 3, 0);
     }
     for (const em of w.emitters) {
       em.acc += (em.rate / CONFIG.sim.ticksPerSecond) * k;
@@ -1068,6 +1099,7 @@ const Game = {
       if (worked) this.drawKey = '';
     }
     if (this.state === 'play') {
+      if (ArtPrep.q.length && now - (this.prepAt || 0) > 50) { this.prepAt = now; ArtPrep.work(4); }
       this.mini.draw(false, now);
       UI.update(now);
       if (this.inGame && !this.isPaused() && now - this.lastSave > CONFIG.autosaveSeconds * 1000) {

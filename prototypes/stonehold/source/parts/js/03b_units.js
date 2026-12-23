@@ -748,6 +748,7 @@ const Sim = {
     if (world.map.heightAt(from.x, from.y) > world.map.heightAt(t.x, t.y) + 0.5) dmg *= 1 + CONFIG.combat.highGroundBonus;
     if (kind === 'pierce' && def.arrowResist) dmg *= 1 - def.arrowResist;
     t.hp -= dmg; t.hurtAt = world.tick;
+    if (world === Fog.w) Game.hitFx(world, t, from, kind);
     if (t.animal) this.animalHit(world, t, from);
     else Combat.attacked(world, t, from);
     if (t.hp <= 0) { this.kill(world, t); Combat.credit(world, from, t); }
