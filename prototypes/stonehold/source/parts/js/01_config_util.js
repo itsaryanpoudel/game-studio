@@ -8,7 +8,7 @@
 
 /* =============================== CONFIG ============================== */
 const CONFIG = {
-  saveVersion: 7,
+  saveVersion: 8,
   sim: { ticksPerSecond: 20, speeds: [1, 1.5, 2] },
   tile: { w: 64, h: 32, elevationPx: 16 },
   camera: { zoomMin: 0.6, zoomMax: 1.8, zoomStart: 1, friction: 0.9, minSpeed: 0.015, menuDriftPxPerSec: 16 },
@@ -121,7 +121,10 @@ const CONFIG = {
       desc: 'Villagers drop off gold and stone here. Build it next to a mine.' },
     barracks: { name: 'Barracks', age: 1, size: [3, 3], cost: { wood: 175 }, hp: 1200, buildSeconds: 50, sight: 5, armor: { melee: 0, pierce: 7 }, trains: ['militia', 'spearman', 'swordsman'],
       desc: 'Trains foot soldiers: Militia, who are good against buildings, and Spearmen, who beat horsemen.' },
-    dock: { name: 'Dock', age: 1, size: [3, 3], cost: { wood: 150 }, hp: 1500, onShore: true, dropoff: ['food'], desc: 'Builds boats; fish drop-off.' },
+    // a Dock stands in the water next to the shore (onWater): villagers build it from land, boats come and go on the water side
+    dock: { name: 'Dock', age: 1, size: [3, 3], cost: { wood: 150 }, hp: 1500, onWater: true, dropoff: ['food'], buildSeconds: 35, sight: 5, armor: { melee: 1, pierce: 7 },
+      trains: ['fishingBoat', 'transportShip', 'warGalley'],
+      desc: 'Stands in the water by the shore. Builds Fishing Boats, Transport Ships and War Galleys, and takes in fish.' },
     palisade: { name: 'Palisade', age: 1, ageCounts: false, wall: true, size: [1, 1], cost: { wood: 2 }, hp: 250, buildSeconds: 5, armor: { melee: 2, pierce: 5 },
       desc: 'A cheap wall of sharpened logs. Drag from one end to the other to build a whole line.' },
     farm: { name: 'Farm', age: 1, ageCounts: false, needs: 'mill', size: [3, 3], cost: { wood: 60 }, hp: 480, food: 250, buildSeconds: 15, walkable: true, armor: { melee: 0, pierce: 0 },
@@ -204,9 +207,13 @@ const CONFIG = {
       bonus: { archer: 4, siege: 8 }, radius: 0.3, reload: 2, sight: 6, cavalry: true, cls: ['cavalry'] },
     arbalester: { name: 'Arbalester', age: 3, elite: 'mountain', cost: { wood: 35, gold: 50 }, trainSeconds: 28, hp: 40, attack: 7, range: 5, speed: 0.9, armor: { melee: 0, pierce: 2 },
       bonus: { infantry: 2, cavalry: 2 }, reload: 2.6, sight: 7, radius: 0.22, cls: ['archer'], shot: 'arrow' },
-    fishingBoat: { name: 'Fishing Boat', cost: { wood: 75 }, hp: 60, attack: 0, range: 0, speed: 1.2, armor: { melee: 0, pierce: 4 } },
-    warGalley: { name: 'War Galley', cost: { wood: 90, gold: 30 }, hp: 120, attack: 6, range: 5, speed: 1.4, armor: { melee: 0, pierce: 6 } },
-    transportShip: { name: 'Transport Ship', cost: { wood: 125 }, hp: 100, attack: 0, range: 0, speed: 1.4, armor: { melee: 4, pierce: 8 }, carries: 10 },
+    // ships (naval) sail on water only. A fishing boat holds carry fish; a transport carries people on board
+    fishingBoat: { name: 'Fishing Boat', cost: { wood: 75 }, trainSeconds: 30, hp: 60, attack: 0, range: 0, speed: 1.2, armor: { melee: 0, pierce: 1 }, carry: 15,
+      radius: 0.42, sight: 5, naval: true, cls: ['ship'] },
+    warGalley: { name: 'War Galley', age: 2, cost: { wood: 90, gold: 30 }, trainSeconds: 36, hp: 120, attack: 6, range: 5, speed: 1.4, armor: { melee: 0, pierce: 1 },
+      bonus: { ship: 4, building: 3 }, reload: 3, radius: 0.5, sight: 7, naval: true, cls: ['ship'], shot: 'arrow' },
+    transportShip: { name: 'Transport Ship', age: 2, cost: { wood: 125 }, trainSeconds: 40, hp: 100, attack: 0, range: 0, speed: 1.4, armor: { melee: 2, pierce: 3 }, carries: 10,
+      radius: 0.55, sight: 5, naval: true, cls: ['ship'] },
   },
   // Wild animals. Sheep can be claimed: they join whoever has a unit nearby.
   animals: {
@@ -216,18 +223,18 @@ const CONFIG = {
   },
   // Gathering rates are resource units per second for one villager.
   gather: {
-    rates: { forage: 0.32, chop: 0.4, gold: 0.38, stone: 0.36, butcher: 0.42, fish: 0.43, farm: 0.45 },
-    reach: 0.45, searchRadius: 10, fishReach: 2.2, dropReach: 0.4,
+    rates: { forage: 0.32, chop: 0.4, gold: 0.38, stone: 0.36, butcher: 0.42, fish: 0.43, farm: 0.45, boatFish: 0.5 },
+    reach: 0.45, searchRadius: 10, fishReach: 2.2, boatReach: 0.95, dropReach: 0.4,
   },
   path: { nodesPerTick: 6000, maxNodes: 3500, shallowCost: 1.6, shallowSpeed: 0.75, repathLimit: 3, stuckSeconds: 1.5 },
   timing: { spacing: 0.62, corpseSeconds: 14, stumpSeconds: 30, dyingSeconds: 1.2 },
   // The buildings a villager can put up in this version, in build-menu order.
-  buildMenu: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'market', 'blacksmith', 'barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'monastery', 'university',
+  buildMenu: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'dock', 'market', 'barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'monastery', 'blacksmith', 'university',
     'palisade', 'stoneWall', 'gate', 'watchTower', 'castle', 'townHall', 'wonder'],
   // the build menu in three pages of seven, so it always fits in three rows of buttons
   buildPages: [
-    { name: 'Village', list: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'market', 'blacksmith'] },
-    { name: 'Army', list: ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'monastery', 'university'] },
+    { name: 'Village', list: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'dock', 'market'] },
+    { name: 'Army', list: ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'monastery', 'blacksmith', 'university'] },
     { name: 'Defence', list: ['palisade', 'stoneWall', 'gate', 'watchTower', 'castle', 'townHall', 'wonder'] },
   ],
   // the Market: 100 at a time; buying costs price x buy gold, selling gives price x sell; each trade moves the price by step
@@ -294,6 +301,7 @@ const CONFIG = {
     },
     baseRadius: 15,          // enemy soldiers this close to the Town Hall are a threat
     gatherPoint: 7,          // soldiers wait this many tiles from the Town Hall, towards the middle of the map
+    dockRadius: 22,          // a rival builds a Dock only by fish this close to home
     fightRadius: 9,          // how far around its army it weighs up a fight
     wonderAfter: 1800,       // seconds into the game before a rival starts a Wonder
     waypointGap: 11,         // tiles between the places a scout visits
@@ -334,6 +342,9 @@ const CONFIG = {
   },
   farm: { batchFood: 50, growSeconds: 12, reseedCost: { wood: 60 }, rows: 9, spotSeconds: 4 },
   production: { queueMax: 15, spawnGap: 0.3 },
+  // ships: a Dock needs a stretch of at least minWater tiles of water; people step aboard from boardReach tiles away;
+  // a transport lands its people on ground within landReach tiles; a sinking ship goes down in sinkSeconds
+  naval: { minWater: 30, boardReach: 1.7, landReach: 2.2, shoreSearch: 26, sinkSeconds: 2.6 },
   players: {
     colors: [
       { id: 'blue', name: 'Blue', main: '#2d64d8', light: '#86adff', dark: '#163985' },

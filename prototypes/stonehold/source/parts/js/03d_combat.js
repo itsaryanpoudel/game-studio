@@ -23,6 +23,8 @@ const Combat = {
   enemies(a, b) { return a >= 0 && b >= 0 && a !== b; },
   isRanged(u) { const d = CONFIG.units[u.type]; return !!d && d.range > 0; },
   canAttack(u) { const d = CONFIG.units[u.type]; return !u.animal && !!d && d.attack > 0; },
+  /** Ships on the water can only be hit by other ships and by those who shoot: no sword or lance reaches them. */
+  canHitShips(u) { return !!u.naval || this.isRanged(u); },
   /** Rams and trebuchets only ever attack buildings. */
   onlyBuildings(u) { const d = CONFIG.units[u.type]; return !!d && !!d.buildingsOnly; },
   sight(e) {
@@ -43,6 +45,7 @@ const Combat = {
     if (t.kind === KIND.BUILDING) return !t.dead && t.owner !== u.owner && t.owner >= 0;
     if (this.onlyBuildings(u)) return false;
     if (!t.alive || t.inside >= 0) return false;
+    if (t.naval && !this.canHitShips(u)) return false;
     if (t.animal) return t.owner !== u.owner || t.type !== 'sheep';
     if (!this.enemies(u.owner, t.owner)) return false;
     return Fog.sees(u.owner, t.x, t.y) || Math.hypot(t.x - u.x, t.y - u.y) < 1.5;
@@ -50,9 +53,10 @@ const Combat = {
   /** The best enemy within r tiles: soldiers first, then villagers, then (if allowed) buildings. */
   scan(world, u, r, buildings) {
     let best = null, bestS = Infinity;
+    const hitShips = this.canHitShips(u);
     if (this.onlyBuildings(u)) buildings = true;
     else Sim.near(world, u.x, u.y, r, (v) => {
-      if (v.animal || !v.alive || v.inside >= 0 || !this.enemies(u.owner, v.owner)) return;
+      if (v.animal || !v.alive || v.inside >= 0 || !this.enemies(u.owner, v.owner) || (v.naval && !hitShips)) return;
       const s = Math.hypot(v.x - u.x, v.y - u.y) + (v.type === 'villager' ? 2 : 0);
       if (s < bestS) { bestS = s; best = v; }
     });
@@ -200,6 +204,10 @@ const Combat = {
   /** Everyone inside comes out on the side that faces the rally point, and goes there. */
   ungarrison(world, b) {
     if (!b.garrison || !b.garrison.length) return 0;
+    const was = Nav.use(Nav.land);     // people step out onto the land, even when a ship's arrow brought the building down
+    try { return this.ungarrisonOn(world, b); } finally { Nav.use(was); }
+  },
+  ungarrisonOn(world, b) {
     const out = b.garrison.slice(), r = b.rally;
     b.garrison.length = 0;
     const tx = r ? r.x : b.x + 1, ty = r ? r.y : b.y + 1;
@@ -323,7 +331,7 @@ Object.assign(Sim, {
     }
     const r = this.follow(world, u, o.speed ? Math.min(1, o.speed / u.speed) : 1);
     if (r === 'done' || r === 'stuck') {
-      if (u.unreachable || u.repaths >= CONFIG.path.repathLimit) { if (u.owner === 0 && !o.auto) Game.notify('A soldier cannot reach that target.'); this.attackDone(world, u); return; }
+      if (u.unreachable || u.repaths >= CONFIG.path.repathLimit) { if (u.owner === 0 && !o.auto) Game.notify(u.naval ? 'The ship cannot sail close enough to that target.' : 'A soldier cannot reach that target.'); this.attackDone(world, u); return; }
       u.repaths++;
       Paths.request(u, this.attackGoal(u, t, reach));
     }
@@ -439,7 +447,7 @@ Object.assign(Sim, {
 Object.assign(Orders, {
   /** Everyone selected who can fight goes for the target; it is remembered as an order, not a whim. */
   attack(world, units, t) {
-    const fighters = units.filter((u) => Combat.canAttack(u) && u.alive);
+    const fighters = units.filter((u) => Combat.canAttack(u) && u.alive && (!t.naval || Combat.canHitShips(u)));
     for (const u of fighters) {
       this.reset(u);
       u.order = { type: 'attack', target: t.id, auto: false, resume: null, home: null };
@@ -467,7 +475,7 @@ Object.assign(Orders, {
   garrison(world, units, b) {
     let n = 0;
     for (const u of units) {
-      if (u.animal || !u.alive) continue;
+      if (u.animal || !u.alive || u.naval) continue;
       this.reset(u);
       u.order = { type: 'garrison', target: b.id };
       n++;

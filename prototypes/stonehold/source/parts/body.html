@@ -41,6 +41,7 @@
     <button class="btn" id="stanceBtn" data-tip="stance" aria-label="Stance"><i class="ico" data-icon="stance"></i><span class="tag">AGGR</span></button>
     <button class="btn" id="formationBtn" data-tip="formation" aria-label="Formation"><i class="ico" data-icon="formation"></i><span class="tag">LINE</span></button>
     <button class="btn" id="garrisonBtn" data-tip="garrison" aria-label="Garrison"><i class="ico" data-icon="garrison"></i></button>
+    <button class="btn" id="unloadBtn" data-tip="unload" aria-label="Unload"><i class="ico" data-icon="unload"></i><em hidden></em></button>
     <button class="btn cost" id="reseedBtn" data-tip="reseed" aria-label="Reseed farm"><i class="ico" data-icon="reseed"></i><span class="c"><i class="ico" data-icon="wood"></i>60</span></button>
     <button class="btn" id="autoBtn" data-tip="auto" aria-label="Auto-reseed" aria-pressed="true"><i class="ico" data-icon="reseed"></i><span class="tag">AUTO</span></button>
     <button class="btn" id="stopBtn" data-tip="stop" aria-label="Stop"><i class="ico" data-icon="stop"></i></button>
@@ -188,11 +189,18 @@
       <li>A <b>Monastery</b> (Keep Age) trains <b>Monks</b>. Monks heal your hurt people by themselves. Select Monks and tap an enemy to win them over: after a few seconds of prayer the enemy joins you, and the Monk rests for 30 seconds. Kings never change sides.</li>
       <li>A <b>Market</b> (Banner Age) buys and sells food, wood and stone for gold, 100 at a time. Buying pushes a price up, selling pushes it down, and prices drift back over time.</li>
     </ul>
+    <h4>Docks and ships</h4>
+    <ul>
+      <li>A <b>Dock</b> (on the Village page of the build menu) stands in the water right next to the shore, where villagers can reach it to build it. It needs open water beside it, and it takes in food.</li>
+      <li><b>Fishing Boats</b> sail out to fish in the water and bring them back to a Dock on the same water. Select boats and tap fish.</li>
+      <li><b>War Galleys</b> (Banner Age) shoot arrows at ships, at people on the shore and at buildings by the water. Foot soldiers and riders cannot reach ships: only archers, towers, castles and other ships can hit them.</li>
+      <li><b>Transport Ships</b> (Banner Age) carry up to 10 people. Select people and tap your ship: it comes to the shore and they step aboard (or use Garrison and tap the ship). Then select the ship and tap land: it sails to the nearest shore there and puts everyone ashore. The <b>Unload</b> button lands them on the nearest shore. If a loaded ship sinks, everyone on board is lost.</li>
+    </ul>
     <h4>Rivals and winning</h4>
     <ul>
       <li>Rival houses (Easy, Normal or Hard, chosen in New Game) play by your rules: the same costs, the same fog, no cheating. They scout, build up, advance and attack.</li>
       <li>A first attack comes after about 15 minutes on Easy, 10 on Normal and 7 on Hard. A message tells you where. Tap it to look.</li>
-      <li><b>Conquest:</b> a house falls when it has no soldiers and no buildings that train people. Be the last one standing.</li>
+      <li><b>Conquest:</b> a house falls when it has no soldiers and no buildings that train people. Ships and Docks do not count. Be the last one standing.</li>
       <li><b>Wonder:</b> in the Crown Age you can build a Wonder (1000 wood, gold and stone). Keep it standing for 10 minutes to win. Everyone sees where it is, and the countdown shows top right. Tap it to look.</li>
       <li><b>Kill the King:</b> every house starts with a King behind its Town Hall. When a King dies, his house is out; the last King standing wins. The crown at the top shows your King's health. Tap it to find him. He can fight a little, and can hide inside a Town Hall, Watch Tower or Castle. If that building falls, he comes out. Wonders cannot be built in this mode.</li>
       <li><b>Map at start</b> (in New Game): <b>Hidden</b> keeps the land dark until you explore it. <b>Explored</b> shows the whole land from the start, but you only see enemies near your own people. <b>All visible</b> has no fog at all. Rivals get the same view as you.</li>

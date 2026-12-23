@@ -4,6 +4,9 @@
    standing for ten minutes wins at once, and every player is told where it stands.
    Kill the King: every house has a King, and a house whose King dies is out.
    A few numbers are noted down as the game goes, for the end screen's graph. */
+/** Buildings that keep a house in the game: those that train anyone who walks on land. */
+const STANDING_BUILDINGS = {};
+for (const [t, d] of Object.entries(CONFIG.buildings)) if (d.trains && d.trains.some((u) => !CONFIG.units[u].naval)) STANDING_BUILDINGS[t] = true;
 const Victory = {
   init(world) {
     world.over = null;
@@ -34,15 +37,16 @@ const Victory = {
       return;
     }
   },
-  /** Who still has a soldier, or a building that trains people (a foundation counts). In a Kill the King game: who still has a King. */
+  /** Who still has a soldier, or a building that trains people (a foundation counts). Ships and Docks do not count:
+      a beaten house cannot hold on with a galley hiding on a lake. In a Kill the King game: who still has a King. */
   standing(world) {
     const out = world.players.map(() => false);
     if (this.kingOn(world)) {
       for (const u of world.units) if (u.type === 'king' && u.owner >= 0 && u.alive) out[u.owner] = true;
       return out;
     }
-    for (const u of world.units) if (u.owner >= 0 && !u.animal && u.alive && isMilitaryType(u.type) && u.type !== 'king') out[u.owner] = true;
-    for (const b of world.buildings) if (!b.dead && b.owner >= 0 && CONFIG.buildings[b.type].trains) out[b.owner] = true;
+    for (const u of world.units) if (u.owner >= 0 && !u.animal && u.alive && !u.naval && isMilitaryType(u.type) && u.type !== 'king') out[u.owner] = true;
+    for (const b of world.buildings) if (!b.dead && b.owner >= 0 && STANDING_BUILDINGS[b.type]) out[b.owner] = true;
     return out;
   },
   /** A player is out. For a rival house, what is left of it falls at once. */

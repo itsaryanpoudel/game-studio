@@ -592,9 +592,52 @@ const Renderer = {
     ctx.fillStyle = f > 0.5 ? '#6ad84e' : f > 0.25 ? '#e8c43a' : '#e0452c';
     ctx.fillRect(x - w / 2, y, w * f, h);
   },
-  unitRing(u) { const d = CONFIG.units[u.type]; return d && d.siege ? (u.type === 'trebuchet' ? 34 : 26) : d && d.cavalry ? 14 : u.type === 'boar' ? 12 : u.type === 'deer' ? 11 : 9.5; },
+  unitRing(u) { const d = CONFIG.units[u.type]; return d && d.naval ? (u.type === 'fishingBoat' ? 27 : 42) : d && d.siege ? (u.type === 'trebuchet' ? 34 : 26) : d && d.cavalry ? 14 : u.type === 'boar' ? 12 : u.type === 'deer' ? 11 : 9.5; },
+  /** A ship rides the swell: ripples around the hull, a wake behind it when it moves, and it settles under the water as it sinks. */
+  drawShip(ctx, u, world, sel) {
+    const sx = u.sx, now = world.tick + (Game.alpha || 0), sinking = u.state === 'dying';
+    const sy = u.sy + (sinking ? 0 : Math.sin(now * 0.12 + u.id) * 0.8), big = u.type === 'fishingBoat' ? 1.8 : 2.8, fx = Art.fx;
+    const moving = u.anim === 'walk' && !sinking;
+    ctx.globalAlpha = 0.22; ctx.fillStyle = '#06202c';
+    ctx.beginPath(); ctx.ellipse(sx, sy + 1, 15 * big, 6.5 * big, 0, 0, TAU); ctx.fill();
+    const k = big * (0.8 + 0.06 * Math.sin(now * 0.2 + u.id));
+    ctx.globalAlpha = sinking ? 0.7 : 0.35; ctx.drawImage(fx.ring, sx - 14 * k, sy - 7 * k + 1, 28 * k, 14 * k);
+    if (moving) {
+      // two lines of foam spreading out behind the stern
+      const a = (u.dir * Math.PI) / 4, gx = Math.cos(a), gy = Math.sin(a), bx = -(gx - gy) * 0.7071, by = -(gx + gy) * 0.3536;
+      const px = -by * 2, py = bx * 2;
+      ctx.strokeStyle = 'rgba(232,248,255,0.55)'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+      for (let q = 0; q < 3; q++) {
+        const t = ((now * 0.05 + q / 3) % 1), d = 12 * big + t * 18, w = 3 + t * 10;
+        ctx.globalAlpha = 0.6 * (1 - t);
+        for (const s of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(sx + bx * (d - 4), sy + by * (d - 4) + 2); ctx.lineTo(sx + bx * d + s * px * w * 0.25, sy + by * d + s * py * w * 0.25 + 2); ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (sel) {
+      const r = this.unitRing(u), w = 1.6 / Camera.zoom;
+      ctx.beginPath(); ctx.ellipse(sx, sy, r, r * 0.5, 0, 0, TAU);
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = w * 2.2; ctx.stroke();
+      ctx.strokeStyle = world.players[u.owner].color.light; ctx.lineWidth = w; ctx.stroke();
+    }
+    const cell = UnitArt.frame(world, u), at = UnitArt.atlasOf(u);
+    if (sinking) ctx.globalAlpha = clamp(u.timer / CONFIG.naval.sinkSeconds + 0.25, 0, 1);
+    ctx.drawImage(cell.c, cell.x, cell.y, cell.w, cell.h, sx - at.ax, sy - at.ay, cell.w / SS, cell.h / SS);
+    ctx.globalAlpha = 1;
+    if (sinking && Math.floor(now / 3) % 2 === 0) { ctx.globalAlpha = 0.5; ctx.drawImage(fx.ring, sx - 20 * big, sy - 10 * big, 40 * big, 20 * big); ctx.globalAlpha = 1; }
+    if ((sel || world.tick - u.hurtAt < 80) && u.alive && u.hp < u.maxHp) this.hpBar(ctx, sx, sy + UNIT_HIT[u.type][1] - 5, u.hp / u.maxHp);
+    if (sel && u.cargo && u.cargo.length && u.alive) {
+      const txt = `${u.cargo.length}/${CONFIG.units[u.type].carries}`;
+      ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(10,6,2,0.8)'; ctx.fillRect(sx - 12, sy + 14, 24, 12);
+      ctx.fillStyle = '#fff3d0'; ctx.fillText(txt, sx, sy + 23);
+    }
+  },
   drawUnit(ctx, u, world, alpha) {
     const sx = u.sx, sy = u.sy, sel = this.sel.has(u.id);
+    if (u.naval) { this.drawShip(ctx, u, world, sel); return; }
     const ud = CONFIG.units[u.type], sh = UnitArt.shadow, big = ud && ud.siege ? (u.type === 'trebuchet' ? 3.6 : 3.1) : ud && ud.cavalry ? 1.45 : u.type === 'boar' || u.type === 'deer' ? 1.15 : 1;
     const wading = !u.carcass && Nav.walk[Math.floor(u.y) * Nav.N + Math.floor(u.x)] === 2;
     if (!wading && u.state !== 'corpse') { ctx.globalAlpha = u.state === 'dying' ? 0.6 : 1; ctx.drawImage(sh.c, sx - sh.ox * big + 2, sy - sh.oy * big + 1, sh.c.width * big, sh.c.height * big); ctx.globalAlpha = 1; }
@@ -671,7 +714,7 @@ const Renderer = {
     if (!any) return;
     ctx.globalAlpha = 0.5;
     for (const u of this.shown) {
-      if (u.owner < 0 || u.dead || u.carcass || u.state === 'dying' || (u.animal && u.type !== 'sheep')) continue;
+      if (u.owner < 0 || u.dead || u.carcass || u.state === 'dying' || u.naval || (u.animal && u.type !== 'sheep')) continue;
       for (const b of list) {
         if (b.kind !== KIND.BUILDING || b.depth <= u.depth) continue;
         const sp = Art.spriteFor(b, world);

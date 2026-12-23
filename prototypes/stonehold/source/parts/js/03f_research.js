@@ -53,7 +53,7 @@ const Stats = {
     const m = e.owner >= 0 ? this.mods(world, e.owner) : null;
     if (!m) return base;
     if (e.kind === KIND.BUILDING) return base + m.bArmor;
-    if (!animal && isMilitaryType(e.type) && !d.siege) return base + m.armor[kind === 'melee' ? 0 : 1];
+    if (!animal && isMilitaryType(e.type) && !d.siege && !d.naval) return base + m.armor[kind === 'melee' ? 0 : 1];
     return base;
   },
   /** Reach in tiles: towers get Arrow Slits, catapults and trebuchets Siege Engineering. */

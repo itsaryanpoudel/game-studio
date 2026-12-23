@@ -81,7 +81,7 @@ const TIPS = {
   kingChip: () => ({ title: 'Your King', text: 'His health. If he dies, you lose. Tap to look at him and select him. Keep him away from fights, or Garrison him in a Town Hall, Watch Tower or Castle.' }),
   army: () => ({ title: 'All military', text: 'Select every soldier and scout you have, wherever they are.' }),
   stop: () => ({ title: 'Stop', text: 'The selected units stop what they are doing and wait.' }),
-  return: () => ({ title: 'Return resources', text: 'Villagers carrying food, wood, gold or stone take it to the nearest drop-off, then go back to work.' }),
+  return: () => ({ title: 'Return resources', text: 'Villagers carrying food, wood, gold or stone take it to the nearest drop-off, and fishing boats take their fish to a Dock, then they go back to work.' }),
   delete: () => ({ title: 'Delete', text: 'Remove the selection for good. You are asked to confirm first. A building site nobody has started is paid back.' }),
   build: () => ({ title: 'Build', text: 'Choose a building for the selected villagers to put up. Hold a building button to see what it costs and does.' }),
   back: () => ({ title: 'Back', text: 'Back to the villager commands.' }),
@@ -95,7 +95,11 @@ const TIPS = {
     const u = UI.selMilitary()[0], f = u ? u.formation : 'line';
     return { title: `Formation: ${CONFIG.formationNames[f]}`, text: 'How a group lines up when you move it. Line: wide, fighters in front, archers behind. Box: a tight square. Spread: loose, with gaps. Tap to switch.' };
   },
-  garrison: () => ({ title: 'Garrison', text: 'Tap this, then tap a Town Hall, Watch Tower or Castle to send the selected people inside. They are safe there, heal slowly, and each 3 inside add an arrow. Or tap Nearest.' }),
+  garrison: () => ({ title: 'Garrison', text: 'Tap this, then tap a Town Hall, Watch Tower or Castle to send the selected people inside. They are safe there, heal slowly, and each 3 inside add an arrow. Or tap Nearest. You can also tap one of your Transport Ships to send them aboard.' }),
+  unload: () => {
+    const s = UI.selShips().find((u) => u.cargo && u.cargo.length), n = s ? s.cargo.length : 0;
+    return { title: 'Unload', text: `The ship sails to the nearest shore and everyone on board steps off.${n ? ` On board now: ${n} of ${CONFIG.units[s.type].carries}.` : ''}`, hint: 'Or tap the land where you want them put ashore.' };
+  },
   ungarrison: () => {
     const b = UI.selBuilding();
     return { title: 'Let everyone out', text: `Everyone inside comes out and goes to the rally point, if there is one.${b ? ` Inside now: ${b.garrison.length} of ${Combat.capacity(b)}.` : ''}` };
@@ -157,6 +161,9 @@ const UNIT_INFO = {
   knight: 'A heavily armoured rider with a lance. Strong and fast; good for raids.',
   paladin: 'The strongest rider, in full plate on an armoured horse.',
   horseArcher: 'Shoots arrows from horseback, and is quick to get away.',
+  fishingBoat: 'Sails out to the fish in the water and brings them to a Dock. Tap fish with it selected. Cannot fight.',
+  warGalley: 'A fighting ship with oars and a sail. Its archers shoot other ships, people on the shore and buildings by the water.',
+  transportShip: 'Carries up to 10 people across the water. Tap it with people selected to send them aboard, then tap land to put them ashore. Cannot fight.',
   batteringRam: 'A roofed ram on wheels. Smashes buildings and gates; arrows barely hurt it. It cannot fight people.',
   catapult: 'Hurls stones over walls. Hurts everyone where the stone lands and is strong against buildings. Cannot shoot what is right next to it.',
   trebuchet: 'A huge siege engine. Must set up before it shoots and pack up before it moves. Wrecks buildings from very far; never shoots at people.',
@@ -222,7 +229,8 @@ const UnitIcons = {
     if (this.canvases[key]) return this.canvases[key];
     const c = mkCanvas(size, size), g = c.getContext('2d');
     const def = CONFIG.units[type];
-    if (def && def.siege) { const k = size / (type === 'trebuchet' ? 37 : 30) / SIEGE_SCALE[type]; g.setTransform(k, 0, 0, k, 0, 0); drawSiege(g, size / k / 2, size / k * 0.8, { type, color: col, anim: 'idle', frame: 0, dir: 2, packed: true }); }
+    if (def && def.naval) { const k = size / (type === 'fishingBoat' ? 50 : 76); g.setTransform(k, 0, 0, k, 0, 0); drawShip(g, size / k / 2, size / k * 0.76, { type, color: col, anim: 'idle', frame: 0, dir: 1, load: 0 }); }
+    else if (def && def.siege) { const k = size / (type === 'trebuchet' ? 37 : 30) / SIEGE_SCALE[type]; g.setTransform(k, 0, 0, k, 0, 0); drawSiege(g, size / k / 2, size / k * 0.8, { type, color: col, anim: 'idle', frame: 0, dir: 2, packed: true }); }
     else if (def && def.cavalry) { const k = size / 44; g.setTransform(k, 0, 0, k, 0, 0); drawRider(g, size / k / 2, size / k * 0.94, { color: col, look: 1, anim: 'idle', frame: 0, dir: 2, kit: RIDER_KITS[type] || '' }); }
     else { const k = size / 40; g.setTransform(k, 0, 0, k, 0, 0); drawHuman(g, size / k / 2, size / k * 0.93, { color: col, sex: 0, look: 1, anim: 'idle', frame: 0, dir: 1, tool: '', carry: '', kit: KITS[type] || '' }); }
     return (this.canvases[key] = c);
@@ -321,6 +329,7 @@ const UI = {
     onTap($('stanceBtn'), () => Game.cycleStance());
     onTap($('formationBtn'), () => Game.cycleFormation());
     onTap($('garrisonBtn'), () => Game.startAim('garrison'));
+    onTap($('unloadBtn'), () => Game.unloadSelected());
     onTap($('aimAlt'), () => Game.garrisonNearest());
     for (let n = 0; n < CONFIG.armies; n++) onHold($(`army${n + 1}`), () => Game.tapArmy(n), () => Game.saveArmy(n));
     onTap($('reseedBtn'), () => { const b = this.selBuilding(); if (b) Game.reseed(b); });
@@ -602,6 +611,12 @@ const UI = {
     if (!w) return [];
     return w.selection.map((id) => w.entities[id]).filter((u) => u && u.kind === KIND.UNIT && u.alive && u.owner === 0 && isMilitaryType(u.type));
   },
+  /** Your selected ships. */
+  selShips() {
+    const w = Game.world;
+    if (!w) return [];
+    return w.selection.map((id) => w.entities[id]).filter((u) => u && u.kind === KIND.UNIT && u.alive && u.owner === 0 && u.naval);
+  },
   nameOf(e) {
     if (e.kind === KIND.BUILDING) return CONFIG.buildings[e.type].name;
     if (e.kind !== KIND.UNIT) return e.type === 'tree' ? 'Tree' : CONFIG.resources[e.type].name;
@@ -619,6 +634,16 @@ const UI = {
     }
     if (u.owner !== 0) return `Belongs to ${w.players[u.owner].name}${facOf(w.players[u.owner])}.`;
     const o = u.order, c = u.carry ? ` (carrying ${u.carry} ${u.carryRes})` : '';
+    if (u.naval) {
+      const n = u.cargo ? u.cargo.length : 0, cap = CONFIG.units[u.type].carries;
+      if (o && o.type === 'unload') return `Sailing to the shore to land ${n} ${n === 1 ? 'person' : 'people'}.`;
+      if (o && o.type === 'gather') return u.state === 'toDrop' ? `Taking ${u.carry} fish to the Dock.` : u.state === 'work' ? `Fishing (${u.carry} of ${CONFIG.units[u.type].carry} fish in the hold).` : `Sailing to the fish${u.carry ? ` with ${u.carry} fish` : ''}.`;
+      if (o && (o.type === 'drop' || u.state === 'toDrop')) return `Taking ${u.carry} fish to the Dock.`;
+      if (cap && !o) return n ? `Carrying ${n} of ${cap}. Tap land to put them ashore, or tap Unload.` : `Empty: carries up to ${cap}. Select people and tap this ship to send them aboard.`;
+      if (o && o.type === 'move') return o.pickup ? 'Sailing to the shore to take people on board.' : cap && n ? `Sailing with ${n} of ${cap} on board.` : 'Sailing.';
+      if (!o) return u.type === 'fishingBoat' && u.carry ? `Idle, with ${u.carry} fish in the hold.` : UNIT_INFO[u.type];
+    }
+    if (o && o.type === 'board') { const s = w.entities[o.target]; return `Going aboard the ${s ? CONFIG.units[s.type].name : 'ship'}.`; }
     if (!o) return u.type === 'villager' ? (u.carry ? `Idle, carrying ${u.carry} ${u.carryRes}.` : 'Idle. Tap a resource to put them to work.') : UNIT_INFO[u.type] || 'Waiting for orders.';
     if (o.type === 'move') return 'Walking.';
     if (o.type === 'attack') {
@@ -749,12 +774,13 @@ const UI = {
     const w = Game.world, pl = w.players[0];
     const own = ents.filter((e) => e.owner === 0 && (e.kind === KIND.UNIT ? e.alive : !e.dead));
     const units = own.filter((e) => e.kind === KIND.UNIT);
-    const vills = units.filter((u) => u.type === 'villager');
+    const vills = units.filter((u) => u.type === 'villager'), boats = units.filter((u) => u.type === 'fishingBoat');
+    const walkers = units.filter((u) => !u.naval), loaded = units.filter((u) => u.cargo && u.cargo.length);
     const b = own.length === 1 && own[0].kind === KIND.BUILDING ? own[0] : null, done = b && b.progress >= 1;
     const mil = units.filter((u) => isMilitaryType(u.type));
     if (this.cmdMode === 'build' && !vills.length) this.cmdMode = '';
     if ((this.cmdMode === 'amove' || this.cmdMode === 'patrol') && !mil.length) this.cmdMode = '';
-    if (this.cmdMode === 'garrison' && !units.length) this.cmdMode = '';
+    if (this.cmdMode === 'garrison' && !walkers.length) this.cmdMode = '';
     const mode = this.cmdMode;
     this.makeBuildButtons();
     this.makeTrainButtons();
@@ -773,9 +799,10 @@ const UI = {
       if (done && b.garrison.length) list.push('ungarrisonBtn');
       if (done && b.type === 'farm') { if (b.dry) list.push('reseedBtn'); list.push('autoBtn'); }
       if (mil.length) list.push('amoveBtn', 'patrolBtn', 'stanceBtn', 'formationBtn');
-      if (units.length) list.push('garrisonBtn');
+      if (walkers.length) list.push('garrisonBtn');
+      if (loaded.length) list.push('unloadBtn');
       if (units.length) list.push('stopBtn');
-      if (vills.length) list.push('returnBtn');
+      if (vills.length || boats.length) list.push('returnBtn');
       // your King cannot be deleted: that would lose the game at a tap
       if (own.length && !own.some((e) => e.type === 'king')) list.push('deleteBtn');
     }
@@ -788,7 +815,8 @@ const UI = {
     const cc = Math.max(1, Math.min(window.innerWidth <= 420 ? 1 : window.innerWidth <= 820 ? 2 : 3, list.length));
     if (this.cc !== cc) { this.cc = cc; document.documentElement.style.setProperty('--cc', String(cc)); }
     // states of the buttons that are showing
-    if (on.has('returnBtn')) $('returnBtn').classList.toggle('dim', !vills.some((u) => u.carry > 0));
+    if (on.has('returnBtn')) $('returnBtn').classList.toggle('dim', !vills.some((u) => u.carry > 0) && !boats.some((u) => u.carry > 0));
+    if (on.has('unloadBtn')) { const badge = $('unloadBtn').lastElementChild; badge.hidden = false; this.setText(badge, String(loaded.reduce((n, s) => n + s.cargo.length, 0))); }
     if (mode === 'build') {
       for (const type of pageList) {
         const el = $(`b_${type}`), lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, Build.cost(pl, type));

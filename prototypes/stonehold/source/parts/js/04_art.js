@@ -1150,7 +1150,7 @@ const Art = {
     for (const r of ['food', 'wood', 'stone']) { this.icons[`buy_${r}`] = makeTradeIcon(r, true); this.icons[`sell_${r}`] = makeTradeIcon(r, false); }
     UnitArt.init();
     BuildArt.init();
-    for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel', 'amove', 'patrol', 'stance', 'formation', 'garrison', 'ungarrison', 'lock', 'unlock', 'more', 'turn']) this.icons[n] = makeCmdIcon(n).toDataURL();
+    for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel', 'amove', 'patrol', 'stance', 'formation', 'garrison', 'ungarrison', 'unload', 'lock', 'unlock', 'more', 'turn']) this.icons[n] = makeCmdIcon(n).toDataURL();
     this.rIcons = {}; this.crests = {};
     this.materials = { wood: makeMaterial('wood'), stone: makeMaterial('stone'), parch: makeMaterial('parch') };
     this.ready = true;

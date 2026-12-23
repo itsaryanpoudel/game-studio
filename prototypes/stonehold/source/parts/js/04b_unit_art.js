@@ -1179,14 +1179,177 @@ function drawAnimal(g, ax, ay, o) {
   R.end(g);
 }
 
+/* ---------- ships: fishing boat, war galley, transport ship ---------- */
+/* Drawn with the same 3D rig as people: f runs from stern to bow, r across the beam, z up from the
+   waterline. The hull side away from the viewer goes first, then the deck and what stands on it,
+   then the near side, so a gunwale hides the feet of those on board. A sinking ship rolls over and
+   settles into the water: points below the surface are pressed flat onto it. */
+const SHIP_ANIMS = { idle: 2, walk: 4, work: 4, attack: 5, death: 6 };
+/** Ships are drawn larger than their rig units: a galley is about a tile and a half long. */
+const SHIP_SCALE = { fishingBoat: 1.25, warGalley: 1.35, transportShip: 1.35 };
+const SHIP_SHAPES = {
+  fishingBoat: { L: 16, W: 6.2, H: 4.6, sheer: 2.2, stern: 0.62, mast: 3, mastH: 27, sailW: 9, wood: '#9a7046', far: '#6a4a2c' },
+  warGalley: { L: 27, W: 7.4, H: 5.4, sheer: 3.4, stern: 0.5, mast: 2, mastH: 44, sailW: 15, wood: '#7a5032', far: '#52341e' },
+  transportShip: { L: 25, W: 9.6, H: 7, sheer: 3, stern: 0.78, mast: 0, mastH: 40, sailW: 16, wood: '#8c6640', far: '#5e4228' },
+};
+/** Half the beam at f along the hull: full amidships, closing to a point at the bow and a flat stern. */
+function hullHalf(S, f) {
+  const t = f / S.L;
+  if (t >= 0) return S.W * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.2)));
+  return S.W * (1 - (1 - S.stern) * Math.pow(-t, 2.4));
+}
+function drawShip(g, ax, ay, o) {
+  const SC = SHIP_SCALE[o.type] || 1;
+  g.save(); g.translate(ax, ay); g.scale(SC, SC);
+  drawShipAt(g, o);
+  g.restore();
+}
+function drawShipAt(g, o) {
+  const R = Rig, S = SHIP_SHAPES[o.type], pal = palette(o.color, 0, 0), n = SHIP_ANIMS[o.anim] || 1, f0 = o.frame % Math.max(1, n);
+  R.begin(0, 0, (o.dir * Math.PI) / 4);
+  let roll = o.anim === 'walk' ? Math.sin((f0 / 4) * TAU) * 0.03 : o.anim === 'idle' ? (f0 ? 0.025 : -0.025) : 0, sink = 0, pitch = 0;
+  if (o.anim === 'death') { const t = (f0 + 1) / 6; roll = smoothstep(t) * 0.75; sink = t * t * 14; pitch = t * 0.18; }
+  const cr = Math.cos(roll), sr = Math.sin(roll), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  R.xf = (F, r, z) => {
+    let r2 = r * cr - z * sr, z2 = r * sr + z * cr;
+    const F2 = F * cp - z2 * sp; z2 = F * sp + z2 * cp;
+    return [F2, r2, Math.max(0, z2 - sink)];
+  };
+  const L = S.L, H = S.H, steps = 9;
+  const top = (f, s) => [f, s * hullHalf(S, f), H + S.sheer * Math.pow(Math.abs(f) / L, 2)];
+  const low = (f, s) => [f * 0.93, s * hullHalf(S, f) * 0.74, 0];
+  const fs = []; for (let q = 0; q <= steps; q++) fs.push(-L + (2 * L * q) / steps);
+  const nearSide = R.facing([0, 1, 0]) > 0 ? 1 : -1;
+  const sternFaces = R.facing([-1, 0, 0]) > 0;
+  const wood = S.wood, far = S.far, dark = '#3a2414';
+  // the hull sides: the far one first, the near one last of the hull
+  for (const s of [-nearSide, nearSide]) {
+    const near = s === nearSide, b = near ? 900 : -900;
+    for (let q = 0; q < steps; q++) {
+      const a = fs[q], c = fs[q + 1];
+      R.poly([low(a, s), low(c, s), top(c, s), top(a, s)], near ? wood : far, far, b + q * 0.01);
+    }
+    if (near) {
+      // planking lines, a coloured band under the rail, and the rail itself
+      for (const k of [0.35, 0.68]) for (let q = 0; q < steps; q++) {
+        const a = fs[q], c = fs[q + 1], pa = v3.lerp(low(a, s), top(a, s), k), pc = v3.lerp(low(c, s), top(c, s), k);
+        R.thin(pa, pc, 0.45, 'rgba(40,24,10,0.55)', 905);
+      }
+      for (let q = 0; q < steps; q++) {
+        const a = fs[q], c = fs[q + 1];
+        R.poly([v3.lerp(low(a, s), top(a, s), 0.8), v3.lerp(low(c, s), top(c, s), 0.8), top(c, s), top(a, s)], pal.team, pal.teamDark, 906, false);
+        R.seg(top(a, s), top(c, s), 1.1, dark, dark, 907, false);
+      }
+    }
+  }
+  // the stern board, and a deck of planks between the rails
+  const st = [top(-L, -1), top(-L, 1), low(-L, 1), low(-L, -1)];
+  R.poly(st, sternFaces ? '#6a4a2c' : far, far, sternFaces ? 899 : -899);
+  const deck = [];
+  for (const f of fs) deck.push([f, -hullHalf(S, f) * 0.92, H - 0.8]);
+  for (let q = fs.length - 1; q >= 0; q--) deck.push([fs[q], hullHalf(S, fs[q]) * 0.92, H - 0.8]);
+  R.poly(deck, '#b08a5c', '#957248', -800, false);
+  for (let k = -2; k <= 2; k++) R.thin([-L * 0.95, k * S.W * 0.3, H - 0.7], [L * 0.8, k * S.W * 0.3 * 0.6, H - 0.7], 0.35, 'rgba(70,46,24,0.45)', -799);
+  const onDeck = (f, r, z = 0) => [f, r, H - 0.8 + z];
+  // people on board: a body and a head, in the team's colour
+  const sailor = (f, r, hat, lean = 0, bias = 0) => {
+    R.seg(onDeck(f, r, 0.5), onDeck(f + lean, r, 7), 3.2, pal.team, pal.teamDark, bias);
+    R.ball(onDeck(f + lean * 1.2, r, 9), 1.8, '#d9a77a', '#b4875e', bias + 0.1);
+    if (hat) R.ball(onDeck(f + lean * 1.2, r, 10.3), hat, '#8a8e96', '#666a72', bias + 0.2);
+  };
+  // the mast, yard and sail
+  const mast = S.mast, mH = S.mastH;
+  const furled = o.anim === 'death' && f0 >= 3;
+  R.seg(onDeck(mast, 0, 0), onDeck(mast, 0, mH), 1.8, '#5a3a20', '#4a2e18', 0);
+  if (o.type === 'fishingBoat') {
+    // a single slanting sail
+    const bow = [mast + 1, 0, H + mH * 0.95], foot1 = [mast - 0.5, 0, H + 4], foot2 = [mast - S.sailW * 0.8, S.sailW * 0.55, H + 5.5];
+    if (!furled) R.poly([bow, foot1, foot2], '#efe2c2', '#c9bb98', 0.4);
+    R.thin(bow, foot2, 0.8, '#5a3a20', 0.45);
+    if (!furled) R.poly([v3.lerp(bow, foot2, 0.45), v3.lerp(foot1, foot2, 0.5), foot2, v3.lerp(bow, foot2, 0.75)], pal.team, pal.teamDark, 0.42, false);
+    const haul = o.anim === 'work' ? [0, 1.5, 2.5, 1][f0] : 0;
+    sailor(-9, 0.5, 0, o.anim === 'work' ? 1 + haul * 0.4 : 0, 0.2);
+    sailor(8, -0.5, 0, 0, 0.2);
+    if (o.anim === 'work') {
+      // the net goes over the side and comes back up full
+      const sd = nearSide, hand = onDeck(-7 + haul, sd * 1.4, 6), out = [-4 + haul * 0.5, sd * (S.W + 6 - haul), 0.2];
+      R.thin(hand, out, 0.55, '#d8cfb6', 905);
+      R.thin(onDeck(2, sd * S.W * 0.8, 4), [3, sd * (S.W + 5 - haul * 0.6), 0.2], 0.55, '#d8cfb6', 905);
+      R.poly([out, [3, sd * (S.W + 5 - haul * 0.6), 0.2], [2, sd * (S.W + 7.5 - haul), 0.1], [-3, sd * (S.W + 8 - haul), 0.1]], 'rgba(220,212,186,0.55)', 'rgba(220,212,186,0.55)', 904, false);
+    } else {
+      // a coiled net and a basket of fish on deck
+      R.ball(onDeck(-3, -1.5, 1), 2, '#c8bd9e', '#a89d7e', 0.1);
+      R.ball(onDeck(-1.5, 2, 1), 1.6, '#8a6440', '#6a4a2c', 0.1);
+    }
+  } else {
+    // a square sail on a yard, in the team's colours
+    const yz = H + mH * 0.9, hw = S.sailW / 2, bulge = o.anim === 'walk' ? 2.2 : 1.2, ca = Math.cos(0.5), sa = Math.sin(0.5);
+    // the yard is braced round at an angle, so the sail shows from every side
+    const sp = (b, r, z) => [mast + b + r * sa, r * ca, z];
+    R.seg(sp(0, -hw - 1, yz), sp(0, hw + 1, yz), 1.4, '#5a3a20', '#4a2e18', 0.3);
+    if (!furled) {
+      const lowZ = H + mH * 0.32, rows = 4;
+      for (let q = 0; q < rows; q++) {
+        const z1 = yz - ((yz - lowZ) * q) / rows, z2 = yz - ((yz - lowZ) * (q + 1)) / rows, b1 = bulge * Math.sin(((q + 0.5) / rows) * Math.PI);
+        const stripe = o.type === 'warGalley' ? q === 1 || q === 2 : q % 2 === 0;
+        R.poly([sp(b1, -hw, z1), sp(b1, hw, z1), sp(b1, hw, z2), sp(b1, -hw, z2)], stripe ? pal.team : '#efe2c2', stripe ? pal.teamDark : '#c9bb98', 0.35 + q * 0.001, false);
+      }
+      if (o.type === 'warGalley') R.ball(sp(bulge + 0.2, 0, (yz + lowZ) / 2), 2.6, '#f4d77a', '#c8aa52', 0.4, false);
+    }
+    R.thin([mast, 0, H + mH + 0.5], [L * 0.95, 0, H + S.sheer + 1], 0.45, '#4a3420', 0.2);
+    R.thin([mast, 0, H + mH + 0.5], [-L * 0.95, 0, H + S.sheer + 1], 0.45, '#4a3420', 0.2);
+    // a pennant at the masthead
+    const fl = o.anim === 'walk' ? 1.5 : 0.6;
+    R.poly([[mast, 0, H + mH + 1], [mast - 6, fl, H + mH], [mast, 0, H + mH - 2]], pal.team, pal.teamDark, 0.5, false);
+  }
+  if (o.type === 'warGalley') {
+    // a bronze ram at the bow, a raised fighting deck at the stern, shields along the rails, oars
+    R.seg([L * 0.92, 0, 1.2], [L + 5, 0, 0.6], 2.4, '#b48a44', '#8a6830', 950);
+    R.poly([onDeck(-L * 0.95, -S.W * 0.55, 0), onDeck(-L * 0.6, -S.W * 0.8, 0), onDeck(-L * 0.6, S.W * 0.8, 0), onDeck(-L * 0.95, S.W * 0.55, 0)].map((p) => [p[0], p[1], p[2] + 3.2]), '#8a6440', '#6a4a2c', -700, false);
+    const row = o.anim === 'walk' ? Math.sin((f0 / 4) * TAU) : 0;
+    for (const s of [-nearSide, nearSide]) {
+      const near = s === nearSide;
+      for (let k = 0; k < 6; k++) {
+        const f = -L * 0.55 + k * (L * 0.24), w = hullHalf(S, f);
+        const pin = [f, s * w, H + 0.4], blade = [f + row * 4.5, s * (w + 11), row > 0 ? 1.2 : -0.2];
+        R.thin(pin, blade, 0.9, '#c8a878', near ? 960 : -950);
+        R.seg(v3.lerp(pin, blade, 0.85), blade, 1.8, '#a8865a', '#a8865a', near ? 961 : -949, false);
+        if (k < 5) R.ball([f + L * 0.12, s * hullHalf(S, f + L * 0.12) * 1.02, H + 1.4], 1.9, k % 2 ? pal.team : pal.teamLight, pal.teamDark, near ? 962 : -948, near);
+      }
+    }
+    const draw = o.anim === 'attack' ? [0, 0.8, 1.4, 0.4, 0][f0] : 0;
+    sailor(-L * 0.8, 0, 1.5, -0.3, 0.2);
+    sailor(L * 0.55, -1.2, 1.5, draw, 0.2);
+    if (o.anim === 'attack' && f0 < 4) R.thin(onDeck(L * 0.55 + 2, -2.6, 9), onDeck(L * 0.55 + 4.4, -0.2, 6.5), 0.7, '#5a3a20', 0.3);
+  } else if (o.type === 'transportShip') {
+    // a raised castle at the stern and those on board
+    R.poly([[-L * 0.98, -S.W * 0.6, H + 5], [-L * 0.62, -S.W * 0.86, H + 5], [-L * 0.62, S.W * 0.86, H + 5], [-L * 0.98, S.W * 0.6, H + 5]], '#8a6440', '#6a4a2c', -700, false);
+    for (const s of [-1, 1]) R.poly([[-L * 0.98, s * S.W * 0.6, H], [-L * 0.62, s * S.W * 0.86, H], [-L * 0.62, s * S.W * 0.86, H + 5], [-L * 0.98, s * S.W * 0.6, H + 5]], s === nearSide ? '#7a5634' : '#5a3e22', '#5a3e22', s === nearSide ? 908 : -890);
+    sailor(-L * 0.8, 0, 0, 0, 0.2);
+    const load = o.load || 0;
+    if (!load) {
+      for (const [f, r] of [[6, -2.5], [9, 1.8], [-2, 3]]) { R.seg(onDeck(f, r, 0.2), onDeck(f, r, 3.6), 3.4, '#8a6440', '#6a4a2c', 0.1); R.thin(onDeck(f - 1.6, r, 1.8), onDeck(f + 1.6, r, 1.8), 0.4, dark, 0.15); }
+    } else {
+      for (let k = 0; k < load; k++) {
+        const f = 13 - (k % 4) * 5.4 + (((k / 4) | 0) % 2) * 1.5, r = (((k / 4) | 0) - 1) * 3.4 + (k % 2 ? 0.6 : -0.6);
+        R.seg(onDeck(f, r, 0.5), onDeck(f, r, 5.6), 2.8, k % 3 ? pal.team : pal.teamDark, pal.teamDark, 0.15);
+        R.ball(onDeck(f, r, 7.2), 1.6, '#d9a77a', '#b4875e', 0.2);
+        if (k % 2 === 0) R.ball(onDeck(f, r, 8.2), 1.5, '#8a8e96', '#666a72', 0.25);
+      }
+    }
+  }
+  R.end(g);
+}
+
 /* ---------- frame lookup ---------- */
 const UnitArt = {
   clock: 0,
   init() {
-    if (this.human) { this.human.clear(); this.horse.clear(); this.beast.clear(); this.sil.clear(); this.siege.clear(); }
+    if (this.human) { this.human.clear(); this.horse.clear(); this.beast.clear(); this.sil.clear(); this.siege.clear(); this.ship.clear(); }
     this.human = new SpriteAtlas(48, 48, 24, 41, 9);
     this.horse = new SpriteAtlas(64, 60, 32, 50, 4);
     this.siege = new SpriteAtlas(130, 128, 65, 100, 4);
+    this.ship = new SpriteAtlas(128, 118, 64, 88, 5);
     this.beast = new SpriteAtlas(44, 40, 22, 32, 3);
     this.sil = new SpriteAtlas(60, 56, 30, 47, 2);
     this.shadow = makeShadowBlob(10, 4.2, 0.36, 3);
@@ -1205,6 +1368,14 @@ const UnitArt = {
       return this.keep(u, this.beast.get(key, (g, ax, ay) => drawAnimal(g, ax, ay, { type: u.type, anim: a, frame: f, dir: u.dir, variant: u.variant, owned, team: owned ? world.players[u.owner].color.main : '' }), this.clock, this.last(u, key)));
     }
     const def = CONFIG.units[u.type];
+    if (def && def.naval) {
+      const a = anim === 'death' || anim === 'walk' || anim === 'attack' ? anim : anim === 'fish' ? 'work' : 'idle';
+      const n = SHIP_ANIMS[a], fps = a === 'walk' ? 4 : a === 'idle' ? 0.8 : a === 'work' ? 2.5 : a === 'attack' ? 8 : 6 / CONFIG.naval.sinkSeconds;
+      const f = a === 'death' || a === 'attack' ? Math.min(n - 1, Math.floor(u.at * fps)) : Math.floor(u.at * fps) % n;
+      const load = u.cargo ? u.cargo.length : 0;
+      const key = `b|${u.type}|${col}|${load}|${a}|${u.dir}|${f}`;
+      return this.keep(u, this.ship.get(key, (g, ax, ay) => drawShip(g, ax, ay, { type: u.type, color: col, anim: a, frame: f, dir: u.dir, load }), this.clock, this.last(u, key)));
+    }
     if (def && def.siege) {
       const a = anim === 'attack' || anim === 'death' || anim === 'walk' || anim === 'pack' ? anim : 'idle';
       const n = SIEGE_ANIMS[a], fps = a === 'walk' ? 8 : a === 'attack' ? 8 : a === 'pack' ? 6 / (def.packSeconds || 1) * 0.9 : 5;
@@ -1241,9 +1412,9 @@ const UnitArt = {
   },
   keep(u, cell) { if (cell.key !== null) { u.cell = cell; u.cellKey = cell.key; } return cell; },
   /** Called once per screen refresh: how many new frames each sheet may draw. */
-  refresh() { this.human.budget = 10; this.horse.budget = 6; this.beast.budget = 6; this.sil.budget = 4; this.siege.budget = 4; },
-  unlimited() { this.human.budget = this.horse.budget = this.beast.budget = this.sil.budget = this.siege.budget = Infinity; },
-  atlasOf(u) { const d = CONFIG.units[u.type]; return u.animal ? this.beast : d && d.siege ? this.siege : d && d.cavalry ? this.horse : this.human; },
+  refresh() { this.human.budget = 10; this.horse.budget = 6; this.beast.budget = 6; this.sil.budget = 4; this.siege.budget = 4; this.ship.budget = 4; },
+  unlimited() { this.human.budget = this.horse.budget = this.beast.budget = this.sil.budget = this.siege.budget = this.ship.budget = Infinity; },
+  atlasOf(u) { const d = CONFIG.units[u.type]; return u.animal ? this.beast : d && d.naval ? this.ship : d && d.siege ? this.siege : d && d.cavalry ? this.horse : this.human; },
   /** A flat team-coloured copy of a frame, shown when the unit is behind a building. */
   silhouette(cell, atlas, color) {
     const key = `${cell.key}|${color}`, sil = this.sil;
@@ -1262,6 +1433,10 @@ const UnitArt = {
       g.setTransform(k, 0, 0, k, 0, 0);
       const owned = u.type === 'sheep' && u.owner >= 0 && !u.carcass;
       drawAnimal(g, W / k / 2 - 1, H / k * 0.72, { type: u.type, anim: u.carcass ? 'dead' : 'idle', frame: 1, dir: 1, variant: u.variant, owned, team: owned ? world.players[u.owner].color.main : '' });
+    } else if (CONFIG.units[u.type] && CONFIG.units[u.type].naval) {
+      const k = W / (u.type === 'fishingBoat' ? 56 : 88);
+      g.setTransform(k, 0, 0, k, 0, 0);
+      drawShip(g, W / k / 2, H / k * 0.74, { type: u.type, color: col, anim: 'idle', frame: 0, dir: 1, load: u.cargo ? u.cargo.length : 0 });
     } else if (CONFIG.units[u.type] && CONFIG.units[u.type].siege) {
       const k = W / (u.type === 'trebuchet' && u.packed === false ? 62 : 52) / SIEGE_SCALE[u.type];
       g.setTransform(k, 0, 0, k, 0, 0);

@@ -6,7 +6,7 @@ const TPS = CONFIG.sim.ticksPerSecond, DT = 1 / TPS;
 const RES_TYPES = { tree: 1, gold: 1, stone: 1, berry: 1, fish: 1 };
 const JOB_OF = { tree: 'chop', gold: 'mine', stone: 'mine', berry: 'forage', fish: 'fish' };
 const RATE_OF = { tree: 'chop', gold: 'gold', stone: 'stone', berry: 'forage', fish: 'fish' };
-const UNIT_HIT = { king: [-9, -32, 9, 3], claymore: [-9, -30, 9, 3], riverguard: [-10, -31, 10, 3], arbalester: [-9, -29, 9, 3], lancer: [-15, -42, 15, 4], monk: [-9, -29, 9, 3], swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
+const UNIT_HIT = { fishingBoat: [-30, -50, 30, 11], warGalley: [-46, -84, 46, 15], transportShip: [-46, -80, 46, 15], king: [-9, -32, 9, 3], claymore: [-9, -30, 9, 3], riverguard: [-10, -31, 10, 3], arbalester: [-9, -29, 9, 3], lancer: [-15, -42, 15, 4], monk: [-9, -29, 9, 3], swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
   lightRider: [-14, -38, 14, 4], knight: [-15, -40, 15, 4], paladin: [-15, -41, 15, 4], horseArcher: [-14, -38, 14, 4],
   batteringRam: [-26, -30, 26, 7], catapult: [-25, -34, 25, 7], trebuchet: [-36, -58, 36, 8], villager: [-8, -27, 8, 3], militia: [-9, -28, 9, 3], spearman: [-9, -30, 9, 3], archer: [-9, -28, 9, 3], skirmisher: [-9, -28, 9, 3], scout: [-14, -38, 14, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
 
@@ -19,7 +19,7 @@ class Unit {
       order: null, target: -1, job: '', carry: 0, carryRes: '', workAcc: 0, last: null,
       path: null, pi: 0, goal: null, waiting: false, queued: false, stuck: 0, bestD: 1e9, repaths: 0, navVer: 0, partial: false, group: null,
       vx: 0, vy: 0, ox: 0, oy: 0, cool: 0, home: null, wanderT: 0, angry: -1, calmT: 0, attackers: null, retarget: 0,
-      inside: -1, stance: 'aggressive', formation: 'line', hurtAt: -1e9, scanT: 0, lastAttacker: -1, striking: -1, guard: null,
+      inside: -1, stance: 'aggressive', formation: 'line', hurtAt: -1e9, scanT: 0, lastAttacker: -1, striking: -1, guard: null, naval: false,
     }, p);
   }
   get alive() { return !this.dead && !this.carcass && this.state !== 'dying'; }
@@ -44,23 +44,44 @@ class Unit {
 }
 
 /* ------------------------------ walkable grid ------------------------------ */
-/* Gates: an open gate's tiles are walkable, but only for its owner. Nav.who says whose person is
+/* Two layers: the land, where people walk (shallow water too, slowly), and the water, where ships sail.
+   Nav.L is the layer in use; ships switch to the water layer while they think, move and plan routes,
+   so the same route and movement code serves both.
+   Gates: an open gate's tiles are walkable, but only for its owner. Nav.who says whose person is
    moving or looking for a route right now (-1: nobody in particular, so gates count as open). */
 const Nav = {
-  N: 0, map: null, walk: null, comp: null, dirty: true, ver: 0, stack: null, gate: null, who: -1,
+  N: 0, map: null, stack: null, who: -1, land: null, sea: null, L: null,
+  get walk() { return this.L.walk; },
+  get comp() { return this.L.comp; },
+  get gate() { return this.L.gate; },
+  get dirty() { return this.L.dirty; },
+  set dirty(v) { this.L.dirty = v; },
+  get ver() { return this.L.ver; },
+  set ver(v) { this.L.ver = v; },
+  layer(N) { return { walk: new Uint8Array(N * N), comp: new Int32Array(N * N), gate: new Int8Array(N * N), size: [], dirty: true, ver: 0 }; },
   init(map) {
     this.map = map; const N = (this.N = map.N);
-    this.walk = new Uint8Array(N * N); this.comp = new Int32Array(N * N); this.stack = new Int32Array(N * N); this.gate = new Int8Array(N * N);
+    this.land = this.layer(N); this.sea = this.layer(N); this.L = this.land;
+    this.stack = new Int32Array(N * N);
     for (let k = 0; k < N * N; k++) this.refresh(k);
-    this.dirty = true; this.ver = 0;
+    for (const L of [this.land, this.sea]) { L.dirty = true; L.ver = 0; }
   },
+  /** The layer a unit moves on: ships on the water, everyone else on the land. */
+  of(u) { return u && u.naval ? this.sea : this.land; },
+  /** Switches layer; returns the one in use before, to switch back to. */
+  use(L) { const was = this.L; this.L = L; return was; },
   /** Re-reads one tile after a tree, mine or building appears or goes. */
   refresh(k) {
-    const t = this.map.terrain[k], prev = this.walk[k];
-    const w = t === T.DEEP || (this.map.blocker[k] >= 0 && !this.gate[k]) ? 0 : t === T.SHALLOW ? 2 : 1;
-    this.walk[k] = w;
-    if (prev !== w) { this.dirty = true; if (!w) this.ver++; }
+    const t = this.map.terrain[k], b = this.map.blocker[k], L = this.land, S = this.sea;
+    const w = t === T.DEEP || (b >= 0 && !L.gate[k]) ? 0 : t === T.SHALLOW ? 2 : 1;
+    if (L.walk[k] !== w) { L.walk[k] = w; L.dirty = true; if (!w) L.ver++; }
+    const s = t <= T.SHALLOW && b < 0 ? 1 : 0;
+    if (S.walk[k] !== s) { S.walk[k] = s; S.dirty = true; if (!s) S.ver++; }
   },
+  /** How many tiles a connected patch of a layer has. */
+  patchSize(L, c) { const was = this.use(L); this.components(); this.use(was); return c >= 0 ? L.size[c] || 0 : 0; },
+  /** The patch a tile belongs to in a layer (-1: blocked there). */
+  patchOf(L, k) { const was = this.use(L); const c = this.components()[k]; this.use(was); return c; },
   ok(i, j) {
     if (i < 0 || j < 0 || i >= this.N || j >= this.N) return false;
     const k = j * this.N + i, g = this.gate[k];
@@ -77,22 +98,24 @@ const Nav = {
     const N = this.N, open = !b.dead && b.progress >= 1 && !b.locked;
     for (let j = b.j; j < b.j + b.h; j++) for (let i = b.i; i < b.i + b.w; i++) {
       const k = j * N + i;
-      this.gate[k] = open ? b.owner + 1 : 0;
+      this.land.gate[k] = open ? b.owner + 1 : 0;
       this.refresh(k);
     }
-    this.dirty = true;
+    this.land.dirty = true;
   },
   /** Which connected patch of walkable ground each tile belongs to (flood fill, same moves as A*). */
   components() {
-    if (!this.dirty) return this.comp;
-    const N = this.N, walk = this.walk, comp = this.comp, st = this.stack;
+    const L = this.L;
+    if (!L.dirty) return L.comp;
+    const N = this.N, walk = L.walk, comp = L.comp, st = this.stack, size = (L.size = []);
     comp.fill(-1);
     let id = 0;
     for (let s = 0; s < N * N; s++) {
       if (!walk[s] || comp[s] >= 0) continue;
-      let top = 0; st[top++] = s; comp[s] = id;
+      let top = 0; st[top++] = s; comp[s] = id; size[id] = 0;
       while (top) {
         const k = st[--top], i = k % N, j = (k / N) | 0;
+        size[id]++;
         for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
           if (!di && !dj) continue;
           const ni = i + di, nj = j + dj;
@@ -105,7 +128,7 @@ const Nav = {
       }
       id++;
     }
-    this.dirty = false;
+    L.dirty = false;
     return comp;
   },
   /** The walkable tile nearest a point, optionally only in one patch. */
@@ -168,7 +191,8 @@ const Paths = {
   },
   solve(u) {
     Nav.who = u.owner >= 0 ? u.owner : -2;
-    try { return this.solveFor(u); } finally { Nav.who = -1; }
+    const was = Nav.use(Nav.of(u));
+    try { return this.solveFor(u); } finally { Nav.who = -1; Nav.use(was); }
   },
   solveFor(u) {
     const N = Nav.N, comp = Nav.components(), goal = u.goal, R = u.radius;
@@ -325,13 +349,14 @@ const Sim = {
     const units = world.units;
     for (let q = 0; q < units.length; q++) { const u = units[q]; u.px = u.x; u.py = u.y; u.vx = u.vy = 0; u.ox = u.oy = 0; }
     this.buildGrid(world);
-    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; this.think(world, u); }
-    Nav.who = -1;
+    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.think(world, u); }
+    Nav.who = -1; Nav.L = Nav.land;
     Build.step(world);
     AI.step(world);
     this.separate(world);
-    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; this.integrate(world, u); }
-    Nav.who = -1;
+    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.integrate(world, u); }
+    Nav.who = -1; Nav.L = Nav.land;
+    Ships.step(world);
     this.updateShots(world);
     if (world.tick % 10 === 0) this.claimSheep(world);
     if (world.tick % CONFIG.fog.updateTicks === 0) Fog.update(world);
@@ -385,6 +410,7 @@ const Sim = {
       case 'dying':
         u.timer -= DT;
         if (u.timer <= 0) {
+          if (u.naval) { u.gone = true; return; }      // a sunk ship leaves nothing behind
           if (u.animal) { u.carcass = true; u.state = 'carcass'; u.anim = 'dead'; u.amount = u.maxAmount = CONFIG.animals[u.type].food; u.owner = -1; }
           else { u.state = 'corpse'; u.timer = CONFIG.timing.corpseSeconds; }
         }
@@ -420,6 +446,8 @@ const Sim = {
       case 'farm': this.doFarm(world, u); break;
       case 'heal': this.doHeal(world, u); break;
       case 'convert': this.doConvert(world, u); break;
+      case 'board': this.doBoard(world, u); break;
+      case 'unload': this.doUnload(world, u); break;
       default: this.idle(u);
     }
   },
@@ -496,7 +524,7 @@ const Sim = {
     if (u.state === 'toDrop') { this.doDrop(world, u, false); return; }
     const res = RES_OF[t.carcass ? 'carcass' : t.type];
     if (u.carry > 0 && u.carryRes !== res) { u.carry = 0; u.carryRes = ''; }
-    if (u.carry >= Stats.carry(world, u.owner)) { this.startDrop(world, u); return; }
+    if (u.carry >= this.carryCap(world, u)) { this.startDrop(world, u); return; }
     if (this.inReach(u, t, u.state === 'work' ? 0.6 : 0)) {
       if (u.state !== 'work') { u.state = 'work'; u.workAcc = 0; u.path = null; u.waiting = false; u.repaths = 0; }
       this.work(world, u, t, res);
@@ -504,7 +532,7 @@ const Sim = {
     }
     if (u.state !== 'toRes' || (!u.path && !u.waiting)) {
       u.state = 'toRes';
-      Paths.request(u, this.goalFor(t));
+      Paths.request(u, this.goalFor(t, u));
       return;
     }
     const r = this.follow(world, u);
@@ -512,19 +540,19 @@ const Sim = {
       if (this.inReach(u, t, 0.5)) { u.state = 'work'; u.workAcc = 0; u.path = null; u.repaths = 0; return; }
       // all the places next to it are taken: try a less crowded one of the same kind first
       if (r === 'stuck' || u.repaths >= 1) { const alt = this.lessCrowded(world, u, t); if (alt) { u.order = { type: 'gather', target: alt.id }; u.state = 'idle'; u.path = null; u.repaths = 0; return; } }
-      if (u.repaths < CONFIG.path.repathLimit && !u.unreachable) { u.repaths++; Paths.request(u, this.goalFor(t)); return; }
+      if (u.repaths < CONFIG.path.repathLimit && !u.unreachable) { u.repaths++; Paths.request(u, this.goalFor(t, u)); return; }
       // cannot get there: try another of the same kind, else stop
       u.repaths = 0;
       if (!this.findNext(world, u, t)) { u.order = null; this.idle(u); }
     }
   },
-  goalFor(t) {
-    if (t.kind === KIND.FISH) return { kind: 'near', x: t.x, y: t.y, r: CONFIG.gather.fishReach };
+  goalFor(t, u) {
+    if (t.kind === KIND.FISH) return { kind: 'near', x: t.x, y: t.y, r: u && u.naval ? CONFIG.gather.boatReach : CONFIG.gather.fishReach };
     if (t.kind === KIND.UNIT) return { kind: 'near', x: t.x, y: t.y, r: 0.6 };
     return { kind: 'rect', i0: t.i, j0: t.j, w: t.w, h: t.h };
   },
   inReach(u, t, extra = 0) {
-    if (t.kind === KIND.FISH) return Math.hypot(u.x - t.x, u.y - t.y) <= CONFIG.gather.fishReach + 0.25 + extra;
+    if (t.kind === KIND.FISH) return Math.hypot(u.x - t.x, u.y - t.y) <= (u.naval ? CONFIG.gather.boatReach : CONFIG.gather.fishReach) + 0.25 + extra;
     if (t.kind === KIND.UNIT) return Math.hypot(u.x - t.x, u.y - t.y) <= 0.75 + extra;
     return rectDist(u.x, u.y, t.i, t.j, t.w, t.h) <= CONFIG.gather.reach + u.radius + extra;
   },
@@ -536,10 +564,10 @@ const Sim = {
     this.setAnim(u, jobAnim);
     if (t.type === 'tree' && !t.felled) world.fellTree(t);
     this.workSound(u, jobAnim, before);
-    const rate = Stats.rate(world, u.owner, t.carcass ? 'butcher' : RATE_OF[t.type]);
+    const rate = Stats.rate(world, u.owner, u.naval ? 'boatFish' : t.carcass ? 'butcher' : RATE_OF[t.type]);
     u.workAcc += rate * DT;
     if (u.workAcc >= 1) {
-      const cap = Stats.carry(world, u.owner);
+      const cap = this.carryCap(world, u);
       const take = Math.min(Math.floor(u.workAcc), t.amount, cap - u.carry);
       u.workAcc -= Math.floor(u.workAcc);
       t.amount -= take; u.carry += take; u.carryRes = res;
@@ -563,11 +591,13 @@ const Sim = {
     const a = (before % period) / period, b = (u.at % period) / period;
     if ((a < hitAt && b >= hitAt) || (b < a && (a < hitAt || b >= hitAt))) Game.sfx(anim === 'chop' ? 'chop' : anim === 'mine' ? (u.carryRes === 'gold' || (u.last && u.last.type === 'gold') ? 'mineGold' : 'mine') : anim === 'forage' ? 'forage' : 'butcher', u);
   },
+  /** How much a gatherer can hold: villagers (with upgrades) or a fishing boat's hold. */
+  carryCap(world, u) { return u.naval ? CONFIG.units[u.type].carry : Stats.carry(world, u.owner); },
   startDrop(world, u) {
     const want = u.order && u.order.type === 'drop' && u.order.at >= 0 ? world.entities[u.order.at] : null;
-    const d = want && !want.dead && world.accepts(want, u.carryRes) ? want : world.dropoffFor(u.owner, u.carryRes, u.x, u.y);
+    const d = want && !want.dead && world.accepts(want, u.carryRes) && (!u.naval || Ships.dockReach(world, u, want)) ? want : world.dropoffFor(u.owner, u.carryRes, u.x, u.y, u);
     if (!d) {
-      if (u.owner === 0) Game.notify('A villager has nowhere to drop off what they carry.');
+      if (u.owner === 0) Game.notify(u.naval ? 'A fishing boat has no Dock it can sail to with its fish.' : 'A villager has nowhere to drop off what they carry.');
       u.order = null; this.idle(u);
       return;
     }
@@ -725,11 +755,12 @@ const Sim = {
   kill(world, u) {
     if (!u.alive) return;
     u.hp = 0; u.order = null; u.path = null; u.waiting = false;
-    u.state = 'dying'; u.timer = CONFIG.timing.dyingSeconds; u.anim = 'death'; u.at = 0; u.striking = -1;
+    u.state = 'dying'; u.timer = u.naval ? CONFIG.naval.sinkSeconds : CONFIG.timing.dyingSeconds; u.anim = 'death'; u.at = 0; u.striking = -1;
     if (!u.animal) {
       u.dead = true;
       if (u.owner >= 0) { if (!CONFIG.units[u.type].noPop) world.players[u.owner].pop--; world.players[u.owner].losses++; }
-      if (u.owner >= 0) Game.sfx(isMilitaryType(u.type) ? 'dieSoldier' : 'die', u);
+      if (u.owner >= 0) Game.sfx(u.naval ? 'sink' : isMilitaryType(u.type) ? 'dieSoldier' : 'die', u);
+      if (u.cargo && u.cargo.length) Ships.drown(world, u);
       if (u.owner === 0) Game.unitLost(u);
     } else Game.sfx(u.type === 'boar' ? 'grunt' : 'thud', u);
     const s = world.selection.indexOf(u.id);
@@ -859,6 +890,7 @@ const Sim = {
         for (let r = this.head[j * N + i]; r >= 0; r = this.nextU[r]) {
           if (r === q) continue;
           const v = units[r];
+          if (u.naval !== v.naval) continue;
           let dx = u.x - v.x, dy = u.y - v.y;
           const minD = (u.radius + v.radius) * (u.animal || v.animal ? 1 : sp / 0.4);
           const d2 = dx * dx + dy * dy;
@@ -958,6 +990,13 @@ const Orders = {
   /** Sends a group to a point: one shared route, then a loose block of places around the point. */
   move(world, units, x, y) {
     if (!units.length) return;
+    // ships go by water and walkers by land: a mixed group is sent as two groups
+    const ships = units.filter((u) => u.naval);
+    if (ships.length && ships.length < units.length) { this.move(world, units.filter((u) => !u.naval), x, y); this.move(world, ships, x, y); return; }
+    const was = Nav.use(ships.length ? Nav.sea : Nav.land);
+    try { this.moveOn(world, units, x, y); } finally { Nav.use(was); }
+  },
+  moveOn(world, units, x, y) {
     const comp = Nav.components(), N = Nav.N;
     let cx = 0, cy = 0;
     for (const u of units) { cx += u.x; cy += u.y; }
@@ -1030,7 +1069,7 @@ const Orders = {
   },
   gather(world, units, target) {
     const per = { tree: 2, gold: 3, stone: 3, berry: 2, fish: 2 }[target.type] || 99;
-    const vills = units.filter((u) => u.type === 'villager');
+    const vills = units.filter((u) => u.type === 'villager' || (u.type === 'fishingBoat' && target.type === 'fish'));
     let k = 0;
     for (const u of vills) {
       this.reset(u);
@@ -1052,7 +1091,7 @@ const Orders = {
   drop(world, units, at = -1) {
     let n = 0;
     for (const u of units) {
-      if (u.type !== 'villager' || u.carry <= 0) continue;
+      if ((u.type !== 'villager' && u.type !== 'fishingBoat') || u.carry <= 0) continue;
       const resume = u.order && u.order.type === 'gather' ? u.order : u.order && u.order.type === 'drop' ? u.order.resume : null;
       this.reset(u);
       u.order = { type: 'drop', resume, at };
@@ -1068,7 +1107,8 @@ Object.assign(World.prototype, {
   addUnit(type, owner, x, y, props = {}) {
     const A = CONFIG.animals[type], def = A || CONFIG.units[type];
     const speed = A ? def.speed : Stats.unitSpeed(this, owner, type), hp = A ? def.hp : Stats.unitHp(this, owner, type);
-    const u = new Unit(Object.assign({ type, owner, animal: !!A, x, y, px: x, py: y, hp, maxHp: hp, speed, radius: def.radius || 0.25 }, props));
+    const u = new Unit(Object.assign({ type, owner, animal: !!A, x, y, px: x, py: y, hp, maxHp: hp, speed, radius: def.radius || 0.25, naval: !A && !!def.naval }, props));
+    if (def.carries) u.cargo = [];
     if (def.packSeconds) { u.packed = true; u.packT = 0; }
     u.id = this.entities.length;
     this.entities.push(u); this.units.push(u);
@@ -1132,10 +1172,12 @@ Object.assign(World.prototype, {
     pl.stats.gathered[res] += n;
   },
   accepts(b, res) { const def = CONFIG.buildings[b.type]; return b.progress >= 1 && (b.type === 'townHall' || !!(def.dropoff && def.dropoff.includes(res))); },
-  dropoffFor(owner, res, x, y) {
+  /** The nearest building that takes res; for a boat (who), only a Dock it can sail to. */
+  dropoffFor(owner, res, x, y, who = null) {
     let best = null, bestD = Infinity;
     for (const b of this.buildings) {
       if (b.dead || b.owner !== owner || !this.accepts(b, res)) continue;
+      if (who && who.naval && !Ships.dockReach(this, who, b)) continue;
       const d = rectDist(x, y, b.i, b.j, b.w, b.h);
       if (d < bestD) { bestD = d; best = b; }
     }

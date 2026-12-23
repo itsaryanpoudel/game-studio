@@ -59,6 +59,7 @@ const Build = {
   /** Can this building go with its top corner on tile (i, j)? '' if so, else the reason.
       bad[] (optional) gets 1 for every tile that is in the way, row by row. */
   check(world, type, i, j, bad, owner = 0) {
+    if (CONFIG.buildings[type].onWater) return this.checkWater(world, type, i, j, bad, owner);
     const [w, h] = CONFIG.buildings[type].size, map = world.map, N = map.N, V = N + 1;
     let why = '';
     const flag = (q, r) => { if (bad) bad[q] = 1; if (!why) why = r; };
@@ -81,6 +82,35 @@ const Build = {
       if (a >= i && a < i + w && b >= j && b < j + h) flag((b - j) * w + (a - i), 'Something is in the way.');
     }
     return why;
+  },
+  /** A Dock: every tile in the water (not on a river crossing), with the shore beside it for its builders
+      and open water beside it, big enough for boats to sail. */
+  checkWater(world, type, i, j, bad, owner = 0) {
+    const [w, h] = CONFIG.buildings[type].size, map = world.map, N = map.N, M = CONFIG.naval;
+    let why = '';
+    const flag = (q, r) => { if (bad) bad[q] = 1; if (!why) why = r; };
+    if (bad) for (let q = 0; q < w * h; q++) bad[q] = 0;
+    for (let b = j, q = 0; b < j + h; b++) for (let a = i; a < i + w; a++, q++) {
+      if (a < 1 || b < 1 || a > N - 2 || b > N - 2) { flag(q, 'Too close to the edge of the map.'); continue; }
+      const k = b * N + a;
+      if (Fog.on && !Fog.explored(owner, k)) { flag(q, 'You have not explored this ground yet.'); continue; }
+      if (map.terrain[k] > T.SHALLOW) { flag(q, 'A Dock must stand in the water, right next to the shore.'); continue; }
+      if (map.ford[k]) { flag(q, 'A Dock cannot block a river crossing.'); continue; }
+      if (map.blocker[k] >= 0) { flag(q, 'Something is in the way.'); continue; }
+      const f = map.anchor[k] >= 0 ? world.entities[map.anchor[k]] : null;
+      if (f && f.kind === KIND.FISH && !f.dead && f.amount > 0) { flag(q, 'A Dock cannot be built over fish.'); continue; }
+    }
+    if (why) return why;
+    let shore = false, open = false;
+    for (let b = j - 1; b <= j + h; b++) for (let a = i - 1; a <= i + w; a++) {
+      if ((b >= j && b < j + h && a >= i && a < i + w) || !map.inside(a, b)) continue;
+      const k = b * N + a, corner = (a === i - 1 || a === i + w) && (b === j - 1 || b === j + h);
+      if (map.terrain[k] > T.SHALLOW) { if (!corner && Nav.land.walk[k]) shore = true; continue; }
+      if (map.blocker[k] < 0 && Nav.patchSize(Nav.sea, Nav.patchOf(Nav.sea, k)) >= M.minWater) open = true;
+    }
+    if (!shore) return 'A Dock must touch the shore, so villagers can reach it to build.';
+    if (!open) return 'A Dock needs open water beside it, wide enough for boats to sail.';
+    return '';
   },
   /** Pays for and lays a foundation. Returns the new building, or null if it can't go there. */
   place(world, type, i, j, owner) {
@@ -453,6 +483,10 @@ const Production = {
   },
   /** A new unit steps out on the side that faces the rally point (or the front), then heads there. */
   spawn(world, b, type) {
+    const was = Nav.use(CONFIG.units[type].naval ? Nav.sea : Nav.land);
+    try { return this.spawnOn(world, b, type); } finally { Nav.use(was); }
+  },
+  spawnOn(world, b, type) {
     const r = b.rally, tx = r ? r.x : b.x + 1, ty = r ? r.y : b.y + 1;
     let dx = tx - b.x, dy = ty - b.y;
     const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
@@ -464,13 +498,14 @@ const Production = {
     const u = world.addUnit(type, b.owner, x, y, { sex: type === 'villager' && h >= 0.5 ? 1 : 0, look: Math.floor(h * 97) % 4, dir });
     const ps = world.players[b.owner].stats;
     if (type === 'villager') ps.villagers++; else ps.trained++;
-    if (b.owner === 0) { Game.sfx(type === 'villager' ? 'ready' : 'readySoldier', b); Tutorial.event('trained'); }
+    if (b.owner === 0) { Game.sfx(type === 'villager' ? 'ready' : CONFIG.units[type].naval ? 'readyShip' : 'readySoldier', b); Tutorial.event('trained'); }
     if (r) this.sendToRally(world, u, r);
     return u;
   },
   sendToRally(world, u, r) {
     const t = r.target >= 0 ? world.entities[r.target] : null;
     if (t && Combat.canAttack(u) && u.type !== 'villager' && Combat.valid(world, u, t) && !t.animal) { Orders.attack(world, [u], t); return; }
+    if (t && u.type === 'fishingBoat' && t.kind === KIND.FISH && !t.dead && t.amount > 0) { Orders.gather(world, [u], t); return; }
     if (t && u.type === 'villager') {
       if (t.kind === KIND.BUILDING) {
         if (!t.dead && t.owner === u.owner) {

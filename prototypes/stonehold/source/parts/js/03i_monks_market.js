@@ -17,7 +17,7 @@ const Monks = {
   canConvert(world, m, t) {
     if (!t || t.gone || t.kind !== KIND.UNIT || t.animal || !t.alive || t.inside >= 0 || !Combat.enemies(m.owner, t.owner)) return false;
     const d = CONFIG.units[t.type];
-    if (!d || d.king) return false;
+    if (!d || d.king || d.naval) return false;
     return Fog.sees(m.owner, t.x, t.y) || Math.hypot(t.x - m.x, t.y - m.y) < 1.5;
   },
   /** Every tick, before the order: faith comes back; an idle monk looks for someone to help or win over. */

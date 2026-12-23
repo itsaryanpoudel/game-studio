@@ -763,6 +763,17 @@ function makeCmdIcon(name) {
       polyPath(g, [[b + dir * 2, y], [b - dir * 9, y - 9], [b - dir * 9, y + 9]]); g.fillStyle = out ? '#ffd36a' : '#9fe08a'; g.fill(); outline(2);
       break;
     }
+    case 'unload': { // a ship's hull with an arrow stepping off it onto the shore
+      polyPath(g, [[2, 58], [30, 58], [30, 50], [62, 44], [62, 62], [2, 62]]); g.fillStyle = '#8a9a5a'; g.fill(); outline(2);
+      g.beginPath(); g.moveTo(4, 40); g.lineTo(36, 40); g.quadraticCurveTo(34, 54, 20, 56); g.quadraticCurveTo(8, 56, 4, 40); g.closePath();
+      g.fillStyle = '#8a6440'; g.fill(); outline(2.5);
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 5; line(g, 18, 40, 18, 8); g.strokeStyle = '#6a4a2c'; g.lineWidth = 2.5; line(g, 18, 40, 18, 8);
+      polyPath(g, [[19, 10], [32, 16], [32, 34], [19, 34]]); g.fillStyle = '#efe2c2'; g.fill(); outline(2);
+      g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 9; line(g, 30, 30, 50, 30);
+      g.strokeStyle = '#ffd36a'; g.lineWidth = 4.5; line(g, 30, 30, 50, 30);
+      polyPath(g, [[60, 30], [49, 21], [49, 39]]); g.fillStyle = '#ffd36a'; g.fill(); outline(2);
+      break;
+    }
     case 'back': {
       g.beginPath(); g.moveTo(44, 12); g.lineTo(20, 32); g.lineTo(44, 52);
       g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 13; g.stroke(); g.strokeStyle = '#f6e7c1'; g.lineWidth = 7; g.stroke();

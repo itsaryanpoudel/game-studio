@@ -24,7 +24,7 @@ const AI_COUNTER = {
 const AI_PRODUCTION = ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'monastery'];
 // buildings of each age that count towards the next one, in the order a rival puts them up
 const AI_AGE_BUILDINGS = [['mill', 'lumberCamp', 'barracks', 'miningCamp'], ['blacksmith', 'archeryRange', 'stable'], ['siegeWorkshop', 'university', 'castle']];
-const AI_CREW = { house: 1, farm: 1, mill: 1, lumberCamp: 1, miningCamp: 1, watchTower: 2, barracks: 2, archeryRange: 2, stable: 2, blacksmith: 2,
+const AI_CREW = { dock: 2, house: 1, farm: 1, mill: 1, lumberCamp: 1, miningCamp: 1, watchTower: 2, barracks: 2, archeryRange: 2, stable: 2, blacksmith: 2,
   siegeWorkshop: 3, university: 3, townHall: 4, castle: 5, wonder: 7, market: 2, monastery: 2 };
 
 const AI = {
@@ -63,6 +63,7 @@ const AI = {
     this.economy(world, st, c);
     this.construct(world, st, c);
     this.military(world, st, c);
+    this.navy(world, st, c);
     this.scouting(world, st, c);
     this.campaign(world, st, c);
     this.monks(world, st, c);
@@ -74,7 +75,7 @@ const AI = {
   survey(world, st) {
     const p = st.p, pl = world.players[p];
     const c = {
-      pl, p, vills: [], idle: [], soldiers: [], b: {}, all: [], found: [], th: null, queued: 0,
+      pl, p, vills: [], idle: [], soldiers: [], ships: {}, b: {}, all: [], found: [], th: null, queued: 0,
       task: { food: 0, wood: 0, gold: 0, stone: 0 }, by: { food: [], wood: [], gold: [], stone: [] }, on: new Map(), builders: new Map(), ageCost: null,
     };
     for (const b of world.buildings) {
@@ -82,7 +83,7 @@ const AI = {
       (c.b[b.type] || (c.b[b.type] = [])).push(b);
       if (!CONFIG.buildings[b.type].wall) c.all.push(b);
       if (b.progress < 1) c.found.push(b);
-      for (const t of b.queue) if (CONFIG.units[t] && t !== 'villager') c.queued++;
+      for (const t of b.queue) if (CONFIG.units[t] && t !== 'villager' && !CONFIG.units[t].naval) c.queued++;
     }
     const th = pl.townHall >= 0 ? world.entities[pl.townHall] : null;
     c.th = th && !th.dead && th.progress >= 1 ? th : null;
@@ -90,6 +91,7 @@ const AI = {
       if (u.owner !== p || u.animal || !u.alive) continue;
       if (u.type === 'king') { c.king = u; continue; }
       if (u.type === 'monk') { (c.monks || (c.monks = [])).push(u); continue; }
+      if (u.naval) { (c.ships[u.type] || (c.ships[u.type] = [])).push(u); continue; }
       if (u.type !== 'villager') { if (isMilitaryType(u.type)) c.soldiers.push(u); continue; }
       c.vills.push(u);
       const t = this.taskOf(world, u);
@@ -230,7 +232,7 @@ const AI = {
       const o = u.order;
       if (o && o.type === 'attack' && Combat.valid(world, u, world.entities[o.target])) continue;
       let best = null, bestD = Infinity;
-      if (!Combat.onlyBuildings(u)) for (const e of foes) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bestD) { bestD = d; best = e; } }
+      if (!Combat.onlyBuildings(u)) for (const e of foes) { if (e.naval && !Combat.canHitShips(u)) continue; const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bestD) { bestD = d; best = e; } }
       if (!best && fort) best = fort;
       if (best) { u.stance = 'aggressive'; Orders.attack(world, [u], best); }
     }
@@ -546,6 +548,11 @@ const AI = {
       if (tier >= 1 && has('university') && !has('monastery')) out.push({ type: 'monastery', at: side(9, 1), min: 0, max: 12 });
     }
     if (pl.age >= 2 && tier >= 1 && has('blacksmith') && !has('market') && c.vills.length >= 20) out.push({ type: 'market', at: back(10), min: 0, max: 13 });
+    // a Dock, when there is water with fish close to home
+    if (!has('dock') && mill && c.vills.length >= [16, 14, 12][tier]) {
+      const at = this.dockAt(world, st, c);
+      if (at) out.push({ type: 'dock', at, min: 0, max: 2 });
+    }
     st.wonder = L.wonder && world.setup.victory !== 'conquest' && pl.age >= 4 && !has('wonder') && world.tick > CONFIG.ai.wonderAfter * TPS;
     if (st.wonder) out.push({ type: 'wonder', at: back(9), min: 0, max: 13 });
     // more places to train soldiers when resources pile up
@@ -554,6 +561,27 @@ const AI = {
       for (const t of ['barracks', 'archeryRange', 'stable']) if (has(t) === 1 && !Build.locked(world, p, t)) { out.push({ type: t, at: front(10), min: 0, max: 14 }); break; }
     }
     return out;
+  },
+  /** Where a Dock could go: by water with fish in it, near home. Looked for again now and then. */
+  dockAt(world, st, c) {
+    if (st.dockLook !== undefined && world.tick < st.dockLook) return st.dock;
+    st.dockLook = world.tick + 60 * TPS; st.dock = null;
+    const h = c.home, R = CONFIG.ai.dockRadius;
+    const fish = world.entities.filter((e) => e.kind === KIND.FISH && !e.dead && e.amount > 0 && Math.hypot(e.x - h.x, e.y - h.y) < R)
+      .sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y));
+    for (const f of fish.slice(0, 4)) {
+      const fc = Ships.patch(Nav.sea, f.x, f.y);
+      if (fc < 0 || Nav.patchSize(Nav.sea, fc) < CONFIG.naval.minWater) continue;
+      // from the fish towards home, the first spot that passes the Dock rules on the same water
+      const sp = Ships.dockSpot(world, st.p, f.x + (h.x - f.x) * 0.3, f.y + (h.y - f.y) * 0.3, 12);
+      if (!sp) continue;
+      const fake = { naval: true, x: f.x, y: f.y };
+      if (!Ships.dockReach(world, fake, { i: sp.i, j: sp.j, w: 3, h: 3 })) continue;
+      if (Math.hypot(sp.i + 1.5 - h.x, sp.j + 1.5 - h.y) > R + 4) continue;
+      st.dock = { x: sp.i + 1.5, y: sp.j + 1.5 };
+      break;
+    }
+    return st.dock;
   },
   /** Food still to be had from bushes, sheep and meat a short walk from a mill or the Town Hall. */
   wildFood(world, st, c) {
@@ -673,6 +701,55 @@ const AI = {
       const u = this.pickUnit(world, st, c, b);
       if (!u || !this.affords(st, c, CONFIG.units[u].cost, urgent)) continue;
       if (!Production.enqueue(world, b, u)) { have++; if (have >= cap) return; }
+    }
+  },
+  /** Ships: fishing boats for food, and once in the Fortress Age a few War Galleys that guard the Dock's water
+      and go after enemy ships and docks they have seen there. Rivals do not use Transport Ships. */
+  navy(world, st, c) {
+    const docks = (c.b.dock || []).filter((b) => b.progress >= 1);
+    if (!docks.length) return;
+    const tier = this.tier(world), pl = c.pl, boats = c.ships.fishingBoat || [], galleys = c.ships.warGalley || [];
+    const queued = (t) => docks.reduce((n, b) => n + b.queue.filter((q) => q === t).length, 0);
+    const wantBoats = [3, 4, 6][tier] + (pl.age >= 3 ? 1 : 0), wantGalleys = pl.age >= 2 ? [1, 2, 4][tier] + (pl.age >= 3 ? 1 : 0) : 0;
+    for (const d of docks) {
+      if (d.queue.length >= 2) continue;
+      if (!d.rally) d.rally = { x: d.x, y: d.y, target: -1 };
+      const fishLeft = world.entities.some((e) => e.kind === KIND.FISH && !e.dead && e.amount > 0 && Math.hypot(e.x - d.x, e.y - d.y) < 20);
+      let t = null;
+      if (fishLeft && boats.length + queued('fishingBoat') < wantBoats) t = 'fishingBoat';
+      else if (galleys.length + queued('warGalley') < wantGalleys && c.vills.length >= 15) t = 'warGalley';
+      if (t && this.affords(st, c, CONFIG.units[t].cost, false, 60)) Production.enqueue(world, d, t);
+    }
+    // idle fishing boats go to the nearest fish they can sail to
+    for (const b of boats) {
+      if (b.order) continue;
+      const sc = Ships.patch(Nav.sea, b.x, b.y);
+      let best = null, bestD = Infinity;
+      for (const e of world.entities) {
+        if (e.kind !== KIND.FISH || e.dead || e.amount <= 0) continue;
+        const dd = Math.hypot(e.x - b.x, e.y - b.y);
+        if (dd < bestD && dd < 30 && Ships.patch(Nav.sea, e.x, e.y) === sc) { bestD = dd; best = e; }
+      }
+      if (best) Orders.gather(world, [b], best);
+    }
+    // galleys: after enemy ships and docks seen on their water, otherwise back by their Dock
+    if (!galleys.length) return;
+    const home = docks[0], sc = Ships.patch(Nav.sea, galleys[0].x, galleys[0].y);
+    let foe = null, foeD = Infinity;
+    for (const u of world.units) {
+      if (!u.naval || !u.alive || !Combat.enemies(st.p, u.owner) || !Fog.sees(st.p, u.x, u.y)) continue;
+      const dd = Math.hypot(u.x - home.x, u.y - home.y);
+      if (dd < foeD && dd < 40 && Ships.patch(Nav.sea, u.x, u.y) === sc) { foeD = dd; foe = u; }
+    }
+    if (!foe) for (const b of world.buildings) {
+      if (b.dead || b.type !== 'dock' || !Combat.enemies(st.p, b.owner) || !Fog.seen(st.p, b) || !Ships.dockReach(world, galleys[0], b)) continue;
+      const dd = Math.hypot(b.x - home.x, b.y - home.y);
+      if (dd < foeD && dd < 50) { foeD = dd; foe = b; }
+    }
+    for (const g of galleys) {
+      if (g.order && g.order.type === 'attack') continue;
+      if (foe && galleys.length >= Math.min(2, wantGalleys)) Orders.attack(world, [g], foe);
+      else if (!g.order && Math.hypot(g.x - home.x, g.y - home.y) > 7) Orders.move(world, [g], home.x, home.y);
     }
   },
   /** Monks go along with an army on the march (they heal and win enemies over by themselves),

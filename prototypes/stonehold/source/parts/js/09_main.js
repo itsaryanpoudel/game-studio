@@ -303,7 +303,7 @@ const Game = {
     UI.update(performance.now(), true);
     if (!ids.length || quiet) return;
     const e = w.entities[ids[0]];
-    if (e.kind === KIND.UNIT) Sound.play(e.carcass ? 'selectFood' : e.animal ? (e.type === 'sheep' ? 'bleat' : e.type === 'boar' ? 'grunt' : 'selectDeer') : CONFIG.units[e.type] && CONFIG.units[e.type].cavalry ? 'selectScout' : CONFIG.units[e.type] && CONFIG.units[e.type].siege ? 'selectSiege' : e.type === 'villager' ? 'selectVillager' : e.type === 'monk' ? 'selectMonk' : 'selectSoldier');
+    if (e.kind === KIND.UNIT) Sound.play(e.carcass ? 'selectFood' : e.animal ? (e.type === 'sheep' ? 'bleat' : e.type === 'boar' ? 'grunt' : 'selectDeer') : CONFIG.units[e.type] && CONFIG.units[e.type].cavalry ? 'selectScout' : CONFIG.units[e.type] && CONFIG.units[e.type].siege ? 'selectSiege' : CONFIG.units[e.type] && CONFIG.units[e.type].naval ? 'selectShip' : e.type === 'villager' ? 'selectVillager' : e.type === 'monk' ? 'selectMonk' : 'selectSoldier');
     else Sound.play({ [KIND.TREE]: 'selectWood', [KIND.GOLD]: 'selectRock', [KIND.STONE]: 'selectRock', [KIND.FISH]: 'selectWater', [KIND.BUILDING]: 'selectBuilding' }[e.kind] || 'select');
     Tutorial.event('select');
     if (e.kind === KIND.UNIT && e.owner === 0 && !e.animal) Tutorial.event('selectUnit');
@@ -334,9 +334,14 @@ const Game = {
     if (this.placing) { this.movePlacement(x, y); Sound.play('tick'); return -3; }
     if (this.rallying >= 0) { this.rallyAt(x, y); return -3; }
     if (UI.cmdMode === 'amove' || UI.cmdMode === 'patrol' || UI.cmdMode === 'garrison') { this.aimAt(x, y); return -3; }
-    const w = this.world, e = Renderer.pick(x, y, w);
+    const w = this.world, units = this.ownUnits();
+    let e = Renderer.pick(x, y, w);
+    // fishers and fishing boats mean the fish, even under one of your own ships or a Dock
+    if (e && e.owner === 0 && (e.naval || e.type === 'dock') && units.some((u) => u.type === 'fishingBoat' || u.type === 'villager')) {
+      const f = Renderer.pick(x, y, w, (o) => o.kind === KIND.FISH);
+      if (f) e = f;
+    }
     if (e && prevId === e.id && e.kind === KIND.UNIT && e.owner === 0 && e.alive) { this.selectAllOfType(e); return -3; }
-    const units = this.ownUnits();
     if (units.length && this.commandAt(e, x, y, units)) return e ? e.id : -1;
     if (e) this.select([e.id]);
     else if (w.selection.length) { this.select([]); Sound.play('deselect'); }
@@ -346,6 +351,11 @@ const Game = {
   commandAt(e, x, y, units) {
     const w = this.world, vills = units.filter((u) => u.type === 'villager'), others = units.filter((u) => u.type !== 'villager');
     if (e) {
+      // your own Transport Ship, with people selected: they go aboard
+      if (e.kind === KIND.UNIT && e.owner === 0 && e.alive && Ships.isTransport(e) && !w.selection.includes(e.id) && units.some((u) => !u.naval)) {
+        this.boardInto(e, units.filter((u) => !u.naval));
+        return true;
+      }
       const monks = units.filter((u) => u.type === 'monk');
       // monks heal one of your own who is hurt (tap someone who is not in the selection)
       if (monks.length && e.kind === KIND.UNIT && !e.animal && e.owner === 0 && e.alive && !w.selection.includes(e.id) && Monks.canHeal(w, monks[0], e)) {
@@ -358,6 +368,7 @@ const Game = {
       // an enemy person or building: everyone who can fight goes for it, and monks try to win people over
       if ((e.kind === KIND.UNIT && !e.animal && e.alive && Combat.enemies(0, e.owner)) || (e.kind === KIND.BUILDING && !e.dead && Combat.enemies(0, e.owner))) {
         const fighters = Orders.attack(w, units, e);
+        if (e.naval && units.some((u) => Combat.canAttack(u) && !Combat.canHitShips(u))) UI.msg(fighters.length ? 'Only archers and ships can hit a ship: foot soldiers and riders stay back.' : 'Foot soldiers and riders cannot reach ships on the water. Use archers or War Galleys.', 2600);
         const praying = e.kind === KIND.UNIT && monks.length ? Orders.convert(w, monks, e) : [];
         if (praying.length && CONFIG.units[e.type].king) UI.msg('A King can never be won over.', 2400);
         const rest = units.filter((u) => !fighters.includes(u) && !praying.includes(u));
@@ -379,10 +390,17 @@ const Game = {
         return true;
       }
       if (RES_TYPES[e.type] && e.kind !== KIND.BUILDING && e.kind !== KIND.UNIT) {
+        const boats = e.type === 'fish' ? others.filter((u) => u.type === 'fishingBoat') : [];
+        // a loaded transport puts its people ashore by a tree or mine on land
+        const landing = e.type !== 'fish' ? others.filter((u) => u.cargo && u.cargo.length) : [];
+        const rest = others.filter((u) => !boats.includes(u) && !landing.includes(u));
         if (vills.length) Orders.gather(w, vills, e);
-        if (others.length) { const p = this.besideTarget(e, others); Orders.move(w, others, p[0], p[1]); }
+        if (boats.length) Orders.gather(w, boats, e);
+        if (landing.length) Orders.unload(w, landing, e.x, e.y);
+        if (rest.length) { const p = this.besideTarget(e, rest); Orders.move(w, rest, p[0], p[1]); }
         this.mark(e, 0, 0, '#ffd36a');
-        Sound.play(vills.length ? { tree: 'gatherWood', gold: 'gatherRock', stone: 'gatherRock', berry: 'gatherFood', fish: 'gatherWater' }[e.type] : 'move');
+        if (boats.length && !w.buildings.some((b) => !b.dead && b.owner === 0 && b.type === 'dock' && b.progress >= 1 && Ships.dockReach(w, boats[0], b))) UI.msg('Your fishing boats need a finished Dock on this water to take their fish to.', 2600);
+        Sound.play(vills.length || boats.length ? { tree: 'gatherWood', gold: 'gatherRock', stone: 'gatherRock', berry: 'gatherFood', fish: 'gatherWater' }[e.type] : 'move');
         if (vills.length) Tutorial.event('gatherCmd');
         return true;
       }
@@ -409,7 +427,7 @@ const Game = {
         return true;
       }
       if (e.kind === KIND.BUILDING && e.owner === 0) {
-        const carriers = vills.filter((u) => u.carry > 0 && w.accepts(e, u.carryRes));
+        const carriers = units.filter((u) => (u.type === 'villager' || u.type === 'fishingBoat') && u.carry > 0 && w.accepts(e, u.carryRes) && (!u.naval || Ships.dockReach(w, u, e)));
         if (!carriers.length) return false;
         Orders.drop(w, carriers, e.id);
         this.mark(e, 0, 0, '#9fe08a');
@@ -420,11 +438,45 @@ const Game = {
     }
     const map = w.map, wp = Camera.toWorld(x, y), g = pickGround(map, wp[0], wp[1]);
     const gx = clamp(g.x, 0.5, map.N - 0.5), gy = clamp(g.y, 0.5, map.N - 0.5);
+    // a loaded transport and a tap on dry land: sail to the shore there and put everyone ashore
+    const dry = map.terrain[Math.floor(gy) * map.N + Math.floor(gx)] > T.SHALLOW;
+    const landing = dry ? units.filter((u) => u.cargo && u.cargo.length) : [];
+    if (landing.length) {
+      const n = Orders.unload(w, landing, gx, gy);
+      const rest = units.filter((u) => !landing.includes(u));
+      if (rest.length) Orders.move(w, rest, gx, gy);
+      this.mark(null, gx, gy, n ? '#ffd36a' : '#a6f08c');
+      Sound.play('move');
+      return true;
+    }
+    const ships = units.filter((u) => u.naval);
+    if (dry && ships.length === units.length) {
+      UI.msg(ships.length === 1 ? 'Ships stay on the water. The ship sails as close as it can.' : 'Ships stay on the water. They sail as close as they can.', 2000);
+    }
     Orders.move(w, units, gx, gy);
     this.mark(null, gx, gy, '#a6f08c');
     Sound.play('move');
     Tutorial.event('move');
     return true;
+  },
+  /** People go aboard a transport; as many as there is room for. */
+  boardInto(s, people) {
+    const w = this.world, room = Ships.room(s);
+    if (room <= 0) { UI.msg(`The ${CONFIG.units[s.type].name} is full.`); Sound.play('denied'); return; }
+    if (Ships.patch(Nav.land, people[0].x, people[0].y) < 0) { Sound.play('denied'); return; }
+    const go = people.slice().sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y)).slice(0, room);
+    Orders.board(w, go, s);
+    this.mark(s, 0, 0, '#9fe08a');
+    Sound.play('board');
+    if (go.length < people.length) UI.msg(`Only ${room} more can fit on the ${CONFIG.units[s.type].name}.`, 2400);
+    else UI.msg(go.length === 1 ? 'Going aboard. The ship comes to the shore to pick them up.' : `${go.length} going aboard. The ship comes to the shore to pick them up.`, 2200);
+  },
+  unloadSelected() {
+    const ships = UI.selShips().filter((s) => s.cargo && s.cargo.length);
+    if (!ships.length) return;
+    const n = Orders.unload(this.world, ships);
+    Sound.play(n ? 'move' : 'denied');
+    if (n) UI.msg('Sailing to the nearest shore to put everyone ashore.', 2000);
   },
   /** A point next to a resource, for units that cannot gather it. */
   besideTarget(e, units) {
@@ -472,7 +524,7 @@ const Game = {
     const at = k.inside >= 0 ? w.entities[k.inside] : k;
     Camera.centerOn(at.x, at.y, w.map.heightAt(at.x, at.y) + 1);
     this.select([at.id]);
-    if (k.inside >= 0) UI.msg(`Your King is safe inside the ${CONFIG.buildings[at.type].name}.`, 2400);
+    if (k.inside >= 0) UI.msg(at.kind === KIND.UNIT ? `Your King is on board the ${CONFIG.units[at.type].name}.` : `Your King is safe inside the ${CONFIG.buildings[at.type].name}.`, 2400);
     Sound.play('tap');
   },
   stopSelected() {
@@ -484,7 +536,7 @@ const Game = {
   },
   returnSelected() {
     const n = Orders.drop(this.world, this.ownUnits());
-    if (n) { Sound.play('move'); UI.msg(n === 1 ? 'Taking the load to the nearest drop-off.' : `${n} villagers are taking their loads to the nearest drop-off.`, 1800); }
+    if (n) { Sound.play('move'); UI.msg(n === 1 ? 'Taking the load to the nearest drop-off.' : `${n} are taking their loads to the nearest drop-off.`, 1800); }
   },
   deleteSelected() {
     const w = this.world, ids = w.selection.slice(), ents = ids.map((id) => w.entities[id]).filter((e) => e && e.owner === 0 && (e.kind === KIND.BUILDING ? !e.dead : e.alive));
@@ -493,7 +545,8 @@ const Game = {
     const what = e0.kind === KIND.BUILDING ? CONFIG.buildings[e0.type].name : (CONFIG.units[e0.type] || CONFIG.animals[e0.type]).name;
     const site = e0.kind === KIND.BUILDING && e0.progress < 1;
     const label = n === 1 ? `this ${what}${site ? ' site' : ''}` : `these ${n}`;
-    const text = e0.kind !== KIND.BUILDING ? (n === 1 ? 'It is lost for good.' : 'They are lost for good.')
+    const aboard = ents.reduce((k, e) => k + (e.cargo ? e.cargo.length : 0), 0);
+    const text = e0.kind !== KIND.BUILDING ? (n === 1 ? 'It is lost for good.' : 'They are lost for good.') + (aboard ? ` ${aboard === 1 ? 'The person' : `All ${aboard} people`} on board ${aboard === 1 ? 'goes' : 'go'} down with it.` : '')
       : site && e0.progress <= 0 ? `Nobody has started on it yet, so you get the ${Build.costText(Build.cost(w.players[0], e0.type))} back.`
         : e0.queue.length ? 'The building is torn down for good. People waiting to be trained are paid back.' : 'The building is torn down for good. You get nothing back.';
     UI.confirm(`Delete ${label}?`, text, 'Delete', () => {
@@ -813,9 +866,11 @@ const Game = {
     const w = this.world, mode = UI.cmdMode, units = this.ownUnits();
     if (!units.length) { this.endAim(true); return; }
     if (mode === 'garrison') {
-      const b = Renderer.pick(x, y, w, (o) => o.kind === KIND.BUILDING && o.owner === 0 && Combat.capacity(o) > 0);
-      if (!b) { UI.msg('Tap one of your buildings that people can shelter in, such as the Town Hall.'); Sound.play('denied'); return; }
-      this.garrisonInto(b, units);
+      const people = units.filter((u) => !u.naval);
+      const b = Renderer.pick(x, y, w, (o) => (o.kind === KIND.BUILDING && o.owner === 0 && Combat.capacity(o) > 0) || (o.kind === KIND.UNIT && o.owner === 0 && o.alive && Ships.isTransport(o)));
+      if (!b || !people.length) { UI.msg('Tap one of your buildings that people can shelter in, such as the Town Hall, or one of your Transport Ships.'); Sound.play('denied'); return; }
+      if (b.kind === KIND.UNIT) { this.boardInto(b, people); this.endAim(true); return; }
+      this.garrisonInto(b, people);
       return;
     }
     const wp = Camera.toWorld(x, y), g = pickGround(w.map, wp[0], wp[1]);
@@ -827,7 +882,7 @@ const Game = {
     this.endAim(true);
   },
   garrisonNearest() {
-    const units = this.ownUnits();
+    const units = this.ownUnits().filter((u) => !u.naval);
     if (!units.length) { this.endAim(true); return; }
     let cx = 0, cy = 0;
     for (const u of units) { cx += u.x; cy += u.y; }

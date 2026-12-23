@@ -320,6 +320,29 @@ const Sound = {
         this.hiss(t + 0.05, 0.2, 0.1, 'lowpass', 900, 200);
         this.tone('square', 1400, 1200, t + 0.12, 0.04, 0.03);
         break;
+      case 'selectShip': // a ship's bell and the slap of water on the hull
+        this.tone('sine', 880, 870, t, 0.5, 0.09);
+        this.tone('sine', 1320, 1310, t, 0.35, 0.04);
+        this.hiss(t + 0.05, 0.25, 0.06, 'lowpass', 700, 300, 1);
+        break;
+      case 'readyShip': // launched: a bell rung twice over a splash
+        this.tone('sine', 784, 780, t, 0.3, 0.1);
+        this.tone('sine', 784, 780, t + 0.22, 0.4, 0.1);
+        this.hiss(t, 0.35, 0.1, 'lowpass', 1600, 300, 1);
+        break;
+      case 'sink': // timbers crack, then the water closes over
+        this.tone('sawtooth', 160, 70, t, 0.35, 0.08);
+        this.hiss(t + 0.05, 0.9, 0.16, 'lowpass', 1200, 150, 1);
+        for (let q = 0; q < 4; q++) this.tone('sine', 420 - q * 60, 180, t + 0.3 + q * 0.14, 0.12, 0.06);
+        break;
+      case 'board': // feet on a gangplank
+        for (let q = 0; q < 3; q++) this.tone('triangle', 200 - q * 15, 140, t + q * 0.08, 0.05, 0.14);
+        this.hiss(t, 0.2, 0.05, 'bandpass', 700, 500, 2);
+        break;
+      case 'unload': // a splash and feet on the shore
+        this.hiss(t, 0.25, 0.1, 'lowpass', 1400, 300, 1);
+        for (let q = 0; q < 4; q++) this.hiss(t + 0.15 + q * 0.06, 0.04, 0.07, 'bandpass', 700, 500, 2);
+        break;
       case 'selectSiege': // timbers creak and an axle groans
         this.tone('sawtooth', 110, 90, t, 0.22, 0.05);
         this.hiss(t, 0.18, 0.07, 'bandpass', 600, 400, 1.5);
@@ -444,6 +467,8 @@ const Save = {
       if (o.type === 'gather' || o.type === 'hunt' || o.type === 'farm') { const r = ref(o.target); return r ? Object.assign({ t: o.type }, r) : null; }
       if (o.type === 'build') { const r = ref(o.target); return r ? Object.assign({ t: 'build', rs: o.resume ? { t: o.resume.type, r: ref(o.resume.target) } : null }, r) : null; }
       if (o.type === 'drop') return { t: 'drop', r: o.resume ? ref(o.resume.target) : null };
+      if (o.type === 'board') { const r = ref(o.target); return r ? Object.assign({ t: 'board' }, r) : null; }
+      if (o.type === 'unload') return { t: 'unload', p: o.tx == null ? null : [+o.tx.toFixed(2), +o.ty.toFixed(2)] };
       if (o.type === 'attack' || o.type === 'garrison' || o.type === 'heal' || o.type === 'convert') { const r = ref(o.target); return r ? Object.assign({ t: o.type, ...(o.type === 'convert' ? { ct: +o.t.toFixed(2), cn: +(o.need || 0).toFixed(2) } : {}) }, r) : null; }
       if (o.type === 'repair') { const r = ref(o.target); return r ? Object.assign({ t: 'repair', rs: o.resume ? { t: o.resume.type, r: ref(o.resume.target) } : null }, r) : null; }
       if (o.type === 'amove') return { t: 'amove', p: [+o.x.toFixed(2), +o.y.toFixed(2)] };
@@ -595,6 +620,8 @@ const Save = {
         // back inside the building they sheltered in
         const b = resolve(s.in);
         if (b && b.kind === KIND.BUILDING && !b.dead) { u.inside = b.id; u.state = 'inside'; u.order = null; b.garrison.push(u.id); }
+        // or back on board their ship
+        else if (b && b.kind === KIND.UNIT && b.alive && Ships.isTransport(b) && Ships.room(b) > 0 && !u.naval) { u.inside = b.id; u.state = 'inside'; u.order = null; u.x = u.px = b.x; u.y = u.py = b.y; b.cargo.push(u.id); }
       }
     });
     AI.unpack(world, d.ai, resolve);
@@ -604,6 +631,8 @@ const Save = {
       if (o.m) Orders.move(world, [u], o.m[0], o.m[1]);
       else if (o.t === 'attack') { const t = resolve(o); if (t && (t.kind === KIND.BUILDING ? !t.dead : t.alive)) Orders.attack(world, [u], t); }
       else if (o.t === 'garrison') { const t = resolve(o); if (t && !t.dead) Orders.garrison(world, [u], t); }
+      else if (o.t === 'board') { const t = resolve(o); if (t && t.alive && Ships.isTransport(t)) Orders.board(world, [u], t); }
+      else if (o.t === 'unload') { if (u.cargo && u.cargo.length) Orders.unload(world, [u], o.p ? o.p[0] : null, o.p ? o.p[1] : null); }
       else if (o.t === 'heal' || o.t === 'convert') {
         const t = resolve(o);
         if (!t || !t.alive) return;
