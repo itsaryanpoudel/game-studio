@@ -6,9 +6,9 @@ const TPS = CONFIG.sim.ticksPerSecond, DT = 1 / TPS;
 const RES_TYPES = { tree: 1, gold: 1, stone: 1, berry: 1, fish: 1 };
 const JOB_OF = { tree: 'chop', gold: 'mine', stone: 'mine', berry: 'forage', fish: 'fish' };
 const RATE_OF = { tree: 'chop', gold: 'gold', stone: 'stone', berry: 'forage', fish: 'fish' };
-const UNIT_HIT = { fishingBoat: [-30, -50, 30, 11], warGalley: [-46, -84, 46, 15], transportShip: [-46, -80, 46, 15], king: [-9, -32, 9, 3], claymore: [-9, -30, 9, 3], riverguard: [-10, -31, 10, 3], arbalester: [-9, -29, 9, 3], lancer: [-15, -42, 15, 4], monk: [-9, -29, 9, 3], swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
-  lightRider: [-14, -38, 14, 4], knight: [-15, -40, 15, 4], paladin: [-15, -41, 15, 4], horseArcher: [-14, -38, 14, 4],
-  batteringRam: [-26, -30, 26, 7], catapult: [-25, -34, 25, 7], trebuchet: [-36, -58, 36, 8], villager: [-8, -27, 8, 3], militia: [-9, -28, 9, 3], spearman: [-9, -30, 9, 3], archer: [-9, -28, 9, 3], skirmisher: [-9, -28, 9, 3], scout: [-14, -38, 14, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
+const UNIT_HIT = { fishingBoat: [-30, -50, 30, 11], warGalley: [-46, -84, 46, 15], transportShip: [-46, -80, 46, 15], king: [-10, -37, 10, 3], claymore: [-10, -36, 10, 3], riverguard: [-11, -35, 11, 3], arbalester: [-10, -35, 10, 3], lancer: [-17, -47, 17, 4], monk: [-10, -35, 10, 3], swordsman: [-11, -35, 11, 3], pikeman: [-10, -38, 10, 3], longbowman: [-10, -36, 10, 3], eliteSkirmisher: [-10, -35, 10, 3],
+  lightRider: [-16, -42, 16, 4], knight: [-16, -45, 16, 4], paladin: [-17, -48, 17, 4], horseArcher: [-15, -40, 15, 4],
+  batteringRam: [-26, -30, 26, 7], catapult: [-25, -34, 25, 7], trebuchet: [-36, -58, 36, 8], villager: [-9, -33, 9, 3], militia: [-10, -35, 10, 3], spearman: [-10, -36, 10, 3], archer: [-10, -35, 10, 3], skirmisher: [-10, -35, 10, 3], scout: [-15, -40, 15, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
 
 class Unit {
   constructor(p) {

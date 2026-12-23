@@ -638,7 +638,7 @@ const Renderer = {
     }
     const cell = UnitArt.frame(world, u), at = UnitArt.atlasOf(u);
     if (sinking) ctx.globalAlpha = clamp(u.timer / CONFIG.naval.sinkSeconds + 0.25, 0, 1);
-    ctx.drawImage(cell.c, cell.x, cell.y, cell.w, cell.h, sx - at.ax, sy - at.ay, cell.w / SS, cell.h / SS);
+    UnitArt.blit(ctx, cell, at, sx, sy);
     ctx.globalAlpha = 1;
     if (sinking && Math.floor(now / 3) % 2 === 0) { ctx.globalAlpha = 0.5; ctx.drawImage(fx.ring, sx - 20 * big, sy - 10 * big, 40 * big, 20 * big); ctx.globalAlpha = 1; }
     if ((sel || world.tick - u.hurtAt < 80) && u.alive && u.hp < u.maxHp) this.hpBar(ctx, sx, sy + UNIT_HIT[u.type][1] - 5, u.hp / u.maxHp);
@@ -665,11 +665,11 @@ const Renderer = {
     if (u.state === 'corpse') ctx.globalAlpha = clamp(u.timer / 3, 0, 1);
     if (wading) {
       ctx.save(); ctx.beginPath(); ctx.rect(sx - 40, sy - 80, 80, 77.5); ctx.clip();
-      ctx.drawImage(cell.c, cell.x, cell.y, cell.w, cell.h, sx - at.ax, sy - at.ay + 2, cell.w / SS, cell.h / SS);
+      UnitArt.blit(ctx, cell, at, sx, sy + 2);
       ctx.restore();
       const fx = Art.fx.ring, k = 0.55 + 0.08 * Math.sin(u.at * 6);
       ctx.globalAlpha = 0.55; ctx.drawImage(fx, sx - 14 * k, sy - 4 - 7 * k, 28 * k, 14 * k);
-    } else ctx.drawImage(cell.c, cell.x, cell.y, cell.w, cell.h, sx - at.ax, sy - at.ay, cell.w / SS, cell.h / SS);
+    } else UnitArt.blit(ctx, cell, at, sx, sy);
     ctx.globalAlpha = 1;
     if (u.healAt !== undefined || u.convertAt !== undefined || u.convertedAt !== undefined || u.prayTo >= 0) this.drawFaith(ctx, u, world);
     if ((sel || world.tick - u.hurtAt < 80) && u.alive && u.hp < u.maxHp) this.hpBar(ctx, sx, sy + UNIT_HIT[u.type][1] - 5, u.hp / u.maxHp);
@@ -735,7 +735,7 @@ const Renderer = {
         if (!sp.hitPoly) continue;
         if (pointPolyDist(u.sx - b.sx, u.sy - 12 - b.sy, sp.hitPoly) > 0) continue;
         const cell = UnitArt.frame(world, u), at = UnitArt.atlasOf(u), sil = UnitArt.silhouette(cell, at, world.players[u.owner].color.light), sa = UnitArt.sil;
-        ctx.drawImage(sil.c, sil.x, sil.y, sil.w, sil.h, u.sx - sa.ax, u.sy - sa.ay, sil.w / SS, sil.h / SS);
+        UnitArt.blit(ctx, sil, sa, u.sx, u.sy);
         break;
       }
     }
