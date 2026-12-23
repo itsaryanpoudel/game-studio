@@ -105,13 +105,16 @@
 
 <div id="mainMenu" class="screen" hidden>
   <div class="stack">
+    <img id="crest" alt="" width="84" height="98">
     <h1 id="title">STONEHOLD</h1>
     <p id="subtitle">Build a realm. Hold the land.</p>
-    <button class="btn gold mbtn" id="mContinue" hidden>Continue</button>
+    <button class="btn gold mbtn" id="mContinue" hidden><span class="mb2"><b>Continue</b><small id="mContinueInfo"></small></span></button>
     <button class="btn mbtn" id="mNew">New Game</button>
+    <button class="btn mbtn" id="mLoad">Load Game</button>
     <button class="btn mbtn" id="mSettings">Settings</button>
     <button class="btn mbtn" id="mHowto">How to Play</button>
   </div>
+  <p id="menuFoot">Version 0.8 · Every picture, sound and tune is made by the game itself.</p>
 </div>
 
 <div id="setup" class="screen" hidden>
@@ -139,14 +142,28 @@
 </div>
 
 <div id="settings" class="screen" hidden>
-  <div class="panel parch" style="width:min(520px,100%)">
+  <div class="panel parch" style="width:min(780px,100%)">
     <h2>Settings</h2>
-    <div class="toggle"><span>Battery Saver<br><small>30 frames a second, fewer effects</small></span><button class="btn" id="sSaver">Off</button></div>
-    <div class="toggle"><span>Show frame rate</span><button class="btn" id="sFps">Off</button></div>
-    <div class="toggle" id="sFullRow" hidden><span>Full screen</span><button class="btn" id="sFull">Off</button></div>
-    <h4>Sound effects volume: <span id="sVolOut">70</span></h4>
-    <input class="range" type="range" id="sVol" min="0" max="100" step="5" value="70">
-    <div class="toggle"><span>Touch tutorial</span><button class="btn" id="sTut">Show again</button></div>
+    <div class="setgrid">
+      <section>
+        <h3 class="sethead">Sound</h3>
+        <h4>Sound effects: <span id="sVolOut">70</span></h4>
+        <input class="range" type="range" id="sVol" min="0" max="100" step="5" value="70" aria-label="Sound effects volume">
+        <h4>Music: <span id="sMusicOut">50</span></h4>
+        <input class="range" type="range" id="sMusic" min="0" max="100" step="5" value="50" aria-label="Music volume">
+        <h4>Nature sounds: <span id="sNatureOut">60</span></h4>
+        <input class="range" type="range" id="sNature" min="0" max="100" step="5" value="60" aria-label="Nature sounds volume">
+        <p class="optNote">Birds, wind and water from the land you are looking at. On iPad, sound starts after your first tap.</p>
+      </section>
+      <section>
+        <h3 class="sethead">Screen</h3>
+        <div class="toggle"><span>Battery Saver<br><small>30 frames a second, fewer effects</small></span><button class="btn" id="sSaver">Off</button></div>
+        <div class="toggle"><span>Show frame rate</span><button class="btn" id="sFps">Off</button></div>
+        <div class="toggle" id="sFullRow" hidden><span>Full screen</span><button class="btn" id="sFull">Off</button></div>
+        <h3 class="sethead">Help</h3>
+        <div class="toggle"><span>Touch tutorial</span><button class="btn" id="sTut">Show again</button></div>
+      </section>
+    </div>
     <div class="foot"><button class="btn gold big" id="settingsClose">Done</button></div>
   </div>
 </div>
@@ -206,11 +223,17 @@
       <li><b>Map at start</b> (in New Game): <b>Hidden</b> keeps the land dark until you explore it. <b>Explored</b> shows the whole land from the start, but you only see enemies near your own people. <b>All visible</b> has no fog at all. Rivals get the same view as you.</li>
       <li>The end screen shows what each house gathered, trained, killed and lost, with a graph over time. Touch the graph to read the numbers at any moment.</li>
     </ul>
-    <h4>Time</h4>
+    <h4>Time and saving</h4>
     <ul>
       <li>The top bar has <b>Pause</b> and <b>Speed</b> (1x, 1.5x, 2x).</li>
       <li>The game pauses and saves by itself when you leave the app, and saves every minute. Use <b>Continue</b> on the main menu to carry on.</li>
+      <li>To keep a game for later, open the <b>menu</b> and tap <b>Save game</b>: there are six slots. <b>Load Game</b> on the main menu (or <b>Load game</b> in the menu) goes back to any of them. Saved games can be deleted there too.</li>
       <li>Turn the iPad sideways (landscape) to play.</li>
+    </ul>
+    <h4>Sound</h4>
+    <ul>
+      <li>Sound effects, music and nature sounds each have their own volume in <b>Settings</b>.</li>
+      <li>Quiet music plays in peacetime, and battle music takes over while your people are fighting. Birds, wind and water follow the land you are looking at.</li>
     </ul>
     <div class="foot"><button class="btn gold big" id="howtoClose">Got it</button></div>
   </div>
@@ -221,12 +244,24 @@
     <h2>Menu</h2>
     <div class="stack" style="display:flex;flex-direction:column;gap:10px">
       <button class="btn gold big" id="gmResume">Resume</button>
+      <button class="btn big" id="gmSave">Save game</button>
+      <button class="btn big" id="gmLoad">Load game</button>
       <button class="btn big" id="gmSettings">Settings</button>
       <button class="btn big" id="gmHowto">How to Play</button>
       <button class="btn big" id="gmResults" hidden>Results</button>
       <button class="btn big" id="gmRestart">Restart this map</button>
       <button class="btn big" id="gmQuit">Save and quit</button>
     </div>
+  </div>
+</div>
+
+<div id="saves" class="screen" hidden>
+  <div class="panel parch" style="width:min(640px,100%)">
+    <h2 id="svTitle">Load a game</h2>
+    <p class="svNote" id="svNote"></p>
+    <div class="slots" id="svList"></div>
+    <p class="svNote done" id="svDone" hidden></p>
+    <div class="foot"><button class="btn gold big" id="svBack">Done</button></div>
   </div>
 </div>
 

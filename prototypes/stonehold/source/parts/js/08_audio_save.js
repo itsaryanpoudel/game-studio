@@ -19,12 +19,15 @@ const Sound = {
       silent.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
       silent.connect(this.ctx.destination); silent.start(0);
     }
+    Music.attach(this.ctx); Ambience.attach(this.ctx);
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   },
+  /** Silences everything while the game is in the background; the next touch or return wakes it. */
+  sleep() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setVolume(v) { this.vol = clamp(v, 0, 1) * 0.9; if (this.master) this.master.gain.value = this.vol; },
   ready() { return this.ctx && this.ctx.state === 'running' && this.vol > 0.001; },
   tone(type, f0, f1, t0, dur, peak, dest) {
-    peak *= this.k;
+    peak *= this.k; f0 *= this.pv; f1 *= this.pv;
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t0);
     if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
@@ -35,7 +38,7 @@ const Sound = {
     o.start(t0); o.stop(t0 + dur + 0.02);
   },
   hiss(t0, dur, peak, type, f0, f1, q = 1) {
-    peak *= this.k;
+    peak *= this.k; f0 *= this.pv; f1 *= this.pv;
     const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise;
     f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t0);
@@ -46,11 +49,14 @@ const Sound = {
     s.connect(f); f.connect(g); g.connect(this.master);
     s.start(t0, Math.random() * 0.3); s.stop(t0 + dur + 0.02);
   },
-  k: 1,
+  k: 1, pv: 1,
+  /** Work and fight sounds (chopping, mining, blows, arrows, steps) change pitch a little each time, so they never sound mechanical. */
+  VARY: new Set(['chop', 'mine', 'mineGold', 'forage', 'butcher', 'throw', 'hit', 'gore', 'thud', 'die', 'build', 'sword', 'spear', 'hitWood', 'bow', 'arrowHit', 'arrowMiss', 'dieSoldier', 'step', 'siegeHit', 'siegeThud', 'ram', 'bleat', 'grunt', 'wallPiece']),
   play(name, vol = 1) {
     if (!this.ready()) return;
     const t = this.ctx.currentTime + 0.005;
     this.k = clamp(vol, 0.05, 1);
+    this.pv = this.VARY.has(name) ? 0.94 + Math.random() * 0.12 : 1;
     switch (name) {
       case 'selectVillager': // a short, friendly two-note call
         this.tone('triangle', 392, 392, t, 0.12, 0.16);
@@ -431,16 +437,35 @@ const Sound = {
 };
 
 /* ================================== SAVE ================================== */
-/** Local storage that never throws (private browsing or blocked storage just keeps it in memory). */
+/** Local storage that never throws. If the browser blocks storage (some private windows do), things are
+    kept in memory for as long as the page is open, and the game says so. A write that does not fit is reported. */
 const Store = {
-  mem: {},
+  mem: {}, kept: new Set(), state: 'unknown', // 'ok', or 'blocked' when this browser will not keep anything
+  probe() {
+    try { localStorage.setItem('stonehold.probe', '1'); localStorage.removeItem('stonehold.probe'); this.state = 'ok'; } catch (err) { this.state = 'blocked'; }
+    return this.state;
+  },
   get(k, d) {
     if (k in this.mem) return this.mem[k];
-    try { const v = localStorage.getItem(`stonehold.${k}`); if (v != null) return (this.mem[k] = JSON.parse(v)); } catch (err) { /* storage unavailable */ }
+    try {
+      const v = localStorage.getItem(`stonehold.${k}`);
+      if (v != null) { this.kept.add(k); return (this.mem[k] = JSON.parse(v)); }
+    } catch (err) { /* storage unavailable, or a damaged entry */ }
     return d;
   },
-  set(k, v) { this.mem[k] = v; try { localStorage.setItem(`stonehold.${k}`, JSON.stringify(v)); } catch (err) { /* storage unavailable */ } },
-  del(k) { delete this.mem[k]; try { localStorage.removeItem(`stonehold.${k}`); } catch (err) { /* storage unavailable */ } },
+  /** Returns 'ok' when it was stored, 'full' when there was no room, 'blocked' when the browser keeps nothing. */
+  set(k, v) {
+    this.mem[k] = v;
+    try { localStorage.setItem(`stonehold.${k}`, JSON.stringify(v)); this.kept.add(k); return 'ok'; } catch (err) {
+      this.kept.delete(k);
+      const full = err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
+      if (!full) this.state = 'blocked';
+      return full && this.state !== 'blocked' ? 'full' : 'blocked';
+    }
+  },
+  del(k) { delete this.mem[k]; this.kept.delete(k); try { localStorage.removeItem(`stonehold.${k}`); } catch (err) { /* storage unavailable */ } },
+  /** True if this entry is really stored, not only held in memory. */
+  persisted(k) { return this.kept.has(k); },
 };
 
 /** The map is rebuilt from its seed, so a save only needs the setup and what changed:
@@ -515,12 +540,60 @@ const Save = {
       })),
     };
   },
-  write() { const d = this.data(); if (d) Store.set('save', d); return !!d; },
-  load() {
-    const d = Store.get('save', null);
-    if (!(d && d.v >= 1 && d.v <= CONFIG.saveVersion && d.setup)) return null;
+  /** The autosave ('save') holds the game in progress; slot1 to slot6 are the games you saved yourself. */
+  SLOTS: ['slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'],
+  slotName(key) { return key === 'save' ? 'Autosave' : `Slot ${key.slice(4)}`; },
+  /** Saves the game: 'ok', 'mem' (kept only while the page is open), 'full' (no room), or null (no game to save).
+      A slot that did not fit keeps what it held before. */
+  write(key = 'save') {
+    const d = this.data();
+    if (!d) return null;
+    const before = key !== 'save' && key in Store.mem ? Store.mem[key] : undefined;
+    const r = Store.set(key, d);
+    if (r === 'full' && key !== 'save') { if (before === undefined) delete Store.mem[key]; else Store.mem[key] = before; }
+    return r === 'ok' ? 'ok' : r === 'full' ? 'full' : 'mem';
+  },
+  load(key = 'save') {
+    const d = Store.get(key, null);
+    if (!(d && d.v >= 1 && d.v <= CONFIG.saveVersion && d.setup && Array.isArray(d.players))) return null;
     if (d.v < 7 && !d.setup.faction) d.setup = Object.assign({}, d.setup, { faction: 'river', allFaction: 'river' });
     return d;
+  },
+  /** A short description of a saved game for the Load screen, without loading it. */
+  info(key) {
+    const d = this.load(key);
+    if (!d) return null;
+    const s = d.setup, me = d.players[0] || {};
+    let fac = '';
+    try { const f = factionsFor(s, d.players.length)[0]; fac = (CONFIG.factions[f] || {}).name || ''; } catch (err) { fac = ''; }
+    const age = (CONFIG.ages[(me.age || 1) - 1] || CONFIG.ages[0]).name;
+    const map = `${CONFIG.map.sizeNames[s.size] || ''} ${(CONFIG.map.typeNames[s.mapType] || '').toLowerCase()} map`.trim();
+    const rivals = `${s.opponents} ${s.opponents === 1 ? 'rival' : 'rivals'}, ${(CONFIG.difficulties[s.difficulty] || '').toLowerCase()}`;
+    const result = d.over ? (d.over.win ? 'won' : 'lost') : me.df ? 'lost' : '';
+    return { key, name: this.slotName(key), at: d.savedAt || 0, house: fac, age, time: fmtTime((d.tick || 0) / TPS), map, rivals, result, kept: Store.persisted(key) };
+  },
+  /** Every saved game, newest first. */
+  all() { return ['save', ...this.SLOTS].map((k) => this.info(k)).filter(Boolean).sort((a, b) => b.at - a.at); },
+  /** A friendly date: "today 14:05", "yesterday 09:12" or "3 Dec 18:40". */
+  when(ms) {
+    if (!ms) return '';
+    const d = new Date(ms), now = new Date(), hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = Math.round((day(now) - day(d)) / 864e5);
+    if (diff === 0) return `today ${hm}`;
+    if (diff === 1) return `yesterday ${hm}`;
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+    return `${d.getDate()} ${mon}${d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : ''} ${hm}`;
+  },
+  /** Tells you once when saving does not work, and why (shown again after a while if it keeps failing). */
+  warnAt: {},
+  warn(r) {
+    if (r === 'ok' || r == null) return;
+    const now = performance.now();
+    if (now - (this.warnAt[r] ?? -1e9) < (r === 'full' ? 180000 : 1e9)) return;
+    this.warnAt[r] = now;
+    UI.msg(r === 'full'
+      ? 'Your game could not be saved: the storage for this page is full. Open the menu, tap Save game and delete an old save.'
+      : 'This browser is not letting the game save, so your game is kept only while this page stays open.', 7000);
   },
   apply(world, d) {
     world.tick = d.tick | 0;

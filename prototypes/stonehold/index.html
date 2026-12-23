@@ -121,6 +121,20 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 .panel h4{margin:14px 0 8px;font-size:17px;color:#5b3a17}
 .panel p{margin:0 0 10px}
 .panel .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.svNote{margin:4px 0 8px;font-size:15px;line-height:1.4;color:#5b3a17;text-align:center}
+.svNote.done{font-weight:700;color:#3d5a14;margin:10px 0 0}
+.svNote.done.bad{color:#8a2412}
+.slots{display:flex;flex-direction:column;gap:8px;margin:6px 0 2px}
+.slot{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(110,72,28,.10);border:1px solid rgba(90,60,25,.30)}
+.slot.auto{background:rgba(110,72,28,.18)}
+.slot .st{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:15px;line-height:1.3;color:#3a240d}
+.slot .st b{font-size:17px;color:#2b1806}
+.slot .st small{font-size:14px;color:#6a4a24}
+.slot .st .warn{color:#8a2412}
+.slot.empty .st span{font-style:italic;color:#7a5a34}
+.slot .sb{display:flex;gap:8px;flex-shrink:0}
+.slot .sb .btn{min-width:92px;font-size:17px}
+.slot .sb .btn.del{min-width:56px}
 .optNote{margin:6px 0 0;font-size:14px;line-height:1.35;color:#5b3a17;max-width:340px}
 #cKing.hurt b{color:#ffb4a0}#cKing.inside b{color:#d9f0ff}
 /* on short screens the setup list scrolls but Back and Start stay in reach at the bottom */
@@ -131,6 +145,16 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #title{margin:0;font-size:clamp(46px,9vw,88px);line-height:1;letter-spacing:6px;font-weight:bold;
   background:linear-gradient(180deg,#fff4c9,#efc055 52%,#a5691a);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 3px 0 #3b220c) drop-shadow(0 8px 14px rgba(0,0,0,.7))}
+#crest{width:84px;height:auto;margin-bottom:2px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.65))}
+.mbtn .mb2{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.mbtn .mb2 b{font-weight:bold}
+.mbtn .mb2 small{font-size:14px;font-weight:normal;opacity:.85}
+#menuFoot{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;text-align:center;font-size:14px;color:#e9d6ad;text-shadow:0 1px 3px #000;opacity:.85;pointer-events:none}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 30px}
+.sethead{margin:10px 0 4px;font-size:18px;color:#3a240d;border-bottom:1px solid rgba(90,60,25,.3);padding-bottom:4px}
+@media (max-width:700px){.setgrid{grid-template-columns:1fr}}
+@media (max-height:700px){#crest{display:none}}
+@media (max-height:600px){#menuFoot{display:none}}
 #subtitle{margin:0 0 14px;font-size:18px;color:#f3e2bb;text-shadow:0 2px 4px #000;letter-spacing:1px}
 .mbtn{width:min(320px,78vw);min-height:58px!important;font-size:21px!important}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 26px}
@@ -412,13 +436,16 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 
 <div id="mainMenu" class="screen" hidden>
   <div class="stack">
+    <img id="crest" alt="" width="84" height="98">
     <h1 id="title">STONEHOLD</h1>
     <p id="subtitle">Build a realm. Hold the land.</p>
-    <button class="btn gold mbtn" id="mContinue" hidden>Continue</button>
+    <button class="btn gold mbtn" id="mContinue" hidden><span class="mb2"><b>Continue</b><small id="mContinueInfo"></small></span></button>
     <button class="btn mbtn" id="mNew">New Game</button>
+    <button class="btn mbtn" id="mLoad">Load Game</button>
     <button class="btn mbtn" id="mSettings">Settings</button>
     <button class="btn mbtn" id="mHowto">How to Play</button>
   </div>
+  <p id="menuFoot">Version 0.8 · Every picture, sound and tune is made by the game itself.</p>
 </div>
 
 <div id="setup" class="screen" hidden>
@@ -446,14 +473,28 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 </div>
 
 <div id="settings" class="screen" hidden>
-  <div class="panel parch" style="width:min(520px,100%)">
+  <div class="panel parch" style="width:min(780px,100%)">
     <h2>Settings</h2>
-    <div class="toggle"><span>Battery Saver<br><small>30 frames a second, fewer effects</small></span><button class="btn" id="sSaver">Off</button></div>
-    <div class="toggle"><span>Show frame rate</span><button class="btn" id="sFps">Off</button></div>
-    <div class="toggle" id="sFullRow" hidden><span>Full screen</span><button class="btn" id="sFull">Off</button></div>
-    <h4>Sound effects volume: <span id="sVolOut">70</span></h4>
-    <input class="range" type="range" id="sVol" min="0" max="100" step="5" value="70">
-    <div class="toggle"><span>Touch tutorial</span><button class="btn" id="sTut">Show again</button></div>
+    <div class="setgrid">
+      <section>
+        <h3 class="sethead">Sound</h3>
+        <h4>Sound effects: <span id="sVolOut">70</span></h4>
+        <input class="range" type="range" id="sVol" min="0" max="100" step="5" value="70" aria-label="Sound effects volume">
+        <h4>Music: <span id="sMusicOut">50</span></h4>
+        <input class="range" type="range" id="sMusic" min="0" max="100" step="5" value="50" aria-label="Music volume">
+        <h4>Nature sounds: <span id="sNatureOut">60</span></h4>
+        <input class="range" type="range" id="sNature" min="0" max="100" step="5" value="60" aria-label="Nature sounds volume">
+        <p class="optNote">Birds, wind and water from the land you are looking at. On iPad, sound starts after your first tap.</p>
+      </section>
+      <section>
+        <h3 class="sethead">Screen</h3>
+        <div class="toggle"><span>Battery Saver<br><small>30 frames a second, fewer effects</small></span><button class="btn" id="sSaver">Off</button></div>
+        <div class="toggle"><span>Show frame rate</span><button class="btn" id="sFps">Off</button></div>
+        <div class="toggle" id="sFullRow" hidden><span>Full screen</span><button class="btn" id="sFull">Off</button></div>
+        <h3 class="sethead">Help</h3>
+        <div class="toggle"><span>Touch tutorial</span><button class="btn" id="sTut">Show again</button></div>
+      </section>
+    </div>
     <div class="foot"><button class="btn gold big" id="settingsClose">Done</button></div>
   </div>
 </div>
@@ -513,11 +554,17 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <li><b>Map at start</b> (in New Game): <b>Hidden</b> keeps the land dark until you explore it. <b>Explored</b> shows the whole land from the start, but you only see enemies near your own people. <b>All visible</b> has no fog at all. Rivals get the same view as you.</li>
       <li>The end screen shows what each house gathered, trained, killed and lost, with a graph over time. Touch the graph to read the numbers at any moment.</li>
     </ul>
-    <h4>Time</h4>
+    <h4>Time and saving</h4>
     <ul>
       <li>The top bar has <b>Pause</b> and <b>Speed</b> (1x, 1.5x, 2x).</li>
       <li>The game pauses and saves by itself when you leave the app, and saves every minute. Use <b>Continue</b> on the main menu to carry on.</li>
+      <li>To keep a game for later, open the <b>menu</b> and tap <b>Save game</b>: there are six slots. <b>Load Game</b> on the main menu (or <b>Load game</b> in the menu) goes back to any of them. Saved games can be deleted there too.</li>
       <li>Turn the iPad sideways (landscape) to play.</li>
+    </ul>
+    <h4>Sound</h4>
+    <ul>
+      <li>Sound effects, music and nature sounds each have their own volume in <b>Settings</b>.</li>
+      <li>Quiet music plays in peacetime, and battle music takes over while your people are fighting. Birds, wind and water follow the land you are looking at.</li>
     </ul>
     <div class="foot"><button class="btn gold big" id="howtoClose">Got it</button></div>
   </div>
@@ -528,12 +575,24 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
     <h2>Menu</h2>
     <div class="stack" style="display:flex;flex-direction:column;gap:10px">
       <button class="btn gold big" id="gmResume">Resume</button>
+      <button class="btn big" id="gmSave">Save game</button>
+      <button class="btn big" id="gmLoad">Load game</button>
       <button class="btn big" id="gmSettings">Settings</button>
       <button class="btn big" id="gmHowto">How to Play</button>
       <button class="btn big" id="gmResults" hidden>Results</button>
       <button class="btn big" id="gmRestart">Restart this map</button>
       <button class="btn big" id="gmQuit">Save and quit</button>
     </div>
+  </div>
+</div>
+
+<div id="saves" class="screen" hidden>
+  <div class="panel parch" style="width:min(640px,100%)">
+    <h2 id="svTitle">Load a game</h2>
+    <p class="svNote" id="svNote"></p>
+    <div class="slots" id="svList"></div>
+    <p class="svNote done" id="svDone" hidden></p>
+    <div class="foot"><button class="btn gold big" id="svBack">Done</button></div>
   </div>
 </div>
 
@@ -3895,6 +3954,7 @@ const Combat = {
   /** Someone hurt this person: shout for help if it is yours, and fight back as the stance allows. */
   attacked(world, t, from) {
     t.lastAttacker = from.id;
+    if (world === Fog.w && (t.owner === 0 || from.owner === 0) && this.enemies(from.owner, t.owner)) Music.fight();
     if (t.owner === 0 && this.enemies(from.owner, 0)) Game.underAttack(t, from);
     if (!t.alive || from.owner === t.owner) return;
     const src = world.entities[from.id];
@@ -3938,6 +3998,7 @@ const Combat = {
     let dmg = Math.max(CONFIG.combat.minDamage, amount - Stats.armor(world, b, kind)) + this.bonus(from, b);
     if (world.map.heightAt(from.x, from.y) > b.baseH + 0.5) dmg *= 1 + CONFIG.combat.highGroundBonus;
     b.hp -= dmg; b.hurtAt = world.tick;
+    if (world === Fog.w && (b.owner === 0 || from.owner === 0) && this.enemies(from.owner, b.owner)) Music.fight();
     if (b.owner === 0 && this.enemies(from.owner, 0)) Game.underAttack(b, from);
     if (b.hp <= 0) this.destroy(world, b, from);
   },
@@ -12315,6 +12376,10 @@ const UI = {
 
     onTap($('mContinue'), () => Game.continueGame());
     onTap($('mNew'), () => this.openSetup());
+    onTap($('mLoad'), () => this.openSaves('load'));
+    onTap($('gmSave'), () => this.openSaves('save'));
+    onTap($('gmLoad'), () => this.openSaves('load'));
+    onTap($('svBack'), () => this.closeScreen());
     onTap($('mSettings'), () => this.openScreen('settings'));
     onTap($('mHowto'), () => this.openScreen('howto'));
     onTap($('setupBack'), () => this.closeScreen());
@@ -12367,6 +12432,7 @@ const UI = {
     const vol = $('sVol');
     vol.addEventListener('input', () => { Game.setSetting('vol', +vol.value); });
     vol.addEventListener('change', () => Sound.play('tap'));
+    for (const [id, k] of [['sMusic', 'music'], ['sNature', 'nature']]) { const r = $(id); r.addEventListener('input', () => Game.setSetting(k, +r.value)); }
   },
   /** Paints the generated icons and materials into the interface. */
   applyArt() {
@@ -12968,7 +13034,77 @@ const UI = {
     this.screenStack.push(id);
     $(id).hidden = false;
     if (id === 'settings') this.renderSettings();
+    if (id === 'saves') this.renderSaves();
     Tooltip.hide();
+  },
+  /* ---------- saved games ---------- */
+  openSaves(mode) { this.saveMode = mode; this.saveDone(''); this.openScreen('saves'); },
+  saveDone(text, bad) { const el = $('svDone'); el.textContent = text; el.hidden = !text; el.classList.toggle('bad', !!bad); },
+  /** The list of saved games: in load mode every saved game, newest first; in save mode the six slots. */
+  renderSaves() {
+    const save = this.saveMode === 'save', list = $('svList');
+    $('svTitle').textContent = save ? 'Save game' : 'Load a game';
+    const infos = save ? Save.SLOTS.map((k) => Save.info(k) || { key: k, name: Save.slotName(k), empty: true }) : Save.all();
+    let note = save ? 'Tap Save here to keep this game in a slot. Your latest game is also saved by itself every minute.'
+      : infos.length ? 'Tap Load to go back to a saved game.' : 'There are no saved games yet. While you play, your game is saved by itself every minute, and you can save it in a slot from the menu.';
+    if (Store.state === 'blocked') note = 'This browser is not letting the game save (some private windows do this). Saved games are kept only until this page is closed.';
+    $('svNote').textContent = note;
+    list.textContent = '';
+    for (const s of infos) {
+      const row = document.createElement('div');
+      row.className = `slot${s.empty ? ' empty' : ''}${s.key === 'save' ? ' auto' : ''}`;
+      const st = document.createElement('div');
+      st.className = 'st';
+      const line = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; st.appendChild(e); };
+      line('b', s.name);
+      if (s.empty) line('span', 'Empty');
+      else {
+        line('span', [s.house, s.age, `${s.time} played`].filter(Boolean).join(' · ') + (s.result ? ` · ${s.result === 'won' ? 'won' : 'lost'}` : ''));
+        line('small', `${s.map}, ${s.rivals} · saved ${Save.when(s.at)}`);
+        if (!s.kept) line('small', 'Kept only until this page is closed', 'warn');
+      }
+      row.appendChild(st);
+      const sb = document.createElement('div');
+      sb.className = 'sb';
+      const btn = (label, cls, fn, aria) => { const b = document.createElement('button'); b.className = `btn ${cls}`; b.textContent = label; if (aria) b.setAttribute('aria-label', aria); onTap(b, fn); sb.appendChild(b); return b; };
+      if (save) btn('Save here', 'gold', () => this.saveSlot(s.key));
+      else btn('Load', 'gold', () => this.loadSlot(s.key));
+      if (!s.empty) btn('Delete', 'del red', () => this.deleteSlot(s.key), `Delete ${s.name}`);
+      row.appendChild(sb);
+      list.appendChild(row);
+    }
+  },
+  saveSlot(key) {
+    const name = Save.slotName(key);
+    const go = () => {
+      const r = Save.write(key);
+      if (r === 'ok') { this.saveDone(`Your game is saved in ${name}.`); Sound.play('researched'); }
+      else if (r === 'mem') { this.saveDone(`Saved in ${name} for now, but this browser will forget it when the page is closed.`, true); Sound.play('researched'); }
+      else if (r === 'full') { this.saveDone('There is not enough room to save here. Delete an old saved game, then try again.', true); Sound.play('denied'); }
+      else { this.saveDone('There is no game to save.', true); Sound.play('denied'); }
+      this.renderSaves();
+    };
+    if (Save.info(key)) this.confirm(`Replace ${name}?`, `The game saved in ${name} will be replaced by this one.`, 'Replace', go);
+    else go();
+  },
+  loadSlot(key) {
+    const d = Save.load(key);
+    if (!d) { this.saveDone('That saved game could not be read.', true); Sound.play('denied'); this.renderSaves(); return; }
+    const go = () => { this.closeAll(); Game.loadGame(key); };
+    const auto = Save.load('save');
+    if (Game.state === 'play') this.confirm('Load this game?', 'Your current game will be replaced. Save it in a slot first if you want to keep it.', 'Load', go);
+    else if (key !== 'save' && auto && !auto.over && auto.savedAt !== d.savedAt) this.confirm('Load this game?', 'It replaces your unfinished game (the one Continue opens). To keep that game, continue it and save it in a slot first.', 'Load', go);
+    else go();
+  },
+  deleteSlot(key) {
+    const name = Save.slotName(key);
+    this.confirm(`Delete ${name}?`, key === 'save' ? 'Your autosaved game will be gone for good, and Continue will have nothing to open.' : `The game saved in ${name} will be gone for good.`, 'Delete', () => {
+      Store.del(key);
+      if (key === 'save') { $('mContinue').hidden = true; Game.bgIsSave = false; }
+      this.saveDone(`${name} was deleted.`);
+      Sound.play('delete');
+      this.renderSaves();
+    });
   },
   closeScreen() {
     const id = this.screenStack.pop();
@@ -13204,6 +13340,8 @@ const UI = {
     const tog = (id, on) => { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); };
     tog('sSaver', st.saver); tog('sFps', st.fps);
     $('sVol').value = st.vol; $('sVolOut').textContent = String(st.vol);
+    $('sMusic').value = st.music; $('sMusicOut').textContent = String(st.music);
+    $('sNature').value = st.nature; $('sNatureOut').textContent = String(st.nature);
     const canFull = Game.canFullscreen();
     $('sFullRow').hidden = !canFull;
     if (canFull) tog('sFull', Game.isFullscreen());
@@ -13289,12 +13427,15 @@ const Sound = {
       silent.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
       silent.connect(this.ctx.destination); silent.start(0);
     }
+    Music.attach(this.ctx); Ambience.attach(this.ctx);
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   },
+  /** Silences everything while the game is in the background; the next touch or return wakes it. */
+  sleep() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setVolume(v) { this.vol = clamp(v, 0, 1) * 0.9; if (this.master) this.master.gain.value = this.vol; },
   ready() { return this.ctx && this.ctx.state === 'running' && this.vol > 0.001; },
   tone(type, f0, f1, t0, dur, peak, dest) {
-    peak *= this.k;
+    peak *= this.k; f0 *= this.pv; f1 *= this.pv;
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t0);
     if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
@@ -13305,7 +13446,7 @@ const Sound = {
     o.start(t0); o.stop(t0 + dur + 0.02);
   },
   hiss(t0, dur, peak, type, f0, f1, q = 1) {
-    peak *= this.k;
+    peak *= this.k; f0 *= this.pv; f1 *= this.pv;
     const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise;
     f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t0);
@@ -13316,11 +13457,14 @@ const Sound = {
     s.connect(f); f.connect(g); g.connect(this.master);
     s.start(t0, Math.random() * 0.3); s.stop(t0 + dur + 0.02);
   },
-  k: 1,
+  k: 1, pv: 1,
+  /** Work and fight sounds (chopping, mining, blows, arrows, steps) change pitch a little each time, so they never sound mechanical. */
+  VARY: new Set(['chop', 'mine', 'mineGold', 'forage', 'butcher', 'throw', 'hit', 'gore', 'thud', 'die', 'build', 'sword', 'spear', 'hitWood', 'bow', 'arrowHit', 'arrowMiss', 'dieSoldier', 'step', 'siegeHit', 'siegeThud', 'ram', 'bleat', 'grunt', 'wallPiece']),
   play(name, vol = 1) {
     if (!this.ready()) return;
     const t = this.ctx.currentTime + 0.005;
     this.k = clamp(vol, 0.05, 1);
+    this.pv = this.VARY.has(name) ? 0.94 + Math.random() * 0.12 : 1;
     switch (name) {
       case 'selectVillager': // a short, friendly two-note call
         this.tone('triangle', 392, 392, t, 0.12, 0.16);
@@ -13701,16 +13845,35 @@ const Sound = {
 };
 
 /* ================================== SAVE ================================== */
-/** Local storage that never throws (private browsing or blocked storage just keeps it in memory). */
+/** Local storage that never throws. If the browser blocks storage (some private windows do), things are
+    kept in memory for as long as the page is open, and the game says so. A write that does not fit is reported. */
 const Store = {
-  mem: {},
+  mem: {}, kept: new Set(), state: 'unknown', // 'ok', or 'blocked' when this browser will not keep anything
+  probe() {
+    try { localStorage.setItem('stonehold.probe', '1'); localStorage.removeItem('stonehold.probe'); this.state = 'ok'; } catch (err) { this.state = 'blocked'; }
+    return this.state;
+  },
   get(k, d) {
     if (k in this.mem) return this.mem[k];
-    try { const v = localStorage.getItem(`stonehold.${k}`); if (v != null) return (this.mem[k] = JSON.parse(v)); } catch (err) { /* storage unavailable */ }
+    try {
+      const v = localStorage.getItem(`stonehold.${k}`);
+      if (v != null) { this.kept.add(k); return (this.mem[k] = JSON.parse(v)); }
+    } catch (err) { /* storage unavailable, or a damaged entry */ }
     return d;
   },
-  set(k, v) { this.mem[k] = v; try { localStorage.setItem(`stonehold.${k}`, JSON.stringify(v)); } catch (err) { /* storage unavailable */ } },
-  del(k) { delete this.mem[k]; try { localStorage.removeItem(`stonehold.${k}`); } catch (err) { /* storage unavailable */ } },
+  /** Returns 'ok' when it was stored, 'full' when there was no room, 'blocked' when the browser keeps nothing. */
+  set(k, v) {
+    this.mem[k] = v;
+    try { localStorage.setItem(`stonehold.${k}`, JSON.stringify(v)); this.kept.add(k); return 'ok'; } catch (err) {
+      this.kept.delete(k);
+      const full = err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
+      if (!full) this.state = 'blocked';
+      return full && this.state !== 'blocked' ? 'full' : 'blocked';
+    }
+  },
+  del(k) { delete this.mem[k]; this.kept.delete(k); try { localStorage.removeItem(`stonehold.${k}`); } catch (err) { /* storage unavailable */ } },
+  /** True if this entry is really stored, not only held in memory. */
+  persisted(k) { return this.kept.has(k); },
 };
 
 /** The map is rebuilt from its seed, so a save only needs the setup and what changed:
@@ -13785,12 +13948,60 @@ const Save = {
       })),
     };
   },
-  write() { const d = this.data(); if (d) Store.set('save', d); return !!d; },
-  load() {
-    const d = Store.get('save', null);
-    if (!(d && d.v >= 1 && d.v <= CONFIG.saveVersion && d.setup)) return null;
+  /** The autosave ('save') holds the game in progress; slot1 to slot6 are the games you saved yourself. */
+  SLOTS: ['slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'],
+  slotName(key) { return key === 'save' ? 'Autosave' : `Slot ${key.slice(4)}`; },
+  /** Saves the game: 'ok', 'mem' (kept only while the page is open), 'full' (no room), or null (no game to save).
+      A slot that did not fit keeps what it held before. */
+  write(key = 'save') {
+    const d = this.data();
+    if (!d) return null;
+    const before = key !== 'save' && key in Store.mem ? Store.mem[key] : undefined;
+    const r = Store.set(key, d);
+    if (r === 'full' && key !== 'save') { if (before === undefined) delete Store.mem[key]; else Store.mem[key] = before; }
+    return r === 'ok' ? 'ok' : r === 'full' ? 'full' : 'mem';
+  },
+  load(key = 'save') {
+    const d = Store.get(key, null);
+    if (!(d && d.v >= 1 && d.v <= CONFIG.saveVersion && d.setup && Array.isArray(d.players))) return null;
     if (d.v < 7 && !d.setup.faction) d.setup = Object.assign({}, d.setup, { faction: 'river', allFaction: 'river' });
     return d;
+  },
+  /** A short description of a saved game for the Load screen, without loading it. */
+  info(key) {
+    const d = this.load(key);
+    if (!d) return null;
+    const s = d.setup, me = d.players[0] || {};
+    let fac = '';
+    try { const f = factionsFor(s, d.players.length)[0]; fac = (CONFIG.factions[f] || {}).name || ''; } catch (err) { fac = ''; }
+    const age = (CONFIG.ages[(me.age || 1) - 1] || CONFIG.ages[0]).name;
+    const map = `${CONFIG.map.sizeNames[s.size] || ''} ${(CONFIG.map.typeNames[s.mapType] || '').toLowerCase()} map`.trim();
+    const rivals = `${s.opponents} ${s.opponents === 1 ? 'rival' : 'rivals'}, ${(CONFIG.difficulties[s.difficulty] || '').toLowerCase()}`;
+    const result = d.over ? (d.over.win ? 'won' : 'lost') : me.df ? 'lost' : '';
+    return { key, name: this.slotName(key), at: d.savedAt || 0, house: fac, age, time: fmtTime((d.tick || 0) / TPS), map, rivals, result, kept: Store.persisted(key) };
+  },
+  /** Every saved game, newest first. */
+  all() { return ['save', ...this.SLOTS].map((k) => this.info(k)).filter(Boolean).sort((a, b) => b.at - a.at); },
+  /** A friendly date: "today 14:05", "yesterday 09:12" or "3 Dec 18:40". */
+  when(ms) {
+    if (!ms) return '';
+    const d = new Date(ms), now = new Date(), hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = Math.round((day(now) - day(d)) / 864e5);
+    if (diff === 0) return `today ${hm}`;
+    if (diff === 1) return `yesterday ${hm}`;
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+    return `${d.getDate()} ${mon}${d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : ''} ${hm}`;
+  },
+  /** Tells you once when saving does not work, and why (shown again after a while if it keeps failing). */
+  warnAt: {},
+  warn(r) {
+    if (r === 'ok' || r == null) return;
+    const now = performance.now();
+    if (now - (this.warnAt[r] ?? -1e9) < (r === 'full' ? 180000 : 1e9)) return;
+    this.warnAt[r] = now;
+    UI.msg(r === 'full'
+      ? 'Your game could not be saved: the storage for this page is full. Open the menu, tap Save game and delete an old save.'
+      : 'This browser is not letting the game save, so your game is kept only while this page stays open.', 7000);
   },
   apply(world, d) {
     world.tick = d.tick | 0;
@@ -13947,6 +14158,505 @@ const Save = {
     });
   },
 };
+/* ================================= MUSIC ================================= */
+/* Quiet medieval-style music, composed while it plays. Each piece is made up on the
+   spot from a church mode, a tempo, a metre and a few phrases, played by a plucked
+   lute, a recorder, a low drone, soft drums and, in later ages, a second voice and a
+   bell. Peaceful pieces leave a pause after them, so the land can be heard. When your
+   people fight, battle music with drums and a reed pipe takes over until it calms down.
+   Music has its own volume, separate from the sound effects. It never touches the
+   game's own random numbers, so the same map always plays out the same way. */
+
+const MUSIC_MODES = {
+  dorian: [0, 2, 3, 5, 7, 9, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  ionian: [0, 2, 4, 5, 7, 9, 11], phrygian: [0, 1, 3, 5, 7, 8, 10],
+};
+/* Chord roots for the four bars of a phrase, as steps of the mode (0 = the home note).
+   A phrase that ends a section is sent home to 0 at its last bar. */
+const MUSIC_CHORDS = {
+  dorian: [[0, 3, 0, 4], [0, 6, 3, 0], [0, 3, 6, 4], [0, 0, 6, 4], [3, 3, 0, 6]],
+  aeolian: [[0, 5, 6, 0], [0, 3, 4, 0], [0, 6, 5, 4], [0, 5, 3, 4], [5, 6, 0, 4]],
+  mixolydian: [[0, 6, 3, 0], [0, 3, 6, 0], [0, 4, 6, 0], [3, 6, 0, 4]],
+  ionian: [[0, 3, 4, 0], [0, 4, 5, 3], [0, 5, 3, 4], [3, 4, 0, 4]],
+  phrygian: [[0, 1, 0, 6], [0, 6, 5, 1], [0, 5, 6, 0]],
+};
+/* Note lengths in eighths for one bar, by metre (3 = 3/4, 4 = 4/4, 6 = 6/8). */
+const MUSIC_RHYTHMS = {
+  3: { mid: [[2, 2, 2], [4, 2], [3, 1, 2], [2, 1, 1, 2], [2, 4], [1, 1, 2, 2], [2, 2, 1, 1]], end: [[4, 2], [6], [2, 4]] },
+  4: { mid: [[2, 2, 2, 2], [4, 2, 2], [3, 1, 2, 2], [2, 2, 4], [1, 1, 2, 2, 2], [2, 1, 1, 4], [2, 2, 1, 1, 2]], end: [[4, 4], [8], [2, 2, 4], [6, 2]] },
+  6: { mid: [[3, 3], [2, 1, 3], [1, 1, 1, 3], [3, 2, 1], [2, 1, 2, 1], [3, 1, 1, 1]], end: [[3, 3], [6], [2, 1, 3]] },
+};
+/* What each kind of music is made of. bpm counts quarter notes (dotted quarters in 6/8);
+   rest is the pause after a piece, in seconds. */
+const MUSIC_MOODS = {
+  menu: { modes: ['dorian'], roots: [62], bpm: [66, 72], meters: [3], form: ['AABAAB', 'ABABCA'], rest: [3, 6] },
+  peace: { modes: ['dorian', 'mixolydian', 'ionian', 'aeolian', 'dorian'], roots: [62, 67, 64, 69, 60, 65], bpm: [78, 98], meters: [3, 4, 6, 6], form: ['AABACA', 'ABABCB', 'AABBAAB', 'ABCABA', 'AABAAB', 'ABACABA'], rest: [14, 34] },
+  war: { modes: ['aeolian', 'phrygian', 'dorian'], roots: [62, 64, 57, 59], bpm: [112, 126], meters: [4], form: ['AABAB', 'ABABCB', 'AABACA'], rest: [0.5, 1.5] },
+  win: { modes: ['ionian'], roots: [60, 62], bpm: [92, 98], meters: [4], form: 'AB', rest: [5, 9] },
+  lose: { modes: ['aeolian'], roots: [57], bpm: [58, 62], meters: [3], form: 'AB', rest: [24, 40] },
+};
+
+const Music = {
+  ctx: null, bus: null, vol: 0.5, target: 'off', piece: null, nextAt: 0, heat: 0, heatT: 0, battle: false, calmT: 0,
+  pluckBase: [45, 51, 57, 63, 69, 75], pluckBufs: null, breath: null, duckUntil: 0, age: 1,
+  seed: (Date.now() ^ 0x5bd1e995) >>> 0,
+  /** A small random number source of its own (the game's own one is left alone). */
+  rnd() {
+    let t = (this.seed = (this.seed + 0x6d2b79f5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  },
+  pick(a) { return a[Math.floor(this.rnd() * a.length)]; },
+  span(r) { return Array.isArray(r) ? r[0] + this.rnd() * (r[1] - r[0]) : r; },
+  /** Connects the music to the audio system once sound is allowed: a bus with its own volume and a soft hall echo. */
+  attach(ctx) {
+    if (this.ctx === ctx) return;
+    this.ctx = ctx; this.piece = null; this.nextAt = ctx.currentTime + 0.6;
+    this.bus = ctx.createGain(); this.bus.gain.value = this.level();
+    this.bus.connect(ctx.destination);
+    this.dry = ctx.createGain(); this.dry.gain.value = 0.85; this.dry.connect(this.bus);
+    try {
+      const rev = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 2.3), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) { const x = i / ctx.sampleRate; d[i] = (Math.random() * 2 - 1) * Math.exp(-x * 3.1) * (x < 0.012 ? x / 0.012 : 1); }
+      }
+      rev.buffer = ir;
+      this.wet = ctx.createGain(); this.wet.gain.value = 0.3;
+      rev.connect(this.wet); this.wet.connect(this.bus); this.rev = rev;
+    } catch (err) { this.rev = null; }
+    this.input = ctx.createGain(); this.input.connect(this.dry); if (this.rev) this.input.connect(this.rev);
+    this.makePlucks();
+    const blen = Math.floor(ctx.sampleRate * 0.5), b = ctx.createBuffer(1, blen, ctx.sampleRate), bd = b.getChannelData(0);
+    for (let i = 0; i < blen; i++) bd[i] = Math.random() * 2 - 1;
+    this.breath = b;
+  },
+  /** Plucked strings are made once (Karplus-Strong) at a few pitches and played faster or slower for the notes between. */
+  makePlucks() {
+    const sr = this.ctx.sampleRate;
+    this.pluckBufs = this.pluckBase.map((m) => {
+      const f = 440 * 2 ** ((m - 69) / 12), N = Math.max(2, Math.round(sr / f)), len = Math.floor(sr * 1.7);
+      const buf = this.ctx.createBuffer(1, len, sr), d = buf.getChannelData(0), ring = new Float32Array(N);
+      let prev = 0;
+      for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; prev = prev * 0.55 + r * 0.45; ring[i] = prev; }
+      const decay = 0.9965 - (m - 45) * 0.00004;
+      for (let i = 0, p = 0; i < len; i++) {
+        const a = ring[p], q = p + 1 === N ? 0 : p + 1;
+        d[i] = a;
+        ring[p] = (a + ring[q]) * 0.5 * decay;
+        p = q;
+      }
+      let peak = 0; for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(d[i]));
+      if (peak > 0) for (let i = 0; i < len; i++) d[i] /= peak;
+      return buf;
+    });
+  },
+  level() { return 0.85 * this.vol ** 1.4; },
+  setVolume(v) {
+    this.vol = clamp(v, 0, 1);
+    if (this.bus) this.bus.gain.setTargetAtTime(this.level() * (this.ctx.currentTime < this.duckUntil ? 0.3 : 1), this.ctx.currentTime, 0.05);
+  },
+  /** Lowers the music for a few seconds, so the age fanfare or the end of a game can be heard. */
+  duck(sec) {
+    if (!this.bus) return;
+    const t = this.ctx.currentTime, g = this.bus.gain;
+    this.duckUntil = t + sec;
+    g.cancelScheduledValues(t); g.setTargetAtTime(this.level() * 0.3, t, 0.12);
+    g.setTargetAtTime(this.level(), t + sec, 0.8);
+  },
+  /** What should be playing: 'menu', 'peace', 'win', 'lose' or 'off'. Battle music comes on by itself during play. */
+  want(mood) {
+    if (this.target === mood) return;
+    this.target = mood;
+    if (mood !== 'peace') { this.battle = false; this.heat = 0; }
+    if (this.piece && this.ctx && this.piece.mood !== this.moodNow()) {
+      this.fadeOut(this.piece, mood === 'win' || mood === 'lose' ? 1.2 : 2.5);
+      // after a win or a loss, the music waits for the end-of-game call to finish
+      this.nextAt = this.ctx.currentTime + (mood === 'win' || mood === 'lose' ? 3.4 : mood === 'off' ? 1e9 : 3);
+    }
+    if (mood === 'off') this.nextAt = 1e12;
+    else if (!this.piece && this.ctx) {
+      const t = this.ctx.currentTime;
+      this.nextAt = mood === 'win' || mood === 'lose' ? t + 3.4 : Math.min(this.nextAt, t + (mood === 'peace' ? 6 : 1));
+    }
+  },
+  /** Called for every blow struck between your people and an enemy's. */
+  fight() {
+    const now = performance.now();
+    this.heat = this.heat * 0.5 ** ((now - this.heatT) / 9000) + 1;
+    this.heatT = now;
+  },
+  moodNow() { return this.target === 'peace' && this.battle ? 'war' : this.target; },
+  /** Runs every frame: keeps a little music scheduled ahead, and starts the next piece when it is time. */
+  pump() {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    const now = c.currentTime;
+    if (this.target === 'peace') {
+      const heat = this.heat * 0.5 ** ((performance.now() - this.heatT) / 9000);
+      if (!this.battle && heat >= 7) { this.battle = true; this.calmT = now; }
+      if (heat > 1.5) this.calmT = now;
+      if (this.battle && now - this.calmT > 16) this.battle = false;
+    }
+    const mood = this.moodNow();
+    const p = this.piece;
+    if (p && !p.fading && p.mood !== mood) {
+      // into battle quickly; out of it at the end of the current phrase
+      if (mood === 'war') { this.fadeOut(p, 1.4); this.nextAt = now + 1.2; }
+      else if (now >= p.phraseEnd(now) - 0.05) { this.fadeOut(p, 2.2); this.nextAt = now + 3; }
+    }
+    if (p && now > p.end) {
+      this.piece = null;
+      if (!p.fading) this.nextAt = p.end + this.span(MUSIC_MOODS[p.mood].rest);
+      // after the victory tune or the lament, the land's own music goes on while you look around
+      if ((p.mood === 'win' || p.mood === 'lose') && this.target === p.mood) this.target = 'peace';
+    }
+    if (!this.piece && mood !== 'off' && now >= this.nextAt && this.vol > 0.001) this.piece = this.compose(mood, now + 0.15);
+    const q = this.piece;
+    if (q && !q.fading && this.vol > 0.001) this.schedule(q, now, now + 0.6);
+  },
+  fadeOut(p, sec) {
+    if (p.fading) return;
+    const t = this.ctx.currentTime;
+    p.fading = true;
+    p.out.gain.cancelScheduledValues(t); p.out.gain.setValueAtTime(p.out.gain.value, t);
+    p.out.gain.linearRampToValueAtTime(0.0001, t + sec);
+    p.end = Math.min(p.end, t + sec + 0.1);
+    for (const n of p.held) try { n.stop(t + sec + 0.05); } catch (err) { /* already stopped */ }
+  },
+  /* ------------------------------ composing ------------------------------ */
+  /** Makes up a whole piece: mode, home note, tempo, metre, phrases and who plays what. */
+  compose(mood, t0) {
+    const M = MUSIC_MOODS[mood], age = this.age;
+    const modeName = this.pick(M.modes), mode = MUSIC_MODES[modeName];
+    const meter = this.pick(M.meters), bar = meter === 4 ? 8 : 6;
+    const bpm = this.span(M.bpm), eighth = meter === 6 ? 60 / bpm / 3 : 60 / bpm / 2;
+    const root = this.pick(M.roots);
+    const form = Array.isArray(M.form) ? this.pick(M.form) : M.form;
+    const parts = {
+      lute: true, drone: mood !== 'win' && (mood !== 'peace' || age >= 2 || this.rnd() < 0.35),
+      flute: mood === 'menu' || mood === 'peace' || mood === 'lose', shawm: mood === 'war', brass: mood === 'win',
+      harmony: (mood === 'peace' && age >= 3) || mood === 'menu', drum: mood === 'war' || mood === 'win' || (mood === 'peace' && (age >= 3 || meter === 6)),
+      tabor: mood === 'war' || (mood === 'peace' && age >= 4 && meter !== 3), bell: mood === 'menu' || (mood === 'peace' && age >= 4),
+    };
+    const sections = {};
+    const chords = MUSIC_CHORDS[modeName];
+    for (const label of new Set(form)) sections[label] = { prog: this.pick(chords).slice(), mel: null };
+    const ev = [];
+    let at = 0, lastDeg = 4;
+    const phraseStarts = [];
+    form.split('').forEach((label, n) => {
+      const sec = sections[label], last = n === form.length - 1, closes = last || form[n + 1] !== label;
+      const prog = sec.prog.slice();
+      if (closes) prog[3] = 0;
+      // the tune: the first time a section is heard it is made up; when it comes back it is played again,
+      // and when it closes a section its last note goes home
+      if (!sec.mel) sec.mel = this.melody(mode, meter, bar, sec.prog, lastDeg, mood === 'win');
+      const mel = sec.mel.map((m) => Object.assign({}, m));
+      if (closes && mel.length) { const e = mel[mel.length - 1]; e.deg = Math.abs(e.deg - 7) < Math.abs(e.deg) ? 7 : 0; }
+      phraseStarts.push(at);
+      const leadIn = n === 0 && mood !== 'war' && mood !== 'win';
+      for (const m of mel) {
+        if (leadIn) continue; // the first time round, the lute plays alone
+        const inst = parts.brass ? 'brass' : parts.shawm ? 'shawm' : 'flute';
+        ev.push({ at: at + m.at, inst, m: this.pitch(root + 12, mode, m.deg), dur: m.dur, v: m.strong ? 1 : 0.82 });
+        if (parts.harmony && m.strong && m.dur >= 2 && n > 0) ev.push({ at: at + m.at, inst: 'flute2', m: this.pitch(root + 12, mode, m.deg - 2), dur: m.dur, v: 0.5 });
+      }
+      lastDeg = mel.length ? mel[mel.length - 1].deg : 0;
+      // accompaniment, bar by bar
+      for (let b = 0; b < 4; b++) {
+        const r = prog[b], b0 = at + b * bar;
+        this.lute(ev, b0, meter, bar, root, mode, r, mood, b === 3 && closes);
+        if (parts.drum) this.drums(ev, b0, meter, bar, mood, b === 3, last);
+        if (parts.tabor) this.taborPart(ev, b0, meter, bar, mood, b === 3);
+      }
+      if (parts.bell && (n === 0 || closes)) ev.push({ at, inst: 'bell', m: this.pitch(root + 24, mode, n === 0 ? 0 : 4), dur: 8, v: 0.8 });
+      at += 4 * bar;
+    });
+    // a closing chord
+    ev.push({ at, inst: 'lute', m: root - 12, dur: 8, v: 1 }, { at: at + 0.15, inst: 'lute', m: root - 5, dur: 8, v: 0.8 }, { at: at + 0.3, inst: 'lute', m: root, dur: 8, v: 0.7 });
+    if (parts.flute || parts.brass) ev.push({ at, inst: parts.brass ? 'brass' : 'flute', m: root + 12, dur: 6, v: 0.9 });
+    if (parts.drum) ev.push({ at, inst: 'drum', v: 1 });
+    ev.sort((a, b) => a.at - b.at);
+    const out = this.ctx.createGain();
+    out.gain.value = mood === 'war' ? 0.9 : 1;
+    out.connect(this.input);
+    const total = at * eighth;
+    const piece = {
+      mood, t0, eighth, ev, idx: 0, out, held: [], fading: false, end: t0 + total + 3.5,
+      phraseEnd: (now) => { const k = (now - t0) / eighth; for (const s of phraseStarts) if (s > k) return t0 + s * eighth; return t0 + total; },
+    };
+    if (parts.drone) this.drone(piece, t0, t0 + total + 2.5, root - 24, mode, mood);
+    return piece;
+  },
+  /** A tune for one four-bar phrase, as steps of the mode: mostly stepwise, landing on chord notes on strong beats. */
+  melody(mode, meter, bar, prog, startDeg, fanfare) {
+    const R = MUSIC_RHYTHMS[meter], out = [];
+    let deg = startDeg;
+    for (let b = 0; b < 4; b++) {
+      const pat = b === 3 ? this.pick(R.end) : this.pick(R.mid);
+      const tones = [prog[b], prog[b] + 2, prog[b] + 4, prog[b] + 7, prog[b] - 3];
+      let pos = 0;
+      pat.forEach((dur, n) => {
+        const strong = pos === 0 || (meter === 4 && pos === 4) || (meter === 6 && pos === 3);
+        if (strong || fanfare || (b === 3 && n === pat.length - 1)) {
+          deg = this.near(tones, deg + (this.rnd() < 0.5 ? -1 : 1));
+        } else {
+          const r = this.rnd();
+          deg += r < 0.36 ? 1 : r < 0.72 ? -1 : r < 0.84 ? 2 : r < 0.94 ? -2 : 0;
+        }
+        if (deg > 9) deg -= 2;
+        if (deg < -2) deg += 2;
+        out.push({ at: b * bar + pos, dur, deg, strong });
+        pos += dur;
+      });
+    }
+    return out;
+  },
+  near(tones, deg) {
+    let best = tones[0], bd = 1e9;
+    for (const t of tones) for (const o of [-7, 0, 7]) { const c = t + o, d = Math.abs(c - deg) + (c > 9 || c < -2 ? 5 : 0) + this.rnd() * 0.6; if (d < bd) { bd = d; best = c; } }
+    return best;
+  },
+  pitch(base, mode, deg) { const o = Math.floor(deg / 7), i = deg - o * 7; return base + 12 * o + mode[i]; },
+  /** The lute plays the chord, broken into single notes. */
+  lute(ev, b0, meter, bar, root, mode, r, mood, ending) {
+    const lo = root - 12, P = (d) => this.pitch(lo, mode, d);
+    if (ending) { ev.push({ at: b0, inst: 'lute', m: P(r), dur: bar, v: 1 }, { at: b0 + 0.25, inst: 'lute', m: P(r + 4), dur: bar, v: 0.75 }, { at: b0 + 0.5, inst: 'lute', m: P(r + 7), dur: bar, v: 0.65 }); return; }
+    let pat;
+    if (mood === 'war') pat = [[0, r, 1], [1, r, 0.6], [2, r + 7, 0.8], [3, r, 0.6], [4, r + 4, 0.9], [5, r, 0.6], [6, r + 7, 0.8], [7, r + 4, 0.6]];
+    else if (meter === 4) pat = this.rnd() < 0.5 ? [[0, r, 1], [2, r + 4, 0.7], [4, r + 7, 0.8], [6, r + 4, 0.7]] : [[0, r, 1], [1, r + 4, 0.6], [2, r + 7, 0.7], [3, r + 9, 0.6], [4, r + 7, 0.8], [6, r + 4, 0.6]];
+    else if (meter === 6) pat = [[0, r, 1], [1, r + 4, 0.6], [2, r + 7, 0.65], [3, r + 9, 0.85], [4, r + 7, 0.6], [5, r + 4, 0.6]];
+    else pat = this.rnd() < 0.6 ? [[0, r, 1], [2, r + 4, 0.7], [4, r + 7, 0.7]] : [[0, r, 1], [1, r + 4, 0.6], [2, r + 7, 0.7], [3, r + 9, 0.6], [4, r + 7, 0.7], [5, r + 4, 0.6]];
+    for (const [at, d, v] of pat) ev.push({ at: b0 + at, inst: 'lute', m: P(d), dur: mood === 'war' ? 1 : 2, v });
+  },
+  drums(ev, b0, meter, bar, mood, lastBar, finalPhrase) {
+    if (mood === 'war') {
+      ev.push({ at: b0, inst: 'drum', v: 1 }, { at: b0 + 4, inst: 'drum', v: 0.8 });
+      if (this.rnd() < 0.5) ev.push({ at: b0 + 3, inst: 'drum', v: 0.5 });
+      if (lastBar) ev.push({ at: b0 + 6, inst: 'drum', v: 0.7 }, { at: b0 + 7, inst: 'drum', v: 0.85 });
+    } else if (mood === 'win') {
+      ev.push({ at: b0, inst: 'drum', v: 1 }, { at: b0 + 4, inst: 'drum', v: 0.7 });
+    } else {
+      ev.push({ at: b0, inst: 'drum', v: 0.55 });
+      if (meter === 6) ev.push({ at: b0 + 3, inst: 'drum', v: 0.35 });
+    }
+  },
+  taborPart(ev, b0, meter, bar, mood, lastBar) {
+    if (mood === 'war') {
+      for (const at of [2, 6]) ev.push({ at: b0 + at, inst: 'tabor', v: 0.9 });
+      if (lastBar) for (const at of [5, 5.5, 6.5, 7, 7.5]) ev.push({ at: b0 + at, inst: 'tabor', v: 0.6 });
+    } else {
+      for (let at = 0; at < bar; at += meter === 6 ? 3 : 2) if (at) ev.push({ at: b0 + at, inst: 'tabor', v: 0.45 });
+    }
+  },
+  /* ------------------------------ playing ------------------------------ */
+  schedule(p, now, until) {
+    while (p.idx < p.ev.length) {
+      const e = p.ev[p.idx], t = p.t0 + e.at * p.eighth;
+      if (t > until) break;
+      p.idx++;
+      if (t < now - 0.08) continue; // the page stalled: skip what is already late rather than pile it up
+      const tt = Math.max(t, now) + (this.rnd() - 0.5) * 0.012, v = e.v * (0.9 + this.rnd() * 0.2), dur = (e.dur || 1) * p.eighth;
+      switch (e.inst) {
+        case 'lute': this.pluck(p, tt, e.m, dur, v); break;
+        case 'flute': this.pipe(p, tt, e.m, dur, v * 0.11, false); break;
+        case 'flute2': this.pipe(p, tt, e.m, dur, v * 0.11, false); break;
+        case 'shawm': this.pipe(p, tt, e.m, dur, v * 0.075, true); break;
+        case 'brass': this.brass(p, tt, e.m, dur, v * 0.085); break;
+        case 'drum': this.drum(p, tt, v); break;
+        case 'tabor': this.tabor(p, tt, v); break;
+        case 'bell': this.bell(p, tt, e.m, v); break;
+      }
+    }
+  },
+  hz(m) { return 440 * 2 ** ((m - 69) / 12); },
+  pluck(p, t, m, dur, v) {
+    const c = this.ctx;
+    let k = 0; for (let i = 1; i < this.pluckBase.length; i++) if (Math.abs(this.pluckBase[i] - m) < Math.abs(this.pluckBase[k] - m)) k = i;
+    const rate = 2 ** ((m - this.pluckBase[k]) / 12), s = c.createBufferSource(), g = c.createGain();
+    s.buffer = this.pluckBufs[k]; s.playbackRate.value = rate;
+    const ring = Math.min(1.7 / rate, Math.max(dur * 1.6, 0.5));
+    g.gain.setValueAtTime(0.2 * v, t);
+    g.gain.setTargetAtTime(0.0001, t + ring * 0.7, 0.09);
+    s.connect(g); g.connect(p.out);
+    s.start(t); s.stop(t + ring + 0.5);
+  },
+  /** A recorder (a soft, breathy whistle with a little vibrato) or a reed pipe (buzzy and bright). */
+  pipe(p, t, m, dur, peak, reed) {
+    const c = this.ctx, f = this.hz(m), o = c.createOscillator(), g = c.createGain();
+    o.type = reed ? 'sawtooth' : 'sine';
+    o.frequency.setValueAtTime(f, t);
+    const end = t + Math.max(0.12, dur * 0.94), att = reed ? 0.025 : 0.05;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + att);
+    g.gain.linearRampToValueAtTime(peak * 0.8, Math.max(t + att + 0.01, end - 0.06));
+    g.gain.linearRampToValueAtTime(0.0001, end + 0.1);
+    let tail = o;
+    if (reed) { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 0.8; o.connect(bp); tail = bp; }
+    else {
+      const o2 = c.createOscillator(), g2 = c.createGain();
+      o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2, t); g2.gain.value = 0.13;
+      o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(end + 0.15);
+      const n = c.createBufferSource(), bp = c.createBiquadFilter(), ng = c.createGain();
+      n.buffer = this.breath; bp.type = 'bandpass'; bp.frequency.value = Math.min(9000, f * 2.2); bp.Q.value = 1.6;
+      ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(peak * 0.35, t + 0.025); ng.gain.linearRampToValueAtTime(0.0001, t + 0.14);
+      n.connect(bp); bp.connect(ng); ng.connect(p.out); n.start(t, this.rnd() * 0.3); n.stop(t + 0.16);
+    }
+    if (dur > 0.38) {
+      const lfo = c.createOscillator(), lg = c.createGain();
+      lfo.frequency.value = 4.8 + this.rnd(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.45, dur * 0.6));
+      lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(end + 0.15);
+    }
+    tail.connect(g); g.connect(p.out);
+    o.start(t); o.stop(end + 0.15);
+  },
+  brass(p, t, m, dur, peak) {
+    const c = this.ctx, f = this.hz(m), lp = c.createBiquadFilter(), g = c.createGain(), end = t + Math.max(0.15, dur * 0.92);
+    lp.type = 'lowpass'; lp.Q.value = 1.2;
+    lp.frequency.setValueAtTime(320, t); lp.frequency.linearRampToValueAtTime(2300, t + 0.06); lp.frequency.linearRampToValueAtTime(1300, t + 0.25); lp.frequency.linearRampToValueAtTime(400, end + 0.08);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.04); g.gain.linearRampToValueAtTime(peak * 0.75, Math.max(t + 0.05, end - 0.05)); g.gain.linearRampToValueAtTime(0.0001, end + 0.1);
+    for (const d of [1, 1.004]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * d; o.connect(lp); o.start(t); o.stop(end + 0.15); }
+    lp.connect(g); g.connect(p.out);
+  },
+  /** A frame drum: a soft low thump with a little skin noise. */
+  drum(p, t, v) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.2);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32 * v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    o.connect(g); g.connect(p.out); o.start(t); o.stop(t + 0.45);
+    const n = c.createBufferSource(), lp = c.createBiquadFilter(), ng = c.createGain();
+    n.buffer = this.breath; lp.type = 'lowpass'; lp.frequency.value = 900;
+    ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.09 * v, t + 0.004); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    n.connect(lp); lp.connect(ng); ng.connect(p.out); n.start(t, this.rnd() * 0.3); n.stop(t + 0.08);
+  },
+  /** A small snare drum, the kind played with one hand while piping. */
+  tabor(p, t, v) {
+    const c = this.ctx, n = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    n.buffer = this.breath; bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.7;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1 * v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+    n.connect(bp); bp.connect(g); g.connect(p.out); n.start(t, this.rnd() * 0.3); n.stop(t + 0.12);
+    const o = c.createOscillator(), og = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(210, t + 0.05);
+    og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.05 * v, t + 0.003); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.connect(og); og.connect(p.out); o.start(t); o.stop(t + 0.08);
+  },
+  bell(p, t, m, v) {
+    const c = this.ctx, f = this.hz(m);
+    [[1, 1, 2.6], [2, 0.45, 1.8], [2.76, 0.3, 1.2], [5.4, 0.12, 0.6]].forEach(([r, a, d]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = f * r;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.045 * a * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(p.out); o.start(t); o.stop(t + d + 0.05);
+    });
+  },
+  /** A low hum of the home note and its fifth under the whole piece, like a hurdy-gurdy's drone strings. */
+  drone(p, t0, t1, m, mode, mood) {
+    const c = this.ctx, lp = c.createBiquadFilter(), g = c.createGain(), peak = mood === 'war' ? 0.05 : 0.035;
+    lp.type = 'lowpass'; lp.frequency.value = mood === 'war' ? 560 : 420; lp.Q.value = 0.6;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + 3); g.gain.setValueAtTime(peak, Math.max(t0 + 3, t1 - 3)); g.gain.linearRampToValueAtTime(0.0001, t1);
+    for (const [r, a] of [[1, 1], [1.5, 0.7], [2.003, 0.35]]) {
+      const o = c.createOscillator(), og = c.createGain();
+      o.type = 'sawtooth'; o.frequency.value = this.hz(m) * r; og.gain.value = a;
+      o.connect(og); og.connect(lp); o.start(t0); o.stop(t1 + 0.1); p.held.push(o);
+    }
+    const lfo = c.createOscillator(), lg = c.createGain();
+    lfo.frequency.value = 0.11; lg.gain.value = 90; lfo.connect(lg); lg.connect(lp.frequency); lfo.start(t0); lfo.stop(t1 + 0.1); p.held.push(lfo);
+    lp.connect(g); g.connect(p.out);
+  },
+};
+
+/* ============================== NATURE SOUNDS ============================== */
+/* Birds where there are trees, water lapping where the shore is in view, and a soft
+   wind over open ground: what the land you are looking at sounds like. They follow the
+   camera and only count land you have explored. Nature sounds have their own volume. */
+const Ambience = {
+  ctx: null, out: null, vol: 0.6, on: false, lastLook: 0, nextBird: 0, mix: { water: 0, forest: 0, open: 0 },
+  attach(ctx) {
+    if (this.ctx === ctx) return;
+    this.ctx = ctx;
+    this.out = ctx.createGain(); this.out.gain.value = 0; this.out.connect(ctx.destination);
+    // a few seconds of soft (brown-ish) noise, looped, for wind and water
+    const len = Math.floor(ctx.sampleRate * 4), b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) { last = (last + 0.035 * (Math.random() * 2 - 1)) / 1.035; d[i] = last * 3.2; }
+    const fade = Math.floor(ctx.sampleRate * 0.25);
+    for (let i = 0; i < fade; i++) { const k = i / fade; d[len - fade + i] = d[len - fade + i] * (1 - k) + d[i] * k; }
+    this.noise = b;
+    this.water = this.loop(b, 'bandpass', 520, 0.55, 1);
+    this.wind = this.loop(b, 'lowpass', 380, 0.5, 2.1);
+    this.nextBird = ctx.currentTime + 2;
+  },
+  loop(buf, type, f, q, offset) {
+    const c = this.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = buf; s.loop = true;
+    fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    g.gain.value = 0;
+    s.connect(fl); fl.connect(g); g.connect(this.out);
+    s.start(c.currentTime, offset);
+    return { s, f: fl, g };
+  },
+  setVolume(v) { this.vol = clamp(v, 0, 1); this.apply(); },
+  /** Sounds of the land play in the menu and during a game; they stop while the game is away or on the end screen. */
+  setOn(on) { this.on = on; this.apply(); },
+  apply() { if (this.out) this.out.gain.setTargetAtTime(this.on ? 0.9 * this.vol ** 1.3 : 0, this.ctx.currentTime, 0.6); },
+  /** Every second or so, looks at the land in view and sets how much water, wind and birdsong to hear. */
+  pump(world, playing) {
+    const c = this.ctx;
+    if (!c || c.state !== 'running' || !world || !this.on || this.vol < 0.001) return;
+    const now = c.currentTime;
+    if (now - this.lastLook > 1.1) {
+      this.lastLook = now;
+      const map = world.map, N = map.N;
+      let water = 0, forest = 0, open = 0, n = 0;
+      for (let gy = 0; gy < 7; gy++) for (let gx = 0; gx < 9; gx++) {
+        const w = Camera.toWorld(((gx + 0.5) / 9) * View.w, ((gy + 0.5) / 7) * View.h);
+        const tx = Math.floor((w[0] / 32 + w[1] / 16) / 2), ty = Math.floor((w[1] / 16 - w[0] / 32) / 2);
+        if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+        const k = ty * N + tx;
+        n++;
+        if (playing && !Fog.explored(0, k)) continue;
+        const t = map.terrain[k];
+        if (t <= T.SHALLOW) water++; else if (t === T.FOREST) forest++; else if (t !== T.FARM) open++;
+      }
+      const m = this.mix, z = clamp((Camera.zoom - 0.6) / 1.2, 0, 1);
+      m.water = n ? water / n : 0; m.forest = n ? forest / n : 0; m.open = n ? open / n : 0;
+      const wob = 0.75 + Math.random() * 0.5;
+      this.water.g.gain.setTargetAtTime(0.11 * Math.min(1, m.water * 2.2) ** 0.8 * wob * (0.6 + 0.4 * z), now, 0.9);
+      this.water.f.frequency.setTargetAtTime(420 + Math.random() * 260, now, 1.4);
+      this.wind.g.gain.setTargetAtTime((0.025 + 0.05 * m.open) * (1.25 - 0.5 * z) * (0.7 + Math.random() * 0.6), now, 1.8);
+      this.wind.f.frequency.setTargetAtTime(260 + Math.random() * 360, now, 2.2);
+    }
+    if (now >= this.nextBird) {
+      const m = this.mix, rate = 0.04 + 0.75 * m.forest + 0.12 * m.open;
+      if (m.forest + m.open > 0.05) this.bird(now + 0.05, Math.floor(Math.random() * 4), (Math.random() * 2 - 1) * 0.7, 0.55 + 0.45 * Math.min(1, m.forest * 2));
+      this.nextBird = now + (0.6 + Math.random() * 2.2) / Math.max(0.05, rate);
+    }
+  },
+  /** One bird call: a falling trill, a two-note whistle, a warble or a quick chirp. */
+  bird(t, kind, pan, v) {
+    const c = this.ctx;
+    let dest = this.out;
+    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; p.connect(this.out); dest = p; }
+    const peak = 0.03 * v, base = 2400 + Math.random() * 1600;
+    const note = (t0, f0, f1, d, a = 1) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + d);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak * a, t0 + Math.min(0.012, d / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + d + 0.02);
+    };
+    if (kind === 0) { const k = 4 + Math.floor(Math.random() * 4); for (let i = 0; i < k; i++) note(t + i * 0.065, base * (1.25 - i * 0.05), base * (1.1 - i * 0.05), 0.045, 1 - i * 0.06); }
+    else if (kind === 1) { note(t, base * 0.8, base * 0.86, 0.16); note(t + 0.22, base * 0.66, base * 0.62, 0.2, 0.85); }
+    else if (kind === 2) {
+      const o = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain(), d = 0.32 + Math.random() * 0.2;
+      o.type = 'sine'; o.frequency.value = base; mod.frequency.value = 22 + Math.random() * 14; mg.gain.value = base * 0.12;
+      mod.connect(mg); mg.connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak * 0.8, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(dest); o.start(t); mod.start(t); o.stop(t + d + 0.02); mod.stop(t + d + 0.02);
+    } else { note(t, base * 1.3, base * 0.9, 0.06); note(t + 0.09, base * 1.35, base * 0.95, 0.06, 0.8); }
+  },
+};
 /* ================================== MAIN ================================== */
 function isStandalone() {
   try { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches; } catch (err) { return false; }
@@ -13976,18 +14686,57 @@ function makeAppIcon() {
   return c.toDataURL();
 }
 
+/** The main menu's coat of arms: a gold tower and banner on a blue shield. */
+function makeCrest() {
+  const W = 168, H = 196, c = mkCanvas(W, H), g = c.getContext('2d'), mid = W / 2;
+  const shield = (k) => {
+    const l = 8 + k, r = W - 8 - k, t = 10 + k;
+    g.beginPath(); g.moveTo(l, t); g.quadraticCurveTo(mid, t + 14, r, t); g.lineTo(r, 96);
+    g.bezierCurveTo(r, 142, mid + 34, 166 - k * 0.5, mid, H - 8 - k); g.bezierCurveTo(mid - 34, 166 - k * 0.5, l, 142, l, 96); g.closePath();
+  };
+  shield(0);
+  const rim = g.createLinearGradient(0, 0, W, H); rim.addColorStop(0, '#fbe39a'); rim.addColorStop(0.5, '#c8922e'); rim.addColorStop(1, '#6e440e');
+  g.fillStyle = rim; g.fill(); g.lineWidth = 3; g.strokeStyle = '#3a2208'; g.stroke();
+  shield(10);
+  const field = g.createLinearGradient(0, 20, 0, H); field.addColorStop(0, '#3164b4'); field.addColorStop(1, '#142c58');
+  g.fillStyle = field; g.fill();
+  g.save(); shield(10); g.clip();
+  const sun = g.createRadialGradient(W * 0.28, H * 0.18, 4, W * 0.28, H * 0.18, W); sun.addColorStop(0, 'rgba(255,255,255,0.28)'); sun.addColorStop(1, 'rgba(0,0,0,0.25)');
+  g.fillStyle = sun; g.fillRect(0, 0, W, H);
+  // the tower, in gold, with its stones, door and window
+  const gold = g.createLinearGradient(56, 0, 112, 0); gold.addColorStop(0, '#ffe9a6'); gold.addColorStop(0.55, '#e0aa3e'); gold.addColorStop(1, '#9a6618');
+  g.fillStyle = gold; g.strokeStyle = '#4a2c0a'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(56, 156); g.lineTo(60, 78); for (let k = 0; k < 4; k++) { const x = 58 + k * 14; g.lineTo(x, 64); g.lineTo(x + 8, 64); g.lineTo(x + 8, 76); g.lineTo(x + 14, 76); } g.lineTo(108, 78); g.lineTo(112, 156); g.closePath();
+  g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(74,44,10,0.55)'; g.lineWidth = 1.5;
+  for (let y = 92, row = 0; y < 154; y += 13, row++) { g.beginPath(); g.moveTo(59, y); g.lineTo(109, y); g.stroke(); for (let x = 66 + (row % 2) * 8; x < 106; x += 16) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 13); g.stroke(); } }
+  g.fillStyle = '#2a1606'; g.beginPath(); g.moveTo(74, 156); g.lineTo(74, 134); g.arc(84, 134, 10, Math.PI, 0); g.lineTo(94, 156); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(80, 104); g.lineTo(80, 96); g.arc(84, 96, 4, Math.PI, 0); g.lineTo(88, 104); g.closePath(); g.fill();
+  // the banner on its pole
+  g.strokeStyle = '#4a2c0a'; g.lineWidth = 3; g.beginPath(); g.moveTo(84, 64); g.lineTo(84, 30); g.stroke();
+  g.fillStyle = '#c7362a'; g.beginPath(); g.moveTo(86, 31); g.quadraticCurveTo(104, 26, 120, 36); g.quadraticCurveTo(104, 44, 86, 48); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(60,10,5,0.7)'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#ffd86a'; g.beginPath(); g.arc(84, 28, 3.5, 0, TAU); g.fill();
+  g.restore();
+  shield(10); g.lineWidth = 2; g.strokeStyle = 'rgba(40,20,5,0.85)'; g.stroke();
+  return c.toDataURL();
+}
+
 const Game = {
   state: 'boot', world: null, terr: null, mini: null, inGame: false, bgIsSave: false, busy: false,
   paused: new Set(), speedIdx: 0, acc: 0, alpha: 0, visTime: 0, last: 0, lastDrawn: 0, lastSave: 0,
   fps: 60, fFrames: 0, fStart: 0, fWork: false, drawKey: '', driftA: 0, drawGen: 0, markers: [], idleIdx: 0,
   sfxAt: {}, noteAt: {}, placing: null, rallying: -1, housedAt: -1e9, alerts: [], lastAlert: null, armyTap: {},
-  settings: { saver: false, fps: false, vol: 70 },
+  settings: { saver: false, fps: false, vol: 70, music: 50, nature: 60 },
 
   async boot(hot) {
     this.canvas = $('game');
     Renderer.init(this.canvas);
-    this.settings = Object.assign({ saver: false, fps: false, vol: 70 }, Store.get('settings', {}));
+    Store.probe();
+    this.settings = Object.assign({ saver: false, fps: false, vol: 70, music: 50, nature: 60 }, Store.get('settings', {}));
     Sound.setVolume(this.settings.vol / 100);
+    Music.setVolume(this.settings.music / 100);
+    Ambience.setVolume(this.settings.nature / 100);
     UI.init();
     Input.init(this.canvas, $('minimap'));
     this.listen();
@@ -13998,6 +14747,7 @@ const Game = {
     requestAnimationFrame(this.frameBound);
     await Art.init((f) => UI.loadProgress(f * 0.55));
     UI.applyArt();
+    $('crest').src = makeCrest();
     const icon = makeAppIcon();
     for (const rel of ['apple-touch-icon', 'icon']) { const l = document.createElement('link'); l.rel = rel; l.href = icon; document.head.appendChild(l); }
     const save = (hot && hot.save && hot.save.v === CONFIG.saveVersion) ? hot.save : Save.load();
@@ -14019,7 +14769,7 @@ const Game = {
     doc.addEventListener('selectstart', (e) => e.preventDefault());
     doc.addEventListener('pointerdown', () => Sound.unlock(), true);
     doc.addEventListener('touchend', () => Sound.unlock(), true);
-    doc.addEventListener('visibilitychange', () => { if (doc.hidden) this.onHidden(); else Sound.unlock(); });
+    doc.addEventListener('visibilitychange', () => { if (doc.hidden) { this.onHidden(); Sound.sleep(); } else Sound.unlock(); });
     window.addEventListener('pagehide', () => this.onHidden());
     window.addEventListener('blur', () => { if (this.state === 'play') Save.write(); });
     let queued = false;
@@ -14104,8 +14854,11 @@ const Game = {
     Fog.on = false;
     $('loading').hidden = true; $('hud').hidden = true;
     $('mainMenu').hidden = false;
-    $('mContinue').hidden = !Save.load();
+    const auto = Save.info('save');
+    $('mContinue').hidden = !auto;
+    if (auto) $('mContinueInfo').textContent = [auto.house, auto.age, auto.time].filter(Boolean).join(' · ');
     this.driftA = Math.random() * TAU;
+    Music.want('menu'); Ambience.setOn(true);
     this.paused.delete('user'); this.paused.delete('menu');
     this.refreshPause();
     this.checkOrientation();
@@ -14167,8 +14920,10 @@ const Game = {
     UI.update(performance.now(), true);
     this.checkOrientation();
     this.lastSave = performance.now();
-    Save.write();
+    Save.warn(Save.write());
     Sound.play('start');
+    Music.age = w.players[0].age;
+    Music.want('peace'); Ambience.setOn(true);
     const s = w.setup;
     $('gmResults').hidden = !w.over;
     const rivals = `${s.opponents | 0 || 1} ${CONFIG.difficulties[s.difficulty] || 'Normal'} ${(s.opponents | 0) > 1 ? 'rivals' : 'rival'}`;
@@ -14181,10 +14936,12 @@ const Game = {
     if (!saved && s.victory === 'king') UI.msg('Keep your King alive! Tap the crown at the top to find him.', 5200);
     Tutorial.maybeStart();
   },
-  continueGame() {
-    const save = Save.load();
-    if (!save) { $('mContinue').hidden = true; UI.msg('There is no saved game yet.'); return; }
-    if (this.world && this.bgIsSave && !this.world.played && sameSetup(this.world.setup, save.setup)) {
+  continueGame() { this.loadGame('save'); },
+  /** Opens a saved game: the autosave ('save') or one of the slots. */
+  loadGame(key = 'save') {
+    const save = Save.load(key);
+    if (!save) { if (key === 'save') $('mContinue').hidden = true; UI.msg('There is no saved game yet.'); return; }
+    if (this.state === 'menu' && this.world && this.bgIsSave && !this.world.played && sameSetup(this.world.setup, save.setup)) {
       $('mainMenu').hidden = true;
       this.bgIsSave = false;
       this.enterPlay(save);
@@ -14227,6 +14984,8 @@ const Game = {
     this.settings[k] = v;
     Store.set('settings', this.settings);
     if (k === 'vol') { Sound.setVolume(v / 100); $('sVolOut').textContent = String(v); }
+    if (k === 'music') { Music.setVolume(v / 100); $('sMusicOut').textContent = String(v); }
+    if (k === 'nature') { Ambience.setVolume(v / 100); $('sNatureOut').textContent = String(v); }
     if (k === 'saver') this.resize();
     UI.renderSettings();
     if (this.state === 'play') UI.update(performance.now(), true);
@@ -14655,6 +15414,7 @@ const Game = {
     if (owner !== 0) { UI.msg(`${pl.name} has reached the ${A.name}.`, 3600); Sound.play('rivalAge'); return; }
     UI.ageBanner(pl.age);
     Sound.play('fanfare');
+    Music.duck(4.5); Music.age = pl.age;
     UI.bbKey = ''; UI.tbKey = '';
     UI.update(performance.now(), true);
     UI.showInfo(true);
@@ -14789,6 +15549,7 @@ const Game = {
     this.pause('menu');
     UI.showEnd();
     Sound.play(win ? 'victory' : 'defeat');
+    Music.want(win ? 'win' : 'lose');
   },
   buildingLost(b) {
     UI.msg(`Your ${CONFIG.buildings[b.type].name} has been destroyed.`, 3200);
@@ -14939,6 +15700,7 @@ const Game = {
     if (this.settings.saver && now - this.lastDrawn < 1000 / CONFIG.render.saverFps - 4) return;
     const dt = Math.min(250, Math.max(0, now - (this.last || now)));
     this.last = now; this.lastDrawn = now;
+    Music.pump(); // the music carries on while a map is being made
     const w = this.world;
     if (!w || !this.terr || this.state === 'loading') return;
     const step = 1000 / CONFIG.sim.ticksPerSecond;
@@ -14954,6 +15716,7 @@ const Game = {
       w.particles.update((dt / 1000) * sp);
     }
     if (this.state === 'menu') this.menuDrift(dt);
+    Ambience.pump(w, this.state === 'play');
     Camera.update(dt);
     const key = `${Camera.x.toFixed(2)},${Camera.y.toFixed(2)},${Camera.zoom.toFixed(4)},${this.visTime.toFixed(3)},${this.drawGen},${w.selection.length},${w.selection[0]},${View.w},${View.h},${View.dpr}`;
     let worked = 0;
@@ -14968,7 +15731,8 @@ const Game = {
       UI.update(now);
       if (this.inGame && !this.isPaused() && now - this.lastSave > CONFIG.autosaveSeconds * 1000) {
         this.lastSave = now;
-        if (Save.write()) UI.msg('Game saved', 1400);
+        const r = Save.write();
+        if (r === 'ok') UI.msg('Game saved', 1400); else Save.warn(r);
       }
     }
     this.fpsMonitor(now, worked);

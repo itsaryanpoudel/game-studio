@@ -342,6 +342,10 @@ const UI = {
 
     onTap($('mContinue'), () => Game.continueGame());
     onTap($('mNew'), () => this.openSetup());
+    onTap($('mLoad'), () => this.openSaves('load'));
+    onTap($('gmSave'), () => this.openSaves('save'));
+    onTap($('gmLoad'), () => this.openSaves('load'));
+    onTap($('svBack'), () => this.closeScreen());
     onTap($('mSettings'), () => this.openScreen('settings'));
     onTap($('mHowto'), () => this.openScreen('howto'));
     onTap($('setupBack'), () => this.closeScreen());
@@ -394,6 +398,7 @@ const UI = {
     const vol = $('sVol');
     vol.addEventListener('input', () => { Game.setSetting('vol', +vol.value); });
     vol.addEventListener('change', () => Sound.play('tap'));
+    for (const [id, k] of [['sMusic', 'music'], ['sNature', 'nature']]) { const r = $(id); r.addEventListener('input', () => Game.setSetting(k, +r.value)); }
   },
   /** Paints the generated icons and materials into the interface. */
   applyArt() {
@@ -995,7 +1000,77 @@ const UI = {
     this.screenStack.push(id);
     $(id).hidden = false;
     if (id === 'settings') this.renderSettings();
+    if (id === 'saves') this.renderSaves();
     Tooltip.hide();
+  },
+  /* ---------- saved games ---------- */
+  openSaves(mode) { this.saveMode = mode; this.saveDone(''); this.openScreen('saves'); },
+  saveDone(text, bad) { const el = $('svDone'); el.textContent = text; el.hidden = !text; el.classList.toggle('bad', !!bad); },
+  /** The list of saved games: in load mode every saved game, newest first; in save mode the six slots. */
+  renderSaves() {
+    const save = this.saveMode === 'save', list = $('svList');
+    $('svTitle').textContent = save ? 'Save game' : 'Load a game';
+    const infos = save ? Save.SLOTS.map((k) => Save.info(k) || { key: k, name: Save.slotName(k), empty: true }) : Save.all();
+    let note = save ? 'Tap Save here to keep this game in a slot. Your latest game is also saved by itself every minute.'
+      : infos.length ? 'Tap Load to go back to a saved game.' : 'There are no saved games yet. While you play, your game is saved by itself every minute, and you can save it in a slot from the menu.';
+    if (Store.state === 'blocked') note = 'This browser is not letting the game save (some private windows do this). Saved games are kept only until this page is closed.';
+    $('svNote').textContent = note;
+    list.textContent = '';
+    for (const s of infos) {
+      const row = document.createElement('div');
+      row.className = `slot${s.empty ? ' empty' : ''}${s.key === 'save' ? ' auto' : ''}`;
+      const st = document.createElement('div');
+      st.className = 'st';
+      const line = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; st.appendChild(e); };
+      line('b', s.name);
+      if (s.empty) line('span', 'Empty');
+      else {
+        line('span', [s.house, s.age, `${s.time} played`].filter(Boolean).join(' · ') + (s.result ? ` · ${s.result === 'won' ? 'won' : 'lost'}` : ''));
+        line('small', `${s.map}, ${s.rivals} · saved ${Save.when(s.at)}`);
+        if (!s.kept) line('small', 'Kept only until this page is closed', 'warn');
+      }
+      row.appendChild(st);
+      const sb = document.createElement('div');
+      sb.className = 'sb';
+      const btn = (label, cls, fn, aria) => { const b = document.createElement('button'); b.className = `btn ${cls}`; b.textContent = label; if (aria) b.setAttribute('aria-label', aria); onTap(b, fn); sb.appendChild(b); return b; };
+      if (save) btn('Save here', 'gold', () => this.saveSlot(s.key));
+      else btn('Load', 'gold', () => this.loadSlot(s.key));
+      if (!s.empty) btn('Delete', 'del red', () => this.deleteSlot(s.key), `Delete ${s.name}`);
+      row.appendChild(sb);
+      list.appendChild(row);
+    }
+  },
+  saveSlot(key) {
+    const name = Save.slotName(key);
+    const go = () => {
+      const r = Save.write(key);
+      if (r === 'ok') { this.saveDone(`Your game is saved in ${name}.`); Sound.play('researched'); }
+      else if (r === 'mem') { this.saveDone(`Saved in ${name} for now, but this browser will forget it when the page is closed.`, true); Sound.play('researched'); }
+      else if (r === 'full') { this.saveDone('There is not enough room to save here. Delete an old saved game, then try again.', true); Sound.play('denied'); }
+      else { this.saveDone('There is no game to save.', true); Sound.play('denied'); }
+      this.renderSaves();
+    };
+    if (Save.info(key)) this.confirm(`Replace ${name}?`, `The game saved in ${name} will be replaced by this one.`, 'Replace', go);
+    else go();
+  },
+  loadSlot(key) {
+    const d = Save.load(key);
+    if (!d) { this.saveDone('That saved game could not be read.', true); Sound.play('denied'); this.renderSaves(); return; }
+    const go = () => { this.closeAll(); Game.loadGame(key); };
+    const auto = Save.load('save');
+    if (Game.state === 'play') this.confirm('Load this game?', 'Your current game will be replaced. Save it in a slot first if you want to keep it.', 'Load', go);
+    else if (key !== 'save' && auto && !auto.over && auto.savedAt !== d.savedAt) this.confirm('Load this game?', 'It replaces your unfinished game (the one Continue opens). To keep that game, continue it and save it in a slot first.', 'Load', go);
+    else go();
+  },
+  deleteSlot(key) {
+    const name = Save.slotName(key);
+    this.confirm(`Delete ${name}?`, key === 'save' ? 'Your autosaved game will be gone for good, and Continue will have nothing to open.' : `The game saved in ${name} will be gone for good.`, 'Delete', () => {
+      Store.del(key);
+      if (key === 'save') { $('mContinue').hidden = true; Game.bgIsSave = false; }
+      this.saveDone(`${name} was deleted.`);
+      Sound.play('delete');
+      this.renderSaves();
+    });
   },
   closeScreen() {
     const id = this.screenStack.pop();
@@ -1231,6 +1306,8 @@ const UI = {
     const tog = (id, on) => { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); };
     tog('sSaver', st.saver); tog('sFps', st.fps);
     $('sVol').value = st.vol; $('sVolOut').textContent = String(st.vol);
+    $('sMusic').value = st.music; $('sMusicOut').textContent = String(st.music);
+    $('sNature').value = st.nature; $('sNatureOut').textContent = String(st.nature);
     const canFull = Game.canFullscreen();
     $('sFullRow').hidden = !canFull;
     if (canFull) tog('sFull', Game.isFullscreen());

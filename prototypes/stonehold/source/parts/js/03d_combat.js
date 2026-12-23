@@ -98,6 +98,7 @@ const Combat = {
   /** Someone hurt this person: shout for help if it is yours, and fight back as the stance allows. */
   attacked(world, t, from) {
     t.lastAttacker = from.id;
+    if (world === Fog.w && (t.owner === 0 || from.owner === 0) && this.enemies(from.owner, t.owner)) Music.fight();
     if (t.owner === 0 && this.enemies(from.owner, 0)) Game.underAttack(t, from);
     if (!t.alive || from.owner === t.owner) return;
     const src = world.entities[from.id];
@@ -141,6 +142,7 @@ const Combat = {
     let dmg = Math.max(CONFIG.combat.minDamage, amount - Stats.armor(world, b, kind)) + this.bonus(from, b);
     if (world.map.heightAt(from.x, from.y) > b.baseH + 0.5) dmg *= 1 + CONFIG.combat.highGroundBonus;
     b.hp -= dmg; b.hurtAt = world.tick;
+    if (world === Fog.w && (b.owner === 0 || from.owner === 0) && this.enemies(from.owner, b.owner)) Music.fight();
     if (b.owner === 0 && this.enemies(from.owner, 0)) Game.underAttack(b, from);
     if (b.hp <= 0) this.destroy(world, b, from);
   },

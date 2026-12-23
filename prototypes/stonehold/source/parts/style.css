@@ -108,6 +108,20 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 .panel h4{margin:14px 0 8px;font-size:17px;color:#5b3a17}
 .panel p{margin:0 0 10px}
 .panel .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.svNote{margin:4px 0 8px;font-size:15px;line-height:1.4;color:#5b3a17;text-align:center}
+.svNote.done{font-weight:700;color:#3d5a14;margin:10px 0 0}
+.svNote.done.bad{color:#8a2412}
+.slots{display:flex;flex-direction:column;gap:8px;margin:6px 0 2px}
+.slot{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(110,72,28,.10);border:1px solid rgba(90,60,25,.30)}
+.slot.auto{background:rgba(110,72,28,.18)}
+.slot .st{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:15px;line-height:1.3;color:#3a240d}
+.slot .st b{font-size:17px;color:#2b1806}
+.slot .st small{font-size:14px;color:#6a4a24}
+.slot .st .warn{color:#8a2412}
+.slot.empty .st span{font-style:italic;color:#7a5a34}
+.slot .sb{display:flex;gap:8px;flex-shrink:0}
+.slot .sb .btn{min-width:92px;font-size:17px}
+.slot .sb .btn.del{min-width:56px}
 .optNote{margin:6px 0 0;font-size:14px;line-height:1.35;color:#5b3a17;max-width:340px}
 #cKing.hurt b{color:#ffb4a0}#cKing.inside b{color:#d9f0ff}
 /* on short screens the setup list scrolls but Back and Start stay in reach at the bottom */
@@ -118,6 +132,16 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #title{margin:0;font-size:clamp(46px,9vw,88px);line-height:1;letter-spacing:6px;font-weight:bold;
   background:linear-gradient(180deg,#fff4c9,#efc055 52%,#a5691a);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 3px 0 #3b220c) drop-shadow(0 8px 14px rgba(0,0,0,.7))}
+#crest{width:84px;height:auto;margin-bottom:2px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.65))}
+.mbtn .mb2{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.mbtn .mb2 b{font-weight:bold}
+.mbtn .mb2 small{font-size:14px;font-weight:normal;opacity:.85}
+#menuFoot{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;text-align:center;font-size:14px;color:#e9d6ad;text-shadow:0 1px 3px #000;opacity:.85;pointer-events:none}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 30px}
+.sethead{margin:10px 0 4px;font-size:18px;color:#3a240d;border-bottom:1px solid rgba(90,60,25,.3);padding-bottom:4px}
+@media (max-width:700px){.setgrid{grid-template-columns:1fr}}
+@media (max-height:700px){#crest{display:none}}
+@media (max-height:600px){#menuFoot{display:none}}
 #subtitle{margin:0 0 14px;font-size:18px;color:#f3e2bb;text-shadow:0 2px 4px #000;letter-spacing:1px}
 .mbtn{width:min(320px,78vw);min-height:58px!important;font-size:21px!important}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 26px}

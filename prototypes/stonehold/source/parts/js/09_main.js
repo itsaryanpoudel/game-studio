@@ -27,18 +27,57 @@ function makeAppIcon() {
   return c.toDataURL();
 }
 
+/** The main menu's coat of arms: a gold tower and banner on a blue shield. */
+function makeCrest() {
+  const W = 168, H = 196, c = mkCanvas(W, H), g = c.getContext('2d'), mid = W / 2;
+  const shield = (k) => {
+    const l = 8 + k, r = W - 8 - k, t = 10 + k;
+    g.beginPath(); g.moveTo(l, t); g.quadraticCurveTo(mid, t + 14, r, t); g.lineTo(r, 96);
+    g.bezierCurveTo(r, 142, mid + 34, 166 - k * 0.5, mid, H - 8 - k); g.bezierCurveTo(mid - 34, 166 - k * 0.5, l, 142, l, 96); g.closePath();
+  };
+  shield(0);
+  const rim = g.createLinearGradient(0, 0, W, H); rim.addColorStop(0, '#fbe39a'); rim.addColorStop(0.5, '#c8922e'); rim.addColorStop(1, '#6e440e');
+  g.fillStyle = rim; g.fill(); g.lineWidth = 3; g.strokeStyle = '#3a2208'; g.stroke();
+  shield(10);
+  const field = g.createLinearGradient(0, 20, 0, H); field.addColorStop(0, '#3164b4'); field.addColorStop(1, '#142c58');
+  g.fillStyle = field; g.fill();
+  g.save(); shield(10); g.clip();
+  const sun = g.createRadialGradient(W * 0.28, H * 0.18, 4, W * 0.28, H * 0.18, W); sun.addColorStop(0, 'rgba(255,255,255,0.28)'); sun.addColorStop(1, 'rgba(0,0,0,0.25)');
+  g.fillStyle = sun; g.fillRect(0, 0, W, H);
+  // the tower, in gold, with its stones, door and window
+  const gold = g.createLinearGradient(56, 0, 112, 0); gold.addColorStop(0, '#ffe9a6'); gold.addColorStop(0.55, '#e0aa3e'); gold.addColorStop(1, '#9a6618');
+  g.fillStyle = gold; g.strokeStyle = '#4a2c0a'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(56, 156); g.lineTo(60, 78); for (let k = 0; k < 4; k++) { const x = 58 + k * 14; g.lineTo(x, 64); g.lineTo(x + 8, 64); g.lineTo(x + 8, 76); g.lineTo(x + 14, 76); } g.lineTo(108, 78); g.lineTo(112, 156); g.closePath();
+  g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(74,44,10,0.55)'; g.lineWidth = 1.5;
+  for (let y = 92, row = 0; y < 154; y += 13, row++) { g.beginPath(); g.moveTo(59, y); g.lineTo(109, y); g.stroke(); for (let x = 66 + (row % 2) * 8; x < 106; x += 16) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 13); g.stroke(); } }
+  g.fillStyle = '#2a1606'; g.beginPath(); g.moveTo(74, 156); g.lineTo(74, 134); g.arc(84, 134, 10, Math.PI, 0); g.lineTo(94, 156); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(80, 104); g.lineTo(80, 96); g.arc(84, 96, 4, Math.PI, 0); g.lineTo(88, 104); g.closePath(); g.fill();
+  // the banner on its pole
+  g.strokeStyle = '#4a2c0a'; g.lineWidth = 3; g.beginPath(); g.moveTo(84, 64); g.lineTo(84, 30); g.stroke();
+  g.fillStyle = '#c7362a'; g.beginPath(); g.moveTo(86, 31); g.quadraticCurveTo(104, 26, 120, 36); g.quadraticCurveTo(104, 44, 86, 48); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(60,10,5,0.7)'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#ffd86a'; g.beginPath(); g.arc(84, 28, 3.5, 0, TAU); g.fill();
+  g.restore();
+  shield(10); g.lineWidth = 2; g.strokeStyle = 'rgba(40,20,5,0.85)'; g.stroke();
+  return c.toDataURL();
+}
+
 const Game = {
   state: 'boot', world: null, terr: null, mini: null, inGame: false, bgIsSave: false, busy: false,
   paused: new Set(), speedIdx: 0, acc: 0, alpha: 0, visTime: 0, last: 0, lastDrawn: 0, lastSave: 0,
   fps: 60, fFrames: 0, fStart: 0, fWork: false, drawKey: '', driftA: 0, drawGen: 0, markers: [], idleIdx: 0,
   sfxAt: {}, noteAt: {}, placing: null, rallying: -1, housedAt: -1e9, alerts: [], lastAlert: null, armyTap: {},
-  settings: { saver: false, fps: false, vol: 70 },
+  settings: { saver: false, fps: false, vol: 70, music: 50, nature: 60 },
 
   async boot(hot) {
     this.canvas = $('game');
     Renderer.init(this.canvas);
-    this.settings = Object.assign({ saver: false, fps: false, vol: 70 }, Store.get('settings', {}));
+    Store.probe();
+    this.settings = Object.assign({ saver: false, fps: false, vol: 70, music: 50, nature: 60 }, Store.get('settings', {}));
     Sound.setVolume(this.settings.vol / 100);
+    Music.setVolume(this.settings.music / 100);
+    Ambience.setVolume(this.settings.nature / 100);
     UI.init();
     Input.init(this.canvas, $('minimap'));
     this.listen();
@@ -49,6 +88,7 @@ const Game = {
     requestAnimationFrame(this.frameBound);
     await Art.init((f) => UI.loadProgress(f * 0.55));
     UI.applyArt();
+    $('crest').src = makeCrest();
     const icon = makeAppIcon();
     for (const rel of ['apple-touch-icon', 'icon']) { const l = document.createElement('link'); l.rel = rel; l.href = icon; document.head.appendChild(l); }
     const save = (hot && hot.save && hot.save.v === CONFIG.saveVersion) ? hot.save : Save.load();
@@ -70,7 +110,7 @@ const Game = {
     doc.addEventListener('selectstart', (e) => e.preventDefault());
     doc.addEventListener('pointerdown', () => Sound.unlock(), true);
     doc.addEventListener('touchend', () => Sound.unlock(), true);
-    doc.addEventListener('visibilitychange', () => { if (doc.hidden) this.onHidden(); else Sound.unlock(); });
+    doc.addEventListener('visibilitychange', () => { if (doc.hidden) { this.onHidden(); Sound.sleep(); } else Sound.unlock(); });
     window.addEventListener('pagehide', () => this.onHidden());
     window.addEventListener('blur', () => { if (this.state === 'play') Save.write(); });
     let queued = false;
@@ -155,8 +195,11 @@ const Game = {
     Fog.on = false;
     $('loading').hidden = true; $('hud').hidden = true;
     $('mainMenu').hidden = false;
-    $('mContinue').hidden = !Save.load();
+    const auto = Save.info('save');
+    $('mContinue').hidden = !auto;
+    if (auto) $('mContinueInfo').textContent = [auto.house, auto.age, auto.time].filter(Boolean).join(' · ');
     this.driftA = Math.random() * TAU;
+    Music.want('menu'); Ambience.setOn(true);
     this.paused.delete('user'); this.paused.delete('menu');
     this.refreshPause();
     this.checkOrientation();
@@ -218,8 +261,10 @@ const Game = {
     UI.update(performance.now(), true);
     this.checkOrientation();
     this.lastSave = performance.now();
-    Save.write();
+    Save.warn(Save.write());
     Sound.play('start');
+    Music.age = w.players[0].age;
+    Music.want('peace'); Ambience.setOn(true);
     const s = w.setup;
     $('gmResults').hidden = !w.over;
     const rivals = `${s.opponents | 0 || 1} ${CONFIG.difficulties[s.difficulty] || 'Normal'} ${(s.opponents | 0) > 1 ? 'rivals' : 'rival'}`;
@@ -232,10 +277,12 @@ const Game = {
     if (!saved && s.victory === 'king') UI.msg('Keep your King alive! Tap the crown at the top to find him.', 5200);
     Tutorial.maybeStart();
   },
-  continueGame() {
-    const save = Save.load();
-    if (!save) { $('mContinue').hidden = true; UI.msg('There is no saved game yet.'); return; }
-    if (this.world && this.bgIsSave && !this.world.played && sameSetup(this.world.setup, save.setup)) {
+  continueGame() { this.loadGame('save'); },
+  /** Opens a saved game: the autosave ('save') or one of the slots. */
+  loadGame(key = 'save') {
+    const save = Save.load(key);
+    if (!save) { if (key === 'save') $('mContinue').hidden = true; UI.msg('There is no saved game yet.'); return; }
+    if (this.state === 'menu' && this.world && this.bgIsSave && !this.world.played && sameSetup(this.world.setup, save.setup)) {
       $('mainMenu').hidden = true;
       this.bgIsSave = false;
       this.enterPlay(save);
@@ -278,6 +325,8 @@ const Game = {
     this.settings[k] = v;
     Store.set('settings', this.settings);
     if (k === 'vol') { Sound.setVolume(v / 100); $('sVolOut').textContent = String(v); }
+    if (k === 'music') { Music.setVolume(v / 100); $('sMusicOut').textContent = String(v); }
+    if (k === 'nature') { Ambience.setVolume(v / 100); $('sNatureOut').textContent = String(v); }
     if (k === 'saver') this.resize();
     UI.renderSettings();
     if (this.state === 'play') UI.update(performance.now(), true);
@@ -706,6 +755,7 @@ const Game = {
     if (owner !== 0) { UI.msg(`${pl.name} has reached the ${A.name}.`, 3600); Sound.play('rivalAge'); return; }
     UI.ageBanner(pl.age);
     Sound.play('fanfare');
+    Music.duck(4.5); Music.age = pl.age;
     UI.bbKey = ''; UI.tbKey = '';
     UI.update(performance.now(), true);
     UI.showInfo(true);
@@ -840,6 +890,7 @@ const Game = {
     this.pause('menu');
     UI.showEnd();
     Sound.play(win ? 'victory' : 'defeat');
+    Music.want(win ? 'win' : 'lose');
   },
   buildingLost(b) {
     UI.msg(`Your ${CONFIG.buildings[b.type].name} has been destroyed.`, 3200);
@@ -990,6 +1041,7 @@ const Game = {
     if (this.settings.saver && now - this.lastDrawn < 1000 / CONFIG.render.saverFps - 4) return;
     const dt = Math.min(250, Math.max(0, now - (this.last || now)));
     this.last = now; this.lastDrawn = now;
+    Music.pump(); // the music carries on while a map is being made
     const w = this.world;
     if (!w || !this.terr || this.state === 'loading') return;
     const step = 1000 / CONFIG.sim.ticksPerSecond;
@@ -1005,6 +1057,7 @@ const Game = {
       w.particles.update((dt / 1000) * sp);
     }
     if (this.state === 'menu') this.menuDrift(dt);
+    Ambience.pump(w, this.state === 'play');
     Camera.update(dt);
     const key = `${Camera.x.toFixed(2)},${Camera.y.toFixed(2)},${Camera.zoom.toFixed(4)},${this.visTime.toFixed(3)},${this.drawGen},${w.selection.length},${w.selection[0]},${View.w},${View.h},${View.dpr}`;
     let worked = 0;
@@ -1019,7 +1072,8 @@ const Game = {
       UI.update(now);
       if (this.inGame && !this.isPaused() && now - this.lastSave > CONFIG.autosaveSeconds * 1000) {
         this.lastSave = now;
-        if (Save.write()) UI.msg('Game saved', 1400);
+        const r = Save.write();
+        if (r === 'ok') UI.msg('Game saved', 1400); else Save.warn(r);
       }
     }
     this.fpsMonitor(now, worked);
