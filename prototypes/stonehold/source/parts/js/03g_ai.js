@@ -13,17 +13,19 @@ const AI_MIL = ['melee1', 'armor1', 'ranged1', 'promoteMilitia', 'promoteSpear',
 const AI_COUNTER = {
   militia: { infantry: 0.8, siege: 1.2, archer: 0.4 }, swordsman: { infantry: 1, siege: 1.2, archer: 0.4 },
   spearman: { cavalry: 2.2 }, pikeman: { cavalry: 2.4 },
+  claymore: { infantry: 1.3, siege: 1.2, archer: 0.4 }, riverguard: { cavalry: 2, archer: 1.2 },
+  lancer: { archer: 1.6, siege: 1.6 }, arbalester: { infantry: 1.5, cavalry: 0.8 },
   archer: { infantry: 1.4 }, longbowman: { infantry: 1.5 },
   skirmisher: { archer: 2 }, eliteSkirmisher: { archer: 2.2 },
   scout: { archer: 0.8, siege: 1.5 }, lightRider: { archer: 1, siege: 1.5 },
   knight: { archer: 1.4, siege: 1.5, infantry: 0.5 }, paladin: { archer: 1.5, siege: 1.5, infantry: 0.7 },
   horseArcher: { infantry: 1 },
 };
-const AI_PRODUCTION = ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle'];
+const AI_PRODUCTION = ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'monastery'];
 // buildings of each age that count towards the next one, in the order a rival puts them up
 const AI_AGE_BUILDINGS = [['mill', 'lumberCamp', 'barracks', 'miningCamp'], ['blacksmith', 'archeryRange', 'stable'], ['siegeWorkshop', 'university', 'castle']];
 const AI_CREW = { house: 1, farm: 1, mill: 1, lumberCamp: 1, miningCamp: 1, watchTower: 2, barracks: 2, archeryRange: 2, stable: 2, blacksmith: 2,
-  siegeWorkshop: 3, university: 3, townHall: 4, castle: 5, wonder: 7 };
+  siegeWorkshop: 3, university: 3, townHall: 4, castle: 5, wonder: 7, market: 2, monastery: 2 };
 
 const AI = {
   level(world) { return CONFIG.ai.levels[world.setup.difficulty] || CONFIG.ai.levels.normal; },
@@ -63,6 +65,8 @@ const AI = {
     this.military(world, st, c);
     this.scouting(world, st, c);
     this.campaign(world, st, c);
+    this.monks(world, st, c);
+    this.trade(world, st, c);
     this.repair(world, st, c);
   },
 
@@ -85,6 +89,7 @@ const AI = {
     for (const u of world.units) {
       if (u.owner !== p || u.animal || !u.alive) continue;
       if (u.type === 'king') { c.king = u; continue; }
+      if (u.type === 'monk') { (c.monks || (c.monks = [])).push(u); continue; }
       if (u.type !== 'villager') { if (isMilitaryType(u.type)) c.soldiers.push(u); continue; }
       c.vills.push(u);
       const t = this.taskOf(world, u);
@@ -466,9 +471,10 @@ const AI = {
       if (going >= (it.limit || 1) || (!it.essential && big >= 2)) continue;
       if ((st.fail[it.type] || 0) > world.tick || Build.locked(world, p, it.type)) continue;
       const def = CONFIG.buildings[it.type];
-      if (!this.affords(st, c, def.cost, it.essential, 0, hold)) {
+      const cost = Build.cost(c.pl, it.type);
+      if (!this.affords(st, c, cost, it.essential, 0, hold)) {
         if (!it.essential) break;
-        for (const r in def.cost) hold[r] = (hold[r] || 0) + def.cost[r];
+        for (const r in cost) hold[r] = (hold[r] || 0) + cost[r];
         continue;
       }
       const at = this.spot(world, st, c, it);
@@ -537,7 +543,9 @@ const AI = {
       if (!has('siegeWorkshop')) out.push({ type: 'siegeWorkshop', at: front(10), min: 0, max: 12 });
       if (tier >= 1 && !has('university')) out.push({ type: 'university', at: side(9, -1), min: 0, max: 12 });
       if (tier >= 2 && !has('castle')) { out.push({ type: 'castle', at: front(7), min: 0, max: 11 }); st.wantStone = st.wantStone || pl.res.stone < 650; }
+      if (tier >= 1 && has('university') && !has('monastery')) out.push({ type: 'monastery', at: side(9, 1), min: 0, max: 12 });
     }
+    if (pl.age >= 2 && tier >= 1 && has('blacksmith') && !has('market') && c.vills.length >= 20) out.push({ type: 'market', at: back(10), min: 0, max: 13 });
     st.wonder = L.wonder && world.setup.victory !== 'conquest' && pl.age >= 4 && !has('wonder') && world.tick > CONFIG.ai.wonderAfter * TPS;
     if (st.wonder) out.push({ type: 'wonder', at: back(9), min: 0, max: 13 });
     // more places to train soldiers when resources pile up
@@ -667,6 +675,28 @@ const AI = {
       if (!Production.enqueue(world, b, u)) { have++; if (have >= cap) return; }
     }
   },
+  /** Monks go along with an army on the march (they heal and win enemies over by themselves),
+      and otherwise wait near home. */
+  monks(world, st, c) {
+    if (!c.monks) return;
+    const A = st.army, group = (A.state === 'attack' || A.state === 'explore') ? A.group.map((id) => world.entities[id]).filter((u) => u && u.alive) : [];
+    const g = group.length >= 3 ? this.centroid(group) : null;
+    for (const m of c.monks) {
+      if (m.order) continue;
+      if (g) { if (Math.hypot(m.x - g.x, m.y - g.y) > 4) Orders.move(world, [m], g.x - Math.sign(g.x - c.home.x) * 2, g.y - Math.sign(g.y - c.home.y) * 2); }
+      else if (!m.order && Math.hypot(m.x - c.gp.x, m.y - c.gp.y) > 7) Orders.move(world, [m], c.gp.x, c.gp.y);
+    }
+  },
+  /** At the Market: sell a big pile for gold when gold is short, or buy stone it is saving for. */
+  trade(world, st, c) {
+    if (!(c.b.market || []).some((b) => b.progress >= 1)) return;
+    const R = c.pl.res;
+    if (st.wantStone && R.stone < 650 && R.gold > Market.buyCost(c.pl, 'stone') + 250) { Market.buy(world, st.p, 'stone'); return; }
+    if (R.gold < 200) {
+      const r = ['food', 'wood', 'stone'].filter((k) => R[k] > (k === 'stone' ? 900 : 800)).sort((a, b) => R[b] - R[a])[0];
+      if (r) Market.sell(world, st.p, r);
+    }
+  },
   /** The soldier this building should train next: what beats the enemies seen, with a mix. */
   pickUnit(world, st, c, b) {
     const tier = this.tier(world), pl = c.pl, opts = Research.trains(world, b);
@@ -679,7 +709,16 @@ const AI = {
       if (rams + cats >= [1, 2, 4][tier]) return null;
       return tier >= 2 && rams >= 2 && opts.includes('catapult') ? 'catapult' : 'batteringRam';
     }
-    if (b.type === 'castle') return opts.includes('trebuchet') && tier >= 1 && (own.trebuchet || 0) < tier ? 'trebuchet' : null;
+    if (b.type === 'monastery') return opts.includes('monk') && (own.monk || (c.monks || []).length) < [1, 2, 4][tier] ? 'monk' : null;
+    if (b.type === 'castle') {
+      if (opts.includes('trebuchet') && tier >= 1 && (own.trebuchet || 0) < tier) return 'trebuchet';
+      // the house's own elite soldier, when it can pay for it with a little to spare
+      const elite = opts.find((t) => CONFIG.units[t] && CONFIG.units[t].elite);
+      if (!elite) return null;
+      const d = CONFIG.units[elite];
+      for (const r in d.cost) if (pl.res[r] < d.cost[r] + 50) return null;
+      return elite;
+    }
     const seen = st.seen, total = seen.infantry + seen.archer + seen.cavalry + seen.siege;
     let best = null, bestS = -1;
     for (const t of opts) {

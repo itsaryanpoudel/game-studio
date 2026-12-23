@@ -5,6 +5,35 @@
 
 const Stats = {
   mods(world, owner) { const p = world.players[owner]; return p ? p.mods : null; },
+  fac(world, owner) { const p = world.players[owner]; return p && p.faction ? CONFIG.factions[p.faction] : null; },
+  /** The groups a unit type belongs to for faction bonuses. */
+  groupsOf(type) {
+    const d = CONFIG.units[type], out = [];
+    if (!d) return out;
+    if (d.naval) out.push('ship');
+    else if (d.cavalry) out.push('cavalry');
+    else if (!d.siege && type !== 'villager' && type !== 'monk' && type !== 'king') {
+      out.push(d.range > 0 ? 'footArcher' : 'infantry');
+    }
+    return out;
+  },
+  factionBonus(world, owner, type, key, base) {
+    const f = this.fac(world, owner), tab = f && f[key];
+    if (!tab) return base;
+    let v = base;
+    for (const g of this.groupsOf(type)) if (tab[g] !== undefined) v = key === 'hp' || key === 'speed' ? v * tab[g] : v + tab[g];
+    return v;
+  },
+  /** Hit points and speed a new unit of this type gets for its owner. */
+  unitHp(world, owner, type) {
+    const d = CONFIG.units[type];
+    return owner >= 0 && world.players[owner] ? Math.round(this.factionBonus(world, owner, type, 'hp', d.hp)) : d.hp;
+  },
+  unitSpeed(world, owner, type) {
+    const d = CONFIG.units[type], m = owner >= 0 ? this.mods(world, owner) : null;
+    const v = d.speed * (type === 'villager' && m ? m.vSpeed : 1);
+    return owner >= 0 && world.players[owner] ? this.factionBonus(world, owner, type, 'speed', v) : v;
+  },
   isRanged(def) { return !!def && def.range > 0 && !def.siege; },
   /** Attack after Blacksmith upgrades. Villagers and siege are not upgraded; arrows from buildings are. */
   attack(world, e) {
@@ -12,7 +41,8 @@ const Stats = {
     if (e.kind === KIND.BUILDING) { const d = CONFIG.buildings[e.type]; return (d.attack || 0) + (m ? m.ranged : 0); }
     const d = CONFIG.units[e.type];
     if (!d) return 0;
-    if (!m || e.type === 'villager' || d.siege) return d.attack;
+    if (!m || e.type === 'villager' || d.siege || !d.attack) return d.attack;
+    if (d.naval) return this.factionBonus(world, e.owner, e.type, 'attack', d.attack);
     return d.attack + (this.isRanged(d) ? m.ranged : m.melee);
   },
   /** Armour after upgrades: soldiers from the Blacksmith, buildings from Masonry. */
@@ -31,14 +61,16 @@ const Stats = {
     const m = this.mods(world, e.owner);
     if (e.kind === KIND.BUILDING) return (CONFIG.buildings[e.type].range || 0) + (m ? m.towerRange : 0);
     const d = CONFIG.units[e.type];
-    return (d.range || 0) + (m && d.siege && d.range ? m.siegeRange : 0);
+    const r = (d.range || 0) + (m && d.siege && d.range ? m.siegeRange : 0);
+    return d.range ? this.factionBonus(world, e.owner, e.type, 'range', r) : r;
   },
   carry(world, owner) { const m = this.mods(world, owner); return CONFIG.units.villager.carry + (m ? m.carry : 0); },
   rate(world, owner, key) {
     const base = CONFIG.gather.rates[key], m = this.mods(world, owner);
     if (!m) return base;
     const res = key === 'chop' ? 'wood' : key === 'gold' ? 'gold' : key === 'stone' ? 'stone' : key === 'farm' ? 'farm' : '';
-    return base * (res ? m.gather[res] : 1);
+    const f = this.fac(world, owner), fx = f && f.gather && f.gather[key] ? f.gather[key] : 1;
+    return base * (res ? m.gather[res] : 1) * fx;
   },
   farmFood(world, owner) { const m = this.mods(world, owner); return CONFIG.buildings.farm.food + (m ? m.farmFood : 0); },
   /** Hit points a finished building of this type has for this player. */
@@ -96,7 +128,10 @@ const Research = {
   },
   /** Units this building trains for its owner now: promoted types replace the old ones; later-age units wait. */
   trains(world, b) {
-    const pl = world.players[b.owner], list = CONFIG.buildings[b.type].trains || [];
+    const pl = world.players[b.owner], def = CONFIG.buildings[b.type];
+    let list = def.trains || [];
+    // the Castle trains the owner's own elite soldier first
+    if (def.trainsElite && pl.faction && CONFIG.factions[pl.faction]) list = [CONFIG.factions[pl.faction].elite].concat(list);
     const out = [];
     for (const t of list) {
       const u = pl.promoted[t] || t, d = CONFIG.units[u];
@@ -124,7 +159,7 @@ const Research = {
     const pl = world.players[owner], r = this.def(id), m = pl.mods;
     delete pl.researching[id];
     pl.done[id] = true;
-    if (r.vSpeed) { m.vSpeed += r.vSpeed; for (const u of world.units) if (u.owner === owner && u.type === 'villager') u.speed = CONFIG.units.villager.speed * m.vSpeed; }
+    if (r.vSpeed) { m.vSpeed += r.vSpeed; for (const u of world.units) if (u.owner === owner && u.type === 'villager') u.speed = Stats.unitSpeed(world, owner, 'villager'); }
     if (r.carry) m.carry += r.carry;
     if (r.gather) for (const k in r.gather) m.gather[k] += r.gather[k];
     if (r.farmFood) {
@@ -170,7 +205,8 @@ const Research = {
     for (const u of world.units) {
       if (u.owner !== owner || u.type !== from || !u.alive) continue;
       const f = u.hp / u.maxHp;
-      u.type = to; u.maxHp = d.hp; u.hp = Math.max(1, f * d.hp); u.speed = d.speed; u.radius = d.radius || u.radius;
+      const hp = Stats.unitHp(world, owner, to);
+      u.type = to; u.maxHp = hp; u.hp = Math.max(1, f * hp); u.speed = Stats.unitSpeed(world, owner, to); u.radius = d.radius || u.radius;
     }
   },
   /** For the save file and for cancelling: take one research out of a queue and give its cost back. */

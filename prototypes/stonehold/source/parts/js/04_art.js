@@ -460,13 +460,49 @@ function makeDecor(kind, v) {
    Buildings are drawn from the same shapes in every age; the walls and roofs change:
    Hearth: timber frame and thatch. Banner: whitewashed plaster and red clay tiles.
    Keep: dressed grey stone and blue slate. Crown: pale ornate stone, dark slate, gold trim. */
-const BSTYLE = { age: 1, col: null };
+const BSTYLE = { age: 1, col: null, fac: 'river' };
 const AGE_LOOK = {
   1: { stone: '#a39a89', roof: null },
   2: { stone: '#a39a89', roof: { base: '#a8532e', pal: ['#c4693a', '#a8532e', '#8a4224', '#73361d'], rows: 11 } },
   3: { stone: '#9c968c', roof: { base: '#5a6474', pal: ['#6e7888', '#5a6474', '#4a5262', '#3c4352'], rows: 12 } },
   4: { stone: '#d2c3a2', roof: { base: '#3e4a60', pal: ['#52607a', '#3e4a60', '#323c50', '#283042'], rows: 12, trim: '#d8b04a' } },
 };
+/* Each faction roofs its buildings its own way (River Kingdom keeps the looks above):
+   Highland Clans: dark heather thatch, then mossy green slate and near-black slate.
+   Steppe Riders: ochre straw, then yellow-ochre tiles, rust-red tiles and lacquered crimson.
+   Mountain Realm: grey shingle, then stone slabs, pale grey slate and silver-blue slate. */
+const FACTION_LOOK = {
+  river: { thatch: null, roofs: {} },
+  highland: {
+    thatch: { colour: '#8c7650', palette: ['#a99064', '#8c7650', '#6a5a3c', '#4e4230'] },
+    roofs: {
+      2: { base: '#56603e', pal: ['#6a7650', '#56603e', '#464f32', '#3a4128'], rows: 11 },
+      3: { base: '#46524c', pal: ['#58665e', '#46524c', '#38423e', '#2c3430'], rows: 12 },
+      4: { base: '#2e3236', pal: ['#3e4448', '#2e3236', '#24282c', '#1c1f22'], rows: 12, trim: '#d8b04a' },
+    },
+  },
+  steppe: {
+    thatch: { colour: '#c8913c', palette: ['#e4b060', '#c8913c', '#a06e28', '#7a521c'] },
+    roofs: {
+      2: { base: '#c08a32', pal: ['#d8a24a', '#c08a32', '#9e6e24', '#80561a'], rows: 11 },
+      3: { base: '#8e3a2a', pal: ['#a84a36', '#8e3a2a', '#742e20', '#5e2418'], rows: 12 },
+      4: { base: '#9a1e26', pal: ['#b42e34', '#9a1e26', '#7e161e', '#641016'], rows: 12, trim: '#e8c45a' },
+    },
+  },
+  mountain: {
+    thatch: { colour: '#8a7a66', palette: ['#a29380', '#8a7a66', '#6c5e4c', '#544838'] },
+    roofs: {
+      2: { base: '#8e8270', pal: ['#a69a86', '#8e8270', '#766c5c', '#5e564a'], rows: 9 },
+      3: { base: '#a4a29c', pal: ['#bab8b2', '#a4a29c', '#8c8a84', '#76746e'], rows: 12 },
+      4: { base: '#b4c0cc', pal: ['#cad4de', '#b4c0cc', '#9aa6b4', '#84909e'], rows: 12, trim: '#f2f4f6' },
+    },
+  },
+};
+/** The look of an age for the faction being drawn now. */
+function ageLook(age) {
+  const base = AGE_LOOK[age], f = FACTION_LOOK[BSTYLE.fac] || FACTION_LOOK.river, roof = f.roofs[age];
+  return roof ? { stone: base.stone, roof } : base;
+}
 /** Rows of overlapping tiles or slates on a roof face (drawn instead of thatch from the Banner Age on). */
 function tileRoof(g, pts, dx, dy, f, rng, look) {
   const base = look.base;
@@ -506,7 +542,7 @@ function tileRoof(g, pts, dx, dy, f, rng, look) {
 function stoneFace(g, P, O, U, Vv, f, rng) {
   const F = (s, t) => P(O[0] + U[0] * s + Vv[0] * t, O[1] + U[1] * s + Vv[1] * t, O[2] + U[2] * s + Vv[2] * t);
   const pts = [F(0, 0), F(1, 0), F(1, 1), F(0, 1)];
-  const stoneC = AGE_LOOK[BSTYLE.age].stone;
+  const stoneC = ageLook(BSTYLE.age).stone;
   g.fillStyle = shade(stoneC, f); polyPath(g, pts); g.fill();
   g.save(); polyPath(g, pts); g.clip();
   const len = Math.hypot(U[0], U[1]) * 1.6, rows = Math.max(2, Math.round(Math.abs(Vv[2]) / 5));
@@ -617,13 +653,15 @@ function masonWall(g, P, O, U, Vv, f, rng, opts, F, quad) {
 }
 function thatchFace(g, P, pts3, down3, f, rng, opts = {}) {
   const pts = pts3.map((p) => P(p[0], p[1], p[2]));
-  const look = AGE_LOOK[BSTYLE.age].roof;
+  const look = ageLook(BSTYLE.age).roof;
   if (look && !opts.keepThatch) {
     const o = P(pts3[0][0], pts3[0][1], pts3[0][2]), dd = P(pts3[0][0] + down3[0], pts3[0][1] + down3[1], pts3[0][2] + down3[2]);
     let dx = dd[0] - o[0], dy = dd[1] - o[1]; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
     tileRoof(g, pts, dx, dy, f, rng, look);
     return;
   }
+  const ft = (FACTION_LOOK[BSTYLE.fac] || FACTION_LOOK.river).thatch;
+  if (ft && !opts.colour) opts = Object.assign({}, opts, ft);
   const base = opts.colour || '#c29a4c';
   g.fillStyle = shade(base, f); polyPath(g, pts); g.fill();
   g.save(); polyPath(g, pts); g.clip();
@@ -786,42 +824,83 @@ function makeTownHall(col) {
     hit: [-128, top, 128, 66],
   });
 }
+/** Waving banners in four frames, in the shape of the owner's faction:
+    River Kingdom a pointed banner with a tower, Highland Clans a swallowtail with a saltire,
+    Steppe Riders a long triangle with a sun, Mountain Realm a square banner with peaks and three tails. */
 function makeBanner(col, kind) {
-  const S = SS, frames = [];
+  const S = SS, frames = [], fac = col.fac || 'river';
   for (let f = 0; f < 4; f++) {
     const ph = (f / 4) * TAU;
     if (kind === 'hang') {
-      const W = 22, H = 34, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
-      const pts = [], segs = 10;
-      for (let k = 0; k <= segs; k++) { const t = k / segs; pts.push([1 * S + Math.sin(ph + t * 3) * 1.6 * t * S, t * 26 * S]); }
-      const right = pts.map(([x, y], k) => [x + 14 * S + Math.sin(ph + (k / segs) * 3 + 0.6) * 1.2 * S, y]);
-      const outline = pts.concat([[right[segs][0] - 7 * S, 30 * S]], right.slice().reverse());
+      const W = 22, H = 36, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
+      const segs = 10, len = fac === 'steppe' ? 33 : fac === 'river' ? 26 : 30;
+      const wave = (t, k) => Math.sin(ph + t * 3 + k) * 1.4 * t * S;
+      const left = [], right = [];
+      for (let k = 0; k <= segs; k++) {
+        const t = k / segs, y = t * len * S;
+        // the Steppe banner narrows to a point; the others hang straight
+        const half = fac === 'steppe' ? 7 * (1 - t * 0.92) : 7;
+        left.push([8 * S - half * S + wave(t, 0), y]); right.push([8 * S + half * S + wave(t, 0.6), y]);
+      }
+      const L = left[segs], R = right[segs], mid = (L[0] + R[0]) / 2;
+      let bottom;
+      if (fac === 'river') bottom = [[mid, len * S + 4 * S]];
+      else if (fac === 'highland') bottom = [[mid, len * S - 6 * S]];                       // the fork of the swallowtail
+      else if (fac === 'mountain') bottom = [[L[0] + (mid - L[0]) * 0.5, len * S - 4 * S], [mid, len * S + 1 * S], [mid + (R[0] - mid) * 0.5, len * S - 4 * S]];
+      else bottom = [];
+      const outline = left.concat(bottom, right.slice().reverse());
       g.fillStyle = shade(col.dark, 0.8); polyPath(g, outline.map((p) => [p[0] + 0.8 * S, p[1] + 0.8 * S])); g.fill();
       g.fillStyle = col.main; polyPath(g, outline); g.fill();
       g.save(); polyPath(g, outline); g.clip();
       for (let k = 0; k < segs; k++) {
         const t = k / segs, dark = 0.5 + 0.5 * Math.sin(ph + t * 3 + 1.2);
-        g.fillStyle = `rgba(0,0,0,${0.22 * dark})`; g.fillRect(0, t * 26 * S, W * S, 2.7 * S);
+        g.fillStyle = `rgba(0,0,0,${0.22 * dark})`; g.fillRect(0, t * len * S, W * S, (len / segs + 0.3) * S);
       }
-      const cx = (pts[5][0] + right[5][0]) / 2, cy = 13 * S;
-      g.fillStyle = col.light;
-      g.fillRect(cx - 3.5 * S, cy - 3 * S, 7 * S, 8 * S);
-      for (let q = 0; q < 3; q++) g.fillRect(cx - 3.5 * S + q * 2.6 * S, cy - 5 * S, 1.8 * S, 2.2 * S);
-      g.fillStyle = col.dark; g.fillRect(cx - 1 * S, cy + 1.5 * S, 2 * S, 3.5 * S);
+      const cx = (left[4][0] + right[4][0]) / 2, cy = 12 * S;
+      g.fillStyle = col.light; g.strokeStyle = col.light;
+      if (fac === 'river') {
+        // a little tower
+        g.fillRect(cx - 3.5 * S, cy - 3 * S, 7 * S, 8 * S);
+        for (let q = 0; q < 3; q++) g.fillRect(cx - 3.5 * S + q * 2.6 * S, cy - 5 * S, 1.8 * S, 2.2 * S);
+        g.fillStyle = col.dark; g.fillRect(cx - 1 * S, cy + 1.5 * S, 2 * S, 3.5 * S);
+      } else if (fac === 'highland') {
+        // a saltire from corner to corner
+        g.lineWidth = 2.2 * S; g.lineCap = 'butt';
+        line(g, left[0][0] + 1 * S, 1 * S, right[7][0] - 1 * S, left[7][1]); line(g, right[0][0] - 1 * S, 1 * S, left[7][0] + 1 * S, left[7][1]);
+      } else if (fac === 'steppe') {
+        // a sun with short rays, over two bands
+        g.fillRect(0, 20 * S, W * S, 1.6 * S); g.fillRect(0, 24 * S, W * S, 1.2 * S);
+        g.beginPath(); g.arc(cx, cy, 3.2 * S, 0, TAU); g.fill();
+        g.lineWidth = 1 * S;
+        for (let q = 0; q < 8; q++) { const a = (q / 8) * TAU; line(g, cx + Math.cos(a) * 4.2 * S, cy + Math.sin(a) * 4.2 * S, cx + Math.cos(a) * 5.8 * S, cy + Math.sin(a) * 5.8 * S); }
+      } else {
+        // two mountain peaks, snow on the taller
+        polyPath(g, [[cx - 6 * S, cy + 4 * S], [cx - 2 * S, cy - 4 * S], [cx + 0.5 * S, cy], [cx + 2.5 * S, cy - 2 * S], [cx + 6 * S, cy + 4 * S]]); g.fill();
+        g.fillStyle = '#ffffff'; polyPath(g, [[cx - 3.4 * S, cy - 1.2 * S], [cx - 2 * S, cy - 4 * S], [cx - 0.6 * S, cy - 1.2 * S]]); g.fill();
+      }
       g.restore();
-      g.strokeStyle = '#e2b84a'; g.lineWidth = 0.8 * S; polyPath(g, outline); g.stroke();
+      g.strokeStyle = fac === 'mountain' ? '#e0e4ea' : '#e2b84a'; g.lineWidth = 0.8 * S; polyPath(g, outline); g.stroke();
       frames.push(sprite(c, 1 * S, 0, S));
     } else {
-      const W = 30, H = 14, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
-      const top = [], bot = [], segs = 10;
+      const W = 34, H = 16, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
+      const top = [], bot = [], segs = 10, len = fac === 'steppe' ? 31 : 26;
       for (let k = 0; k <= segs; k++) {
         const t = k / segs, wv = Math.sin(ph + t * 4) * 1.8 * t * S;
-        top.push([t * 26 * S, 2 * S + t * 4 * S + wv]); bot.push([t * 26 * S, 12 * S - t * 4 * S + wv]);
+        // how wide the flag is along its length
+        const half = fac === 'mountain' ? 4.6 : fac === 'steppe' ? 4.4 * (1 - t * 0.95) : fac === 'highland' ? 5 - t * 1.2 : 5 - t * 4;
+        top.push([t * len * S, 7 * S - half * S + wv]); bot.push([t * len * S, 7 * S + half * S + wv]);
       }
-      const outline = top.concat(bot.reverse());
+      const end = fac === 'highland' ? [[(len - 6) * S, 7 * S + Math.sin(ph + 4) * 1.8 * S]] : [];
+      const outline = top.concat(end, bot.reverse());
       g.fillStyle = col.main; polyPath(g, outline); g.fill();
       g.fillStyle = 'rgba(0,0,0,0.2)'; polyPath(g, outline.map(([x, y]) => [x, y + 2.5 * S])); g.fill();
       g.fillStyle = col.main; polyPath(g, outline.map(([x, y]) => [x, y - 0.6 * S])); g.fill();
+      if (fac === 'mountain') { g.strokeStyle = col.light; g.lineWidth = 1 * S; polyPath(g, outline.map(([x, y]) => [x, y - 0.6 * S])); g.stroke(); }
+      if (fac === 'steppe') {
+        // tassels at the tip
+        const tip = top[segs]; g.strokeStyle = col.light; g.lineWidth = 0.9 * S;
+        for (let q = 0; q < 3; q++) line(g, tip[0], tip[1] + 0.5 * S, tip[0] + 2.4 * S, tip[1] + (q - 1) * 1.6 * S + 2 * S);
+      }
       frames.push(sprite(c, 0, 7 * S, S));
     }
   }
@@ -829,7 +908,17 @@ function makeBanner(col, kind) {
 }
 
 /* ---------- UI icons and materials ---------- */
-function makeIcon(name) {
+/** A Market button picture: the resource with a green arrow in (buy) or a red arrow out (sell). */
+function makeTradeIcon(res, buy) {
+  const Z = 64, c = mkCanvas(Z, Z), g = c.getContext('2d');
+  g.drawImage(makeIconCanvas(res), 4, 6, 50, 50);
+  g.save(); g.translate(48, buy ? 20 : 44); if (!buy) g.rotate(Math.PI);
+  g.beginPath(); g.moveTo(0, -14); g.lineTo(12, 0); g.lineTo(5, 0); g.lineTo(5, 13); g.lineTo(-5, 13); g.lineTo(-5, 0); g.lineTo(-12, 0); g.closePath();
+  g.fillStyle = buy ? '#6fd25a' : '#e8604a'; g.fill(); g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = 3; g.stroke();
+  g.restore();
+  return c.toDataURL();
+}
+function makeIconCanvas(name) {
   const Z = 64, c = mkCanvas(Z, Z), g = c.getContext('2d');
   g.lineJoin = 'round'; g.lineCap = 'round';
   const outline = (w = 3) => { g.strokeStyle = 'rgba(20,10,2,0.9)'; g.lineWidth = w; g.stroke(); };
@@ -982,8 +1071,9 @@ function makeIcon(name) {
       }
     }
   }
-  return c.toDataURL();
+  return c;
 }
+function makeIcon(name) { return makeIconCanvas(name).toDataURL(); }
 function makeMaterial(kind) {
   const rng = new RNG(kind === 'wood' ? 11 : kind === 'stone' ? 12 : 13);
   if (kind === 'wood') {
@@ -1057,6 +1147,7 @@ const Art = {
     progress(0.9); await nextFrame();
     this.icons = {};
     for (const n of ['food', 'wood', 'gold', 'stone', 'pop', 'age', 'pause', 'play', 'menu', 'townhall', 'deselect', 'box', 'idle', 'army', 'stop', 'return', 'delete', 'crown']) this.icons[n] = makeIcon(n);
+    for (const r of ['food', 'wood', 'stone']) { this.icons[`buy_${r}`] = makeTradeIcon(r, true); this.icons[`sell_${r}`] = makeTradeIcon(r, false); }
     UnitArt.init();
     BuildArt.init();
     for (const n of ['build', 'train', 'rally', 'reseed', 'back', 'confirm', 'cancel', 'amove', 'patrol', 'stance', 'formation', 'garrison', 'ungarrison', 'lock', 'unlock', 'more', 'turn']) this.icons[n] = makeCmdIcon(n).toDataURL();
@@ -1065,14 +1156,18 @@ const Art = {
     this.ready = true;
     progress(1);
   },
+  /** The waving banners of a house: its colour, in its faction's shape. */
+  bannersFor(col) {
+    return this.banners[col.id] || (this.banners[col.id] = { hang: makeBanner(col, 'hang'), pennant: makeBanner(col, 'pennant') });
+  },
   /** The Town Hall in a team's colour, in the style of an age (1 = Hearth). */
   getTownHall(col, age = 1) {
     const key = age > 1 ? `${col.id}|${age}` : col.id;
     if (!this.townHall[key]) {
-      const keep = BSTYLE.age, keepC = BSTYLE.col;
-      BSTYLE.age = age; BSTYLE.col = col;
-      try { this.townHall[key] = makeTownHall(col); } finally { BSTYLE.age = keep; BSTYLE.col = keepC; }
-      if (!this.banners[col.id]) this.banners[col.id] = { hang: makeBanner(col, 'hang'), pennant: makeBanner(col, 'pennant') };
+      const keep = BSTYLE.age, keepC = BSTYLE.col, keepF = BSTYLE.fac;
+      BSTYLE.age = age; BSTYLE.col = col; BSTYLE.fac = col.fac || 'river';
+      try { this.townHall[key] = makeTownHall(col); } finally { BSTYLE.age = keep; BSTYLE.col = keepC; BSTYLE.fac = keepF; }
+      this.bannersFor(col);
       if (!this.townHallInfo) this.townHallInfo = { chimney: this.townHall[key].chimney, banners: this.townHall[key].banners };
     }
     return this.townHall[key];

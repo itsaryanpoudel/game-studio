@@ -5,6 +5,14 @@
    farmer each, crops in batches of 50 food until the 250 food runs out. */
 
 const Build = {
+  /** What a building costs this player: the faction's discounts, rounded to whole numbers. */
+  cost(pl, type) {
+    const d = CONFIG.buildings[type], f = pl && pl.faction ? CONFIG.factions[pl.faction] : null;
+    if (!f || (!f.cost && !f.costRes)) return d.cost;
+    const k = (f.cost && f.cost[type]) || 1, out = {};
+    for (const r in d.cost) out[r] = Math.max(1, Math.round(d.cost[r] * k * ((f.costRes && f.costRes[r]) || 1)));
+    return out;
+  },
   /** The amounts still missing to pay a cost, or null when it can be paid. */
   missing(pl, cost) {
     let out = null;
@@ -77,8 +85,9 @@ const Build = {
   /** Pays for and lays a foundation. Returns the new building, or null if it can't go there. */
   place(world, type, i, j, owner) {
     const def = CONFIG.buildings[type], pl = world.players[owner], [w, h] = def.size;
-    if (this.locked(world, owner, type) || this.missing(pl, def.cost) || this.check(world, type, i, j, null, owner)) return null;
-    this.pay(pl, def.cost);
+    const cost = this.cost(pl, type);
+    if (this.locked(world, owner, type) || this.missing(pl, cost) || this.check(world, type, i, j, null, owner)) return null;
+    this.pay(pl, cost);
     if (def.gate) {
       // a gate takes the place of the wall pieces it is put on
       const N = world.map.N;
@@ -257,7 +266,7 @@ const Build = {
   demolish(world, b) {
     if (b.dead) return;
     Fog.remember(world, b);
-    if (b.progress <= 0) this.refund(world.players[b.owner], CONFIG.buildings[b.type].cost);
+    if (b.progress <= 0) this.refund(world.players[b.owner], this.cost(world.players[b.owner], b.type));
     world.removeBuilding(b);
   },
 };

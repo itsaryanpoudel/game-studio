@@ -303,7 +303,7 @@ function hallAlongX(B, x0, y0, x1, y1, wall, rise, opts = {}) {
   timberWall(g, P, [x0 + 0.02, y1, foot], [x1 - x0 - 0.04, 0, 0], [0, 0, wall], 0.97, rng, opts.front || { posts: [0, 0.5, 1] });
   timberWall(g, P, [x1, y1 - 0.02, foot], [0, -(y1 - y0 - 0.04), 0], [0, 0, wall], 0.7, rng, opts.side || { posts: [0, 0.5, 1] });
   // the gable end above the right wall
-  polyPath(g, [P(x1, y1, top), P(x1, y0, top), P(x1, ym, ridge - 2)]); g.fillStyle = shade(BSTYLE.age >= 3 ? AGE_LOOK[BSTYLE.age].stone : BSTYLE.age === 2 ? '#f1ead8' : '#e8dcbf', 0.66); g.fill();
+  polyPath(g, [P(x1, y1, top), P(x1, y0, top), P(x1, ym, ridge - 2)]); g.fillStyle = shade(BSTYLE.age >= 3 ? ageLook(BSTYLE.age).stone : BSTYLE.age === 2 ? '#f1ead8' : '#e8dcbf', 0.66); g.fill();
   if (BSTYLE.age < 3) {
     g.strokeStyle = shade('#4a301c', 0.75); g.lineWidth = 2.4 * SS;
     { const a = P(x1, ym, top), b = P(x1, ym, ridge - 3); line(g, a[0], a[1], b[0], b[1]); const c = P(x1, y1 - 0.15, top), d = P(x1, ym, ridge - 8), e = P(x1, y0 + 0.15, top); line(g, c[0], c[1], d[0], d[1]); line(g, e[0], e[1], d[0], d[1]); }
@@ -830,14 +830,14 @@ const BuildArt = {
     if (!sp) {
       const make = {
         house: makeHouse, mill: makeMill, lumberCamp: makeLumberCamp, miningCamp: makeMiningCamp, barracks: makeBarracks, archeryRange: makeArcheryRange, stable: makeStable,
-        blacksmith: makeBlacksmith, watchTower: makeWatchTower, castle: makeCastle, siegeWorkshop: makeSiegeWorkshop, university: makeUniversity, wonder: makeWonder,
+        blacksmith: makeBlacksmith, watchTower: makeWatchTower, castle: makeCastle, siegeWorkshop: makeSiegeWorkshop, university: makeUniversity, wonder: makeWonder, market: makeMarket, monastery: makeMonastery, dock: makeDock,
         palisade: (c) => makeWallPiece('palisade', 0, c), stoneWall: (c) => makeWallPiece('stoneWall', 0, c), gate: (c) => makeGate(true, 'shut', c), gateB: (c) => makeGate(false, 'shut', c),
       }[type];
       // buildings of a later age are never drawn in an earlier age's style
       const look = Math.max(age, CONFIG.buildings[type] ? CONFIG.buildings[type].age || 1 : 1);
-      const keep = BSTYLE.age, keepC = BSTYLE.col;
-      BSTYLE.age = look; BSTYLE.col = col;
-      try { sp = this.sprites[key] = make ? make(col) : Art.getTownHall(col, look); } finally { BSTYLE.age = keep; BSTYLE.col = keepC; }
+      const keep = BSTYLE.age, keepC = BSTYLE.col, keepF = BSTYLE.fac;
+      BSTYLE.age = look; BSTYLE.col = col; BSTYLE.fac = col.fac || 'river';
+      try { sp = this.sprites[key] = make ? make(col) : Art.getTownHall(col, look); } finally { BSTYLE.age = keep; BSTYLE.col = keepC; BSTYLE.fac = keepF; }
     }
     return sp;
   },
@@ -846,9 +846,9 @@ const BuildArt = {
     const key = `w|${type}|${col.id}|${age}|${mask}`;
     let sp = this.sprites[key];
     if (!sp) {
-      const keep = BSTYLE.age, keepC = BSTYLE.col;
-      BSTYLE.age = Math.max(age, type === 'palisade' ? 1 : 2); BSTYLE.col = col;
-      try { sp = this.sprites[key] = type === 'gate' || type === 'gateB' ? makeGate(type === 'gate', mask, col) : makeWallPiece(type, mask, col); } finally { BSTYLE.age = keep; BSTYLE.col = keepC; }
+      const keep = BSTYLE.age, keepC = BSTYLE.col, keepF = BSTYLE.fac;
+      BSTYLE.age = Math.max(age, type === 'palisade' ? 1 : 2); BSTYLE.col = col; BSTYLE.fac = col.fac || 'river';
+      try { sp = this.sprites[key] = type === 'gate' || type === 'gateB' ? makeGate(type === 'gate', mask, col) : makeWallPiece(type, mask, col); } finally { BSTYLE.age = keep; BSTYLE.col = keepC; BSTYLE.fac = keepF; }
     }
     return sp;
   },
@@ -887,9 +887,9 @@ const BuildArt = {
     if (e.type === 'farm') return this.farmPick;
     if (e.progress < 1) return e.progress < CONFIG.construction.stages[0] ? this.foundation(e.w, e.h) : this.scaffold(e.w, e.h);
     const pl = world.players[e.owner], def = CONFIG.buildings[e.type];
-    if (def.wall) return this.piece(e.type, pl.color, pl.age, this.wallMask(e, world));
-    if (def.gate) return this.piece(e.type, pl.color, pl.age, this.gateState(e, world));
-    return this.get(e.type, pl.color, pl.age);
+    if (def.wall) return this.piece(e.type, pl.style, pl.age, this.wallMask(e, world));
+    if (def.gate) return this.piece(e.type, pl.style, pl.age, this.gateState(e, world));
+    return this.get(e.type, pl.style, pl.age);
   },
   /** Data-URL icons for the build menu, in the player's colour. */
   icon(type, col, age = 1) {
@@ -911,7 +911,7 @@ const BuildArt = {
   /** Draws the common buildings for the colours in play ahead of time. */
   prewarm(world) {
     for (const pl of world.players) {
-      for (const t of ['house', 'mill', 'lumberCamp', 'miningCamp', 'barracks', 'archeryRange', 'stable']) this.get(t, pl.color, pl.age || 1);
+      for (const t of ['house', 'mill', 'lumberCamp', 'miningCamp', 'barracks', 'archeryRange', 'stable']) this.get(t, pl.style, pl.age || 1);
       // walls and buildings already standing (after a load) are drawn now rather than mid-game
       for (const b of world.entities) if (b && b.kind === KIND.BUILDING && !b.dead && b.owner === pl.id && b.progress >= 1) this.spriteFor(b, world);
     }

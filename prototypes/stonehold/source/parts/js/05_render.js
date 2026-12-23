@@ -614,8 +614,49 @@ const Renderer = {
       ctx.globalAlpha = 0.55; ctx.drawImage(fx, sx - 14 * k, sy - 4 - 7 * k, 28 * k, 14 * k);
     } else ctx.drawImage(cell.c, cell.x, cell.y, cell.w, cell.h, sx - at.ax, sy - at.ay, cell.w / SS, cell.h / SS);
     ctx.globalAlpha = 1;
+    if (u.healAt !== undefined || u.convertAt !== undefined || u.convertedAt !== undefined || u.prayTo >= 0) this.drawFaith(ctx, u, world);
     if ((sel || world.tick - u.hurtAt < 80) && u.alive && u.hp < u.maxHp) this.hpBar(ctx, sx, sy + UNIT_HIT[u.type][1] - 5, u.hp / u.maxHp);
     else if (sel && u.carcass) this.hpBar(ctx, sx, sy - 12, u.amount / u.maxAmount, true);
+  },
+  /** Monks at work: a faint line of light to who they pray for, green sparks of healing,
+      rings of the monk's colour while someone is being won over, and a flash when they change sides. */
+  drawFaith(ctx, u, world) {
+    const now = world.tick + (Game.alpha || 0), sx = u.sx, sy = u.sy;
+    if (u.prayTo >= 0 && u.state === 'pray' && u.alive) {
+      const t = world.entities[u.prayTo];
+      if (t && !t.gone && t.sx !== undefined) {
+        const heal = u.order && u.order.type === 'heal';
+        ctx.save(); ctx.globalAlpha = 0.32 + 0.12 * Math.sin(now * 0.4); ctx.setLineDash([3, 4]); ctx.lineDashOffset = -now * 0.6;
+        ctx.strokeStyle = heal ? '#b8f0a0' : world.players[u.owner].color.light; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(sx + 4, sy - 26); ctx.lineTo(t.sx, t.sy - 14); ctx.stroke(); ctx.restore();
+      }
+    }
+    if (u.healAt !== undefined && world.tick - u.healAt < 5 && u.alive) {
+      ctx.fillStyle = '#a8f08a';
+      for (let k = 0; k < 3; k++) {
+        const ph = ((now * 0.05 + k / 3) % 1), x = sx + Math.sin(k * 2.1 + now * 0.07) * 7, y = sy - 10 - ph * 22;
+        ctx.globalAlpha = 0.9 * (1 - ph); ctx.fillRect(x - 0.8, y - 2.6, 1.6, 5.2); ctx.fillRect(x - 2.6, y - 0.8, 5.2, 1.6);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (u.convertAt !== undefined && world.tick - u.convertAt < 5 && u.alive) {
+      const col = world.players[u.convertBy] ? world.players[u.convertBy].color.light : '#fff';
+      ctx.strokeStyle = col; ctx.lineWidth = 1.3;
+      for (let k = 0; k < 2; k++) {
+        const ph = (now * 0.04 + k / 2) % 1, r = 6 + ph * 12;
+        ctx.globalAlpha = 0.8 * (1 - ph); ctx.beginPath(); ctx.ellipse(sx, sy - 2, r, r * 0.5, 0, 0, TAU); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (u.convertedAt !== undefined && world.tick - u.convertedAt < 30) {
+      const ph = (world.tick - u.convertedAt + (Game.alpha || 0)) / 30, col = world.players[u.owner] ? world.players[u.owner].color.light : '#fff';
+      ctx.globalAlpha = 1 - ph; ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(sx, sy - 2, 6 + ph * 22, (6 + ph * 22) * 0.5, 0, 0, TAU); ctx.stroke();
+      const g = ctx.createRadialGradient(sx, sy - 16, 1, sx, sy - 16, 18);
+      g.addColorStop(0, 'rgba(255,248,210,0.85)'); g.addColorStop(1, 'rgba(255,248,210,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - 16, 18, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
   },
   hpBar(ctx, x, y, f, res) {
     const w = 22, h = 3.4;
@@ -791,7 +832,7 @@ const Renderer = {
       ctx.drawImage(fr.c, e.sx + sp.hub[0] - fr.ax / s, e.sy + sp.hub[1] - fr.ay / s, fr.w / s, fr.h / s);
     }
     if (e.kind === KIND.BUILDING && sp.banners) {
-      const bn = Art.banners[world.players[e.owner].color.id];
+      const bn = Art.bannersFor(world.players[e.owner].style);
       for (let q = 0; q < sp.banners.length; q++) {
         const b = sp.banners[q], f = bn[b.kind][Math.floor(time * 5 + q * 1.7 + e.id) & 3];
         ctx.drawImage(f.c, e.sx + b.x - f.ax / s, e.sy + b.y - f.ay / s, f.w / s, f.h / s);
@@ -917,7 +958,7 @@ const Renderer = {
       return;
     }
     const p = isoProject(P.i + w / 2, P.j + h / 2, lo);
-    const sp = P.type === 'farm' ? BuildArt.farm.rows[3] : def.gate ? BuildArt.piece(P.type, world.players[0].color, world.players[0].age, 'shut') : BuildArt.get(P.type, world.players[0].color, world.players[0].age);
+    const sp = P.type === 'farm' ? BuildArt.farm.rows[3] : def.gate ? BuildArt.piece(P.type, world.players[0].style, world.players[0].age, 'shut') : BuildArt.get(P.type, world.players[0].style, world.players[0].age);
     ctx.globalAlpha = P.why ? 0.45 : 0.62;
     if (P.type === 'farm') { const so = BuildArt.farm.soil; ctx.drawImage(so.c, p[0] - so.ax / SS, p[1] - so.ay / SS, so.w / SS, so.h / SS); for (const r of sp) ctx.drawImage(r.c, p[0] - r.ax / SS, p[1] - r.ay / SS, r.w / SS, r.h / SS); }
     else ctx.drawImage(sp.c, p[0] - sp.ax / SS, p[1] - sp.ay / SS, sp.w / SS, sp.h / SS);
@@ -957,7 +998,7 @@ const Renderer = {
         if (o && o.kind === KIND.BUILDING && !o.dead && o.owner === 0 && (CONFIG.buildings[o.type].wall || CONFIG.buildings[o.type].gate || o.type === 'watchTower')) m |= 1 << q;
       }
       for (const q of [1, 3, 5, 7]) if (m & (1 << q) && (m & (1 << ((q + 7) % 8)) || m & (1 << ((q + 1) % 8)))) m &= ~(1 << q);
-      const sp = BuildArt.piece(P.type, pl.color, pl.age, m), p = isoProject(i + 0.5, j + 0.5, map.heightAt(i + 0.5, j + 0.5));
+      const sp = BuildArt.piece(P.type, pl.style, pl.age, m), p = isoProject(i + 0.5, j + 0.5, map.heightAt(i + 0.5, j + 0.5));
       ctx.drawImage(sp.c, p[0] - sp.ax / SS, p[1] - sp.ay / SS, sp.w / SS, sp.h / SS);
     }
     ctx.globalAlpha = 1;

@@ -230,12 +230,13 @@ const Combat = {
     const rate = ((b.maxHp / def.buildSeconds) * R.speed * (n + C.teamwork - 1)) / C.teamwork;
     const gain = Math.min(b.maxHp - b.hp, rate * DT);
     if (!b.debt) b.debt = {};
-    for (const r in def.cost) {
-      const need = (b.debt[r] || 0) + (def.cost[r] * R.costFactor * gain) / b.maxHp, whole = Math.floor(need);
+    const cost = Build.cost(pl, b.type);
+    for (const r in cost) {
+      const need = (b.debt[r] || 0) + (cost[r] * R.costFactor * gain) / b.maxHp, whole = Math.floor(need);
       if (whole > pl.res[r]) { this.repairBlocked(world, b, r); return; }
     }
-    for (const r in def.cost) {
-      const need = (b.debt[r] || 0) + (def.cost[r] * R.costFactor * gain) / b.maxHp, whole = Math.floor(need);
+    for (const r in cost) {
+      const need = (b.debt[r] || 0) + (cost[r] * R.costFactor * gain) / b.maxHp, whole = Math.floor(need);
       pl.res[r] -= whole; b.debt[r] = need - whole;
     }
     b.hp = Math.min(b.maxHp, b.hp + gain);

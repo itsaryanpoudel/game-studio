@@ -6,7 +6,7 @@ const TPS = CONFIG.sim.ticksPerSecond, DT = 1 / TPS;
 const RES_TYPES = { tree: 1, gold: 1, stone: 1, berry: 1, fish: 1 };
 const JOB_OF = { tree: 'chop', gold: 'mine', stone: 'mine', berry: 'forage', fish: 'fish' };
 const RATE_OF = { tree: 'chop', gold: 'gold', stone: 'stone', berry: 'forage', fish: 'fish' };
-const UNIT_HIT = { king: [-9, -32, 9, 3], swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
+const UNIT_HIT = { king: [-9, -32, 9, 3], claymore: [-9, -30, 9, 3], riverguard: [-10, -31, 10, 3], arbalester: [-9, -29, 9, 3], lancer: [-15, -42, 15, 4], monk: [-9, -29, 9, 3], swordsman: [-9, -29, 9, 3], pikeman: [-9, -31, 9, 3], longbowman: [-9, -29, 9, 3], eliteSkirmisher: [-9, -28, 9, 3],
   lightRider: [-14, -38, 14, 4], knight: [-15, -40, 15, 4], paladin: [-15, -41, 15, 4], horseArcher: [-14, -38, 14, 4],
   batteringRam: [-26, -30, 26, 7], catapult: [-25, -34, 25, 7], trebuchet: [-36, -58, 36, 8], villager: [-8, -27, 8, 3], militia: [-9, -28, 9, 3], spearman: [-9, -30, 9, 3], archer: [-9, -28, 9, 3], skirmisher: [-9, -28, 9, 3], scout: [-14, -38, 14, 4], sheep: [-10, -15, 10, 3], deer: [-10, -22, 10, 3], boar: [-11, -15, 11, 3] };
 
@@ -336,6 +336,7 @@ const Sim = {
     if (world.tick % 10 === 0) this.claimSheep(world);
     if (world.tick % CONFIG.fog.updateTicks === 0) Fog.update(world);
     Victory.step(world);
+    Market.step(world);
     for (let q = world.stumps.length - 1; q >= 0; q--) {
       const e = world.stumps[q];
       if (--e.stumpT <= 0) { e.dead = true; world.stumps.splice(q, 1); }
@@ -397,7 +398,7 @@ const Sim = {
       default: break;
     }
     if (u.animal && !u.order) { this.animalThink(world, u); return; }
-    if (!u.animal && u.owner >= 0) Combat.think(world, u);
+    if (!u.animal && u.owner >= 0) { if (u.type === 'monk') Monks.think(world, u); else Combat.think(world, u); }
     const o = u.order;
     if (!o) { if (u.packT > 0 && !u.packed) u.packT = 0; this.idle(u); return; }
     // a set-up trebuchet has to pack up before it can go anywhere
@@ -417,6 +418,8 @@ const Sim = {
       case 'drop': this.doDrop(world, u, true); break;
       case 'build': this.doBuild(world, u); break;
       case 'farm': this.doFarm(world, u); break;
+      case 'heal': this.doHeal(world, u); break;
+      case 'convert': this.doConvert(world, u); break;
       default: this.idle(u);
     }
   },
@@ -1064,9 +1067,8 @@ const Orders = {
 Object.assign(World.prototype, {
   addUnit(type, owner, x, y, props = {}) {
     const A = CONFIG.animals[type], def = A || CONFIG.units[type];
-    const pm = !A && owner >= 0 && this.players[owner] ? this.players[owner].mods : null;
-    const speed = def.speed * (type === 'villager' && pm ? pm.vSpeed : 1);
-    const u = new Unit(Object.assign({ type, owner, animal: !!A, x, y, px: x, py: y, hp: def.hp, maxHp: def.hp, speed, radius: def.radius || 0.25 }, props));
+    const speed = A ? def.speed : Stats.unitSpeed(this, owner, type), hp = A ? def.hp : Stats.unitHp(this, owner, type);
+    const u = new Unit(Object.assign({ type, owner, animal: !!A, x, y, px: x, py: y, hp, maxHp: hp, speed, radius: def.radius || 0.25 }, props));
     if (def.packSeconds) { u.packed = true; u.packT = 0; }
     u.id = this.entities.length;
     this.entities.push(u); this.units.push(u);

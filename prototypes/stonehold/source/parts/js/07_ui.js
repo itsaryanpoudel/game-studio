@@ -108,17 +108,25 @@ const TIPS = {
   reseed: () => ({ title: 'Reseed', costs: costParts(CONFIG.farm.reseedCost, Game.world.players[0]), text: 'Replant this spent farm so it gives another 250 food.' }),
   auto: () => ({ title: `Auto-reseed (${Game.world.players[0].autoReseed ? 'on' : 'off'})`, text: `When on, spent farms are replanted by themselves for ${CONFIG.farm.reseedCost.wood} wood whenever you have it. Tap to switch.` }),
 };
+/** ' (Steppe Riders)' after a rival's name. */
+function facOf(pl) { return pl && CONFIG.factions[pl.faction] ? ` (${CONFIG.factions[pl.faction].name})` : ''; }
+/** What a faction is good at, in one or two sentences. */
+function factionNote(id) {
+  const f = CONFIG.factions[id];
+  if (!f) return 'A house is picked for you from the four. Its bonuses show when the game starts.';
+  return `${f.eco} ${f.mil} Elite soldier at the Castle: the ${CONFIG.units[f.elite].name}.`;
+}
 /** A cost as parts, with the ones you can't pay yet marked. */
 function costParts(cost, pl) { return Object.entries(cost).map(([r, v]) => ({ text: `${v} ${r}`, no: pl.res[r] < v })); }
 for (const type of CONFIG.buildMenu) {
   TIPS[`b_${type}`] = () => {
-    const def = CONFIG.buildings[type], w = Game.world, lock = Build.locked(w, 0, type);
-    const size = def.wall ? `Each piece is 1 tile and costs ${Build.costText(def.cost)}.` : `${def.size[0]}x${def.size[1]} tiles.`;
-    return { title: def.name, costs: costParts(def.cost, w.players[0]), text: def.desc, hint: lock || `${size} One builder takes ${def.buildSeconds} seconds${def.wall ? ' a piece' : ''}.` };
+    const def = CONFIG.buildings[type], w = Game.world, lock = Build.locked(w, 0, type), cost = Build.cost(w.players[0], type);
+    const size = def.wall ? `Each piece is 1 tile and costs ${Build.costText(cost)}.` : `${def.size[0]}x${def.size[1]} tiles.`;
+    return { title: def.name, costs: costParts(cost, w.players[0]), text: def.desc, hint: lock || `${size} One builder takes ${def.buildSeconds} seconds${def.wall ? ' a piece' : ''}.` };
   };
 }
 // every kind of person a building can train, including promoted soldiers
-const TRAIN_TYPES = [...new Set(['villager', ...Object.values(CONFIG.buildings).flatMap((d) => d.trains || []),
+const TRAIN_TYPES = [...new Set(['villager', ...Object.values(CONFIG.factions).map((f) => f.elite), ...Object.values(CONFIG.buildings).flatMap((d) => d.trains || []),
   ...Object.values(CONFIG.research).flatMap((r) => (r.promote ? Object.values(r.promote) : []))])];
 for (const id of Object.keys(CONFIG.research)) {
   TIPS[`r_${id}`] = () => {
@@ -130,6 +138,11 @@ for (const id of Object.keys(CONFIG.research)) {
 const RES_NAME = { food: 'food', wood: 'wood', gold: 'gold', stone: 'stone' };
 const UNIT_INFO = {
   villager: 'Gathers food, wood, gold and stone, and carries it home.',
+  monk: 'Heals your hurt people and horses. Tap an enemy to win them over to your side: it takes a few seconds of prayer, then the Monk must rest. Kings never change sides.',
+  claymore: 'Highland elite. A fierce foot soldier with a great two-handed sword: cuts down other foot soldiers and buildings.',
+  riverguard: 'River Kingdom elite. Heavy armour and a tall shield shrug off arrows; the long spear stops riders.',
+  lancer: 'Steppe elite. A fast, armoured rider with a lance: runs down archers and siege weapons.',
+  arbalester: 'Mountain elite. A heavy crossbow that hits hard and far, good against foot soldiers and riders alike.',
   king: 'The head of your house. If he dies, you lose. He can fight a little, but keep him safe, or garrison him in a Town Hall, Watch Tower or Castle.',
   militia: 'A cheap foot soldier with a sword and shield. Good against buildings.',
   spearman: 'Holds a long spear. Weak alone, but deadly against riders.',
@@ -156,11 +169,22 @@ for (let n = 1; n <= CONFIG.armies; n++) {
     return { title: `Army ${n}${k ? ` (${k})` : ''}`, text: 'Hold this button to keep the people you have selected as an army. Tap it to select them again; tap twice quickly to look at them.' };
   };
 }
+for (const r of ['food', 'wood', 'stone']) {
+  const M = CONFIG.market;
+  TIPS[`m_buy_${r}`] = () => {
+    const pl = Game.world.players[0], c = Market.buyCost(pl, r);
+    return { title: `Buy ${M.lot} ${r}`, costs: costParts({ gold: c }, pl), text: `Pay ${c} gold for ${M.lot} ${r}.`, hint: `Each purchase raises the price by ${M.step}. Prices drift back towards ${M.start} over time.` };
+  };
+  TIPS[`m_sell_${r}`] = () => {
+    const pl = Game.world.players[0], g = Market.sellGain(pl, r);
+    return { title: `Sell ${M.lot} ${r}`, costs: costParts({ [r]: M.lot }, pl), text: `Get ${g} gold for ${M.lot} ${r}.`, hint: `Each sale lowers the price by ${M.step}. A good way to turn spare food, wood or stone into gold.` };
+  };
+}
 for (const type of TRAIN_TYPES) {
   TIPS[`t_${type}`] = () => {
     const w = Game.world, b = UI.selBuilding(), q = b ? b.queue.length : 0, def = CONFIG.units[type];
     const atk = Stats.attack(w, { kind: KIND.UNIT, type, owner: 0 }), rng = Stats.range(w, { kind: KIND.UNIT, type, owner: 0 });
-    const stats = def.range ? `Range ${rng}, attack ${atk}.` : `Attack ${atk}, ${def.hp} hit points.`;
+    const stats = type === 'monk' ? `${def.hp} hit points. Wins people over from ${def.convertRange} tiles away, then rests ${def.restSeconds} seconds.` : def.range ? `Range ${rng}, attack ${atk}.` : `Attack ${atk}, ${def.hp} hit points.`;
     return { title: `Train ${def.name.toLowerCase()}`, costs: costParts(def.cost, w.players[0]), text: `${UNIT_INFO[type]} ${stats}`, hint: `Takes ${def.trainSeconds} seconds. Up to ${CONFIG.production.queueMax} can wait in line${q ? ` (${q} now)` : ''}. Needs room: ${w.players[0].pop}/${w.popCap(0)}.` };
   };
 }
@@ -422,7 +446,7 @@ const UI = {
       if (wb.dataset.id !== String(lead.id)) {
         wb.dataset.id = String(lead.id);
         wb.style.borderColor = o.color.main;
-        wb.firstElementChild.src = BuildArt.icon('wonder', o.color, 4);
+        wb.firstElementChild.src = BuildArt.icon('wonder', o.style, 4);
         wb.setAttribute('aria-label', `${lead.owner === 0 ? 'Your' : `${o.name}'s`} Wonder: tap to look at it`);
       }
       if (wb.hidden) wb.hidden = false;
@@ -464,7 +488,7 @@ const UI = {
         name = `${def.name} (building site)`;
         let n = 0;
         for (const u of w.units) if (u.alive && u.order && u.order.type === 'build' && u.order.target === e.id) n++;
-        sub = !mine ? `Belongs to ${pl.name}` : n ? `${n === 1 ? 'One villager is' : `${n} villagers are`} building it. More builders finish sooner.` : 'Nobody is building it. Select villagers, then tap it.';
+        sub = !mine ? `Belongs to ${pl.name}${facOf(pl)}` : n ? `${n === 1 ? 'One villager is' : `${n} villagers are`} building it. More builders finish sooner.` : 'Nobody is building it. Select villagers, then tap it.';
         bar = { v: e.progress, max: 1, cls: 'res', label: `${Math.floor(e.progress * 100)}% built` };
         stats = [['Builders', n]];
       } else if (e.type === 'farm') {
@@ -480,11 +504,15 @@ const UI = {
           townHall: 'Trains villagers. Villagers drop off everything here.',
           house: 'Gives room for 5 more people.',
         }[e.type] || def.desc;
-        sub = mine ? what : `Belongs to ${pl.name}`;
+        sub = mine ? what : `Belongs to ${pl.name}${facOf(pl)}`;
         stats = [['Attack', def.attack ? Stats.attack(w, e) : undefined], ['Range', def.range ? Stats.range(w, e) : undefined], ['Armour', def.armor ? `${Stats.armor(w, e, 'melee')} / ${Stats.armor(w, e, 'pierce')}` : undefined], ['Housing', def.housing ? `+${def.housing}` : undefined], ['Inside', def.garrison ? `${e.garrison.length}/${Combat.capacity(e)}` : undefined]].filter((q) => q[1] !== undefined);
         if (def.gate) stats.push(['Gate', e.locked ? 'locked' : 'opens for you']);
         if (e.queue.length && CONFIG.research[e.queue[0]] && mine) sub = `Researching ${CONFIG.research[e.queue[0]].name}.`;
         if (def.dropoff) stats.unshift(['Takes', def.dropoff.join(', ')]);
+        if (def.market && mine && e.progress >= 1) {
+          sub = `Buy or sell ${CONFIG.market.lot} at a time. Gold price to buy now:`;
+          stats = ['food', 'wood', 'stone'].map((r) => [r[0].toUpperCase() + r.slice(1), `${Market.buyCost(pl, r)} gold`]);
+        }
       }
     } else if (e.kind === KIND.UNIT) {
       name = this.nameOf(e);
@@ -498,6 +526,7 @@ const UI = {
           const bonus = def.bonus ? ` +${Object.entries(def.bonus).map(([k, v]) => `${v} vs ${k === 'building' ? 'buildings' : k}`).join(', ')}` : '';
           stats = [['Attack', `${Stats.attack(w, e)}${bonus}`], ['Range', def.range ? Stats.range(w, e) : undefined], ['Armour', `${Stats.armor(w, e, 'melee')} / ${Stats.armor(w, e, 'pierce')}`], ['Speed', +e.speed.toFixed(2)]].filter((q) => q[1] !== undefined);
           if (def.packSeconds) stats.push(['Set up', e.packed === false ? 'yes' : 'packed']);
+          if (e.type === 'monk') stats = [['Faith', (e.faith ?? 1) >= 1 ? 'ready' : `${Math.floor(e.faith * 100)}%`], ['Range', def.convertRange], ['Armour', `${Stats.armor(w, e, 'melee')} / ${Stats.armor(w, e, 'pierce')}`], ['Speed', +e.speed.toFixed(2)]];
           if (isMilitaryType(e.type) && e.owner === 0) stats.push(['Stance', CONFIG.stanceNames[e.stance]]);
         }
         if (e.type === 'boar') stats.splice(1, 0, ['Attack', def.attack]);
@@ -588,7 +617,7 @@ const UI = {
       if (u.type === 'deer') return u.state === 'flee' ? 'Running for its life!' : 'Runs away when hunted. Villagers throw spears from a distance.';
       return u.angry >= 0 ? 'Angry and charging!' : 'Fights back! Hunt it with several villagers, or lure it home with your scout.';
     }
-    if (u.owner !== 0) return `Belongs to ${w.players[u.owner].name}.`;
+    if (u.owner !== 0) return `Belongs to ${w.players[u.owner].name}${facOf(w.players[u.owner])}.`;
     const o = u.order, c = u.carry ? ` (carrying ${u.carry} ${u.carryRes})` : '';
     if (!o) return u.type === 'villager' ? (u.carry ? `Idle, carrying ${u.carry} ${u.carryRes}.` : 'Idle. Tap a resource to put them to work.') : UNIT_INFO[u.type] || 'Waiting for orders.';
     if (o.type === 'move') return 'Walking.';
@@ -596,6 +625,12 @@ const UI = {
       const t = w.entities[o.target];
       const nm = !t ? 'the enemy' : t.kind === KIND.BUILDING ? `a ${CONFIG.buildings[t.type].name}` : t.animal ? `a ${CONFIG.animals[t.type].name.toLowerCase()}` : `a ${CONFIG.units[t.type].name.toLowerCase()}`;
       return u.state === 'strike' || u.state === 'aim' ? `Fighting ${nm}.` : `Going to attack ${nm}.`;
+    }
+    if (o.type === 'heal' || o.type === 'convert') {
+      const t = w.entities[o.target], nm = t && CONFIG.units[t.type] ? `${o.type === 'heal' && t.owner === u.owner ? 'your' : 'a'} ${CONFIG.units[t.type].name.toLowerCase()}` : 'someone';
+      if (o.type === 'heal') return u.state === 'pray' ? `Healing ${nm}${t ? ` (${Math.floor((t.hp / t.maxHp) * 100)}%)` : ''}.` : `Walking to heal ${nm}.`;
+      if (u.state === 'rest') return `Resting before winning over ${nm}: ${Math.floor((u.faith || 0) * 100)}% ready.`;
+      return u.state === 'pray' ? `Praying to win over ${nm}...` : `Walking to win over ${nm}.`;
     }
     if (o.type === 'amove') return 'Marching, ready to fight anyone on the way.';
     if (o.type === 'patrol') return 'On patrol, watching for enemies.';
@@ -644,7 +679,18 @@ const UI = {
     const w = Game.world, col = w.players[0].color, cm = $('cmds');
     if (this.tbKey === col.id) return;
     this.tbKey = col.id;
-    for (const old of cm.querySelectorAll('.tbtn,.rbtn')) old.remove();
+    for (const old of cm.querySelectorAll('.tbtn,.rbtn,.xbtn')) old.remove();
+    for (const kind of ['buy', 'sell']) for (const r of ['food', 'wood', 'stone']) {
+      const b = document.createElement('button');
+      b.className = 'btn cost xbtn'; b.id = `m_${kind}_${r}`; b.dataset.tip = `m_${kind}_${r}`; b.setAttribute('aria-label', `${kind === 'buy' ? 'Buy' : 'Sell'} ${CONFIG.market.lot} ${r}`);
+      const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${Art.icons[`${kind}_${r}`]})`; b.appendChild(ic);
+      const c = document.createElement('span'), pair = document.createElement('b'), gi = document.createElement('i'), num = document.createElement('span');
+      c.className = 'c';
+      gi.className = 'ico'; gi.style.backgroundImage = `url(${Art.icons.gold})`; pair.append(gi, num); c.appendChild(pair); b.appendChild(c);
+      b.hidden = true;
+      onTap(b, () => Game.trade(kind, r));
+      cm.insertBefore(b, $('rallyBtn'));
+    }
     for (const id of Object.keys(CONFIG.research)) {
       const r = CONFIG.research[id], b = document.createElement('button');
       b.className = 'btn cost rbtn'; b.id = `r_${id}`; b.dataset.tip = `r_${id}`; b.setAttribute('aria-label', r.name);
@@ -684,7 +730,7 @@ const UI = {
   iconCache: {},
   /** One button per building in the build menu, drawn in the player's colour (and the look of your age). */
   makeBuildButtons() {
-    const w = Game.world, col = w.players[0].color, age = w.players[0].age, key = `${col.id}|${age}`, cm = $('cmds');
+    const w = Game.world, pl0 = w.players[0], col = pl0.style, age = pl0.age, key = `${col.id}|${age}`, cm = $('cmds');
     if (this.bbKey === key) return;
     this.bbKey = key;
     for (const old of cm.querySelectorAll('.bbtn')) old.remove();
@@ -692,7 +738,7 @@ const UI = {
       const def = CONFIG.buildings[type], b = document.createElement('button');
       b.className = 'btn bbtn'; b.id = `b_${type}`; b.dataset.tip = `b_${type}`; b.setAttribute('aria-label', `Build ${def.name}`);
       const ic = document.createElement('i'); ic.className = 'ico'; ic.style.backgroundImage = `url(${BuildArt.icon(type, col, age)})`; b.appendChild(ic);
-      b.appendChild(costLabel(def.cost, b));
+      b.appendChild(costLabel(Build.cost(pl0, type), b));
       b.hidden = true;
       onTap(b, () => Game.startPlacement(type));
       cm.insertBefore(b, $('backBtn'));
@@ -721,6 +767,7 @@ const UI = {
       if (vills.length) list.push('buildBtn');
       if (trains) for (const t of trains) list.push(`t_${t}`);
       for (const id of studies) list.push(`r_${id}`);
+      if (done && CONFIG.buildings[b.type].market) for (const kind of ['buy', 'sell']) for (const r of ['food', 'wood', 'stone']) list.push(`m_${kind}_${r}`);
       if (trains) list.push('rallyBtn');
       if (done && CONFIG.buildings[b.type].gate) list.push('lockBtn');
       if (done && b.garrison.length) list.push('ungarrisonBtn');
@@ -744,7 +791,7 @@ const UI = {
     if (on.has('returnBtn')) $('returnBtn').classList.toggle('dim', !vills.some((u) => u.carry > 0));
     if (mode === 'build') {
       for (const type of pageList) {
-        const el = $(`b_${type}`), def = CONFIG.buildings[type], lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, def.cost);
+        const el = $(`b_${type}`), lock = !!Build.locked(w, 0, type), short = !lock && !!Build.missing(pl, Build.cost(pl, type));
         el.classList.toggle('locked', lock); el.classList.toggle('short', short);
       }
       this.setText($('pageBtn').lastElementChild, CONFIG.buildPages[(this.buildPage + 1) % CONFIG.buildPages.length].name.toUpperCase());
@@ -762,6 +809,13 @@ const UI = {
       const el = $(`r_${id}`), r = CONFIG.research[id], busy = pl.researching[id] !== undefined, why = !busy && !!Research.why(w, 0, id);
       el.classList.toggle('busy', busy); el.classList.toggle('locked', why);
       el.classList.toggle('short', !busy && !why && !!Build.missing(pl, r.cost));
+    }
+    if (on.has('m_buy_food')) {
+      for (const r of ['food', 'wood', 'stone']) {
+        const bb = $(`m_buy_${r}`), sb = $(`m_sell_${r}`), bc = Market.buyCost(pl, r), sg = Market.sellGain(pl, r);
+        this.setText(bb.querySelector('.c span'), String(bc)); this.setText(sb.querySelector('.c span'), `+${sg}`);
+        bb.classList.toggle('short', pl.res.gold < bc); sb.classList.toggle('short', pl.res[r] < CONFIG.market.lot);
+      }
     }
     if (on.has('lockBtn')) {
       this.setIcon($('lockBtn'), b.locked ? 'lock' : 'unlock');
@@ -799,8 +853,8 @@ const UI = {
     const def = CONFIG.buildings[P.type], t = $('placeText');
     let text;
     if (P.wall) {
-      const n = P.okTiles, cost = {};
-      for (const k in def.cost) cost[k] = def.cost[k] * n;
+      const n = P.okTiles, cost = {}, one = Build.cost(Game.world.players[0], P.type);
+      for (const k in one) cost[k] = one[k] * n;
       text = P.why ? `${def.name}: ${P.why}` : P.tiles.length < 2 && !P.dragged
         ? `${def.name}: drag one finger from where the wall starts to where it ends. Use two fingers to move the map.`
         : `${def.name}: ${n} piece${n === 1 ? '' : 's'}, total cost ${Build.costText(cost)}.${P.note ? ` Red pieces are left out: ${P.note}` : ''} Tap Build here.`;
@@ -856,7 +910,7 @@ const UI = {
   drawSprite(g, e, W, H) {
     const w = Game.world;
     if (e.type === 'farm') {
-      const src = BuildArt.icon('farm', w.players[e.owner].color), im = new Image();
+      const src = BuildArt.icon('farm', w.players[e.owner].style), im = new Image();
       im.onload = () => g.drawImage(im, W * 0.05, H * 0.05, W * 0.9, H * 0.9);
       im.src = src;
       return;
@@ -866,7 +920,7 @@ const UI = {
     const ox = (W - sp.w * s) / 2, oy = (H - sp.h * s) / 2 + (e.kind === KIND.BUILDING ? H * 0.06 : 0);
     g.drawImage(sp.c, ox, oy, sp.w * s, sp.h * s);
     if (e.kind === KIND.BUILDING && sp.banners) {
-      const bn = Art.banners[w.players[e.owner].color.id];
+      const bn = Art.bannersFor(w.players[e.owner].style);
       for (const b of sp.banners) {
         const f = bn[b.kind][0];
         g.drawImage(f.c, ox + (sp.ax + b.x * sp.s - f.ax) * s, oy + (sp.ay + b.y * sp.s - f.ay) * s, f.w * s, f.h * s);
@@ -973,7 +1027,8 @@ const UI = {
       box.className = 'who';
       const dot = document.createElement('i'); dot.className = 'dot'; dot.style.background = pl.color.main;
       const nm = document.createElement('span'); nm.textContent = pl.name;
-      box.append(dot, nm);
+      const fc = document.createElement('small'); fc.className = 'fac'; fc.textContent = CONFIG.factions[pl.faction] ? CONFIG.factions[pl.faction].name.split(' ')[0] : '';
+      box.append(dot, nm, fc);
       const tagText = pl.id === winner ? 'Winner' : pl.defeated ? 'Defeated' : '';
       if (tagText) { const tag = document.createElement('span'); tag.className = `tag${pl.id === winner ? ' win' : ''}`; tag.textContent = tagText; box.appendChild(tag); }
       who.appendChild(box);
@@ -1118,6 +1173,8 @@ const UI = {
         box.appendChild(b);
       }
     };
+    seg('optFaction', CONFIG.factionOrder.map((k) => [k, CONFIG.factions[k].name]).concat([['random', 'Random']]), 'faction');
+    $('optFactionNote').textContent = factionNote(s.faction);
     seg('optSize', Object.entries(CONFIG.map.sizeNames).map(([k, v]) => [k, `${v} ${CONFIG.map.sizes[k]}`]), 'size');
     seg('optType', Object.entries(CONFIG.map.typeNames), 'mapType');
     seg('optOpp', [[1, '1'], [2, '2'], [3, '3']], 'opponents');
@@ -1160,7 +1217,7 @@ function niceStep(v) {
 }
 function randomSeed() { return 100000 + Math.floor(Math.random() * 900000); }
 function defaultSetup() {
-  return { size: 'small', mapType: 'river', opponents: 1, difficulty: 'normal', victory: 'wonder', reveal: 'hidden', colorId: 'blue', startRes: 'standard', popLimit: CONFIG.population.defaultLimit, seed: randomSeed() };
+  return { faction: 'highland', size: 'small', mapType: 'river', opponents: 1, difficulty: 'normal', victory: 'wonder', reveal: 'hidden', colorId: 'blue', startRes: 'standard', popLimit: CONFIG.population.defaultLimit, seed: randomSeed() };
 }
 
 /* ----------------------------- touch tutorial ----------------------------- */

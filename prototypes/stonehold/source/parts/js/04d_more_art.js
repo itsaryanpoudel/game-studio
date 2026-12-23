@@ -43,7 +43,7 @@ function crenels(B, pts, z, opts = {}) {
 }
 /** A cone roof over a round tower (slate or tile in the age's colours). */
 function coneRoof(B, cx, cy, r, z, hgt) {
-  const { g, P, rng } = B, look = AGE_LOOK[Math.max(2, BSTYLE.age)].roof, apex = P(cx, cy, z + hgt);
+  const { g, P, rng } = B, look = ageLook(Math.max(2, BSTYLE.age)).roof, apex = P(cx, cy, z + hgt);
   const n = 16, ring = [];
   for (let q = 0; q <= n; q++) { const a = (q / n) * TAU; ring.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
   for (let q = 0; q < n; q++) {

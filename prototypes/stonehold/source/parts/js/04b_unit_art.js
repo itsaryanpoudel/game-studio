@@ -223,6 +223,38 @@ function drawTool(R, tool, grip, dir, opt = {}) {
       R.seg(at(8.2), at(9.3), 0.6, '#e4e8ee', metalFar, 0.13);
       break;
     }
+    case 'greatsword': {
+      // a long two-handed sword: a long grip, wide straight guard and a broad blade
+      R.seg(at(-3.4), at(0.7), 1.1, '#4a2e1a', '#34200f', 0.1);
+      R.ball(at(-3.6), 0.8, '#c4c8cf', '#8d929b', 0.11);
+      R.seg(v3.add(at(0.8), v3.mul(side, -2.6)), v3.add(at(0.8), v3.mul(side, 2.6)), 0.85, '#c4c8cf', '#8d929b', 0.12);
+      R.seg(at(1), at(12.6), 1.4, metal, metalFar, 0.13);
+      R.seg(at(12.6), at(14), 0.7, '#e4e8ee', metalFar, 0.13);
+      break;
+    }
+    case 'staff': {
+      // a tall walking staff topped with a ring and a small lamp
+      R.seg(at(-12.5), at(9.5), 0.85, '#8a6a42', '#5e4628', 0.1);
+      const top = at(10.6);
+      R.ball(top, 1.15, '#d9b85a', '#9a7a2a', 0.11);
+      R.ball(top, 0.6, '#fff4c4', '#f2d27a', 0.115, false);
+      break;
+    }
+    case 'crossbow': {
+      // a crossbow: aimed level along fwd when drawn, else carried upright in the left hand
+      const F = v3.norm(opt.fwd || [1, 0, 0]), aim = !!opt.pull;
+      const s0 = aim ? opt.pull : v3.add(grip, v3.mul(D, -2.2)), sd = aim ? F : D, s1 = v3.add(aim ? grip : s0, v3.mul(sd, aim ? 2.6 : 8.2));
+      R.seg(s0, s1, 1.25, '#6a4424', '#4a2e18', 0.14);
+      let px = v3.cross(sd, [0, 0, 1]);
+      if (Math.hypot(px[0], px[1], px[2]) < 0.2) px = v3.cross(sd, F);
+      px = v3.norm(px);
+      const pa = v3.add(s1, v3.mul(px, 3.6)), pb = v3.add(s1, v3.mul(px, -3.6)), back = v3.mul(sd, -1.2);
+      R.seg(pa, s1, 0.9, '#7c828a', '#565b62', 0.145); R.seg(s1, pb, 0.9, '#7c828a', '#565b62', 0.145);
+      const nut = v3.add(s1, v3.mul(sd, aim ? -4.4 : -5.6));
+      R.thin(v3.add(pa, back), nut, 0.3, 'rgba(240,236,220,0.9)', 0.15); R.thin(v3.add(pb, back), nut, 0.3, 'rgba(240,236,220,0.9)', 0.15);
+      if (aim && opt.nocked) R.seg(nut, v3.add(s1, v3.mul(sd, 0.8)), 0.6, '#b08a56', '#8a6a42', 0.16, false);
+      break;
+    }
     case 'pike':
       R.seg(at(-9), at(23), 0.95, wood, woodFar, 0.1);
       R.poly([at(22.8), v3.add(at(24.2), v3.mul(side, 0.8)), at(26.8), v3.add(at(24.2), v3.mul(side, -0.8))], metal, metalFar, 0.12);
@@ -304,11 +336,11 @@ function drawLoad(R, kind, P) {
 /* ---------- people ---------- */
 const HUMAN_ANIMS = { idle: 4, walk: 8, chop: 8, mine: 8, forage: 8, butcher: 8, fish: 8, throw: 6, death: 6, build: 8, till: 8, harvest: 8, attack: 6 };
 /** The soldier's kit for each type of foot soldier (villagers have none). */
-const KITS = { king: 'king', militia: 'militia', spearman: 'spearman', archer: 'archer', skirmisher: 'skirmisher', swordsman: 'swordsman', pikeman: 'pikeman', longbowman: 'longbowman', eliteSkirmisher: 'eliteSkirmisher' };
+const KITS = { monk: 'monk', claymore: 'claymore', riverguard: 'riverguard', arbalester: 'arbalester', king: 'king', militia: 'militia', spearman: 'spearman', archer: 'archer', skirmisher: 'skirmisher', swordsman: 'swordsman', pikeman: 'pikeman', longbowman: 'longbowman', eliteSkirmisher: 'eliteSkirmisher' };
 /** Promoted soldiers move like the soldier they grew from. */
-const POSE_OF = { king: 'militia', swordsman: 'militia', pikeman: 'spearman', longbowman: 'archer', eliteSkirmisher: 'skirmisher' };
+const POSE_OF = { claymore: 'militia', riverguard: 'spearman', arbalester: 'archer', king: 'militia', swordsman: 'militia', pikeman: 'spearman', longbowman: 'archer', eliteSkirmisher: 'skirmisher' };
 /** How each rider looks: helmet, armour, weapon and horse. */
-const RIDER_KITS = { scout: 'scout', lightRider: 'light', knight: 'knight', paladin: 'paladin', horseArcher: 'horseArcher' };
+const RIDER_KITS = { lancer: 'lancer', scout: 'scout', lightRider: 'light', knight: 'knight', paladin: 'paladin', horseArcher: 'horseArcher' };
 const WORK_TOOL = { chop: 'axe', mine: 'pick', forage: 'basket', butcher: 'knife', fish: 'rod', throw: 'spear', build: 'hammer', till: 'hoe', harvest: 'sickle' };
 const blend8 = [0.42, 0.08, 0.0, 0.35, 1.0, 0.9, 0.74, 0.58];
 
@@ -326,6 +358,7 @@ function humanPose(o0) {
       case 'militia': P.handR = [2.0, 4.4, 12.4]; P.tool = 'sword'; P.grip = P.handR; P.dir = [0.62, 0.1, 0.78]; P.handL = [3.4, -3.0, 14.4]; P.shield = 1; break;
       case 'spearman': P.handR = [1.4, 4.4, 14.6]; P.tool = 'longspear'; P.grip = P.handR; P.dir = v3.norm([0.12, 0, 1]); P.handL = [0.9, -4.4, 13.2]; break;
       case 'archer': P.handL = [1.5, -4.5, 13.4]; P.tool = 'bow'; P.grip = P.handL; P.dir = v3.norm([0.12, 0, 1]); P.fwd = [1, 0, 0]; break;
+      case 'monk': P.handR = [1.6, 4.3, 13.6]; P.tool = 'staff'; P.grip = P.handR; P.dir = v3.norm([0.1, 0, 1]); P.handL = [2.6, -2.2, 14.2]; break;
       case 'skirmisher': P.handR = [0.6, 4.2, 17.4]; P.tool = 'javelin'; P.grip = P.handR; P.dir = v3.norm([0.85, 0.05, 0.5]); P.handL = [3.0, -3.2, 14.0]; P.shield = 2; break;
       default: break;
     }
@@ -352,6 +385,11 @@ function humanPose(o0) {
     else if (kind === 'berries') P.handL = [1.3, -4.2, 12.8];
     else if (kind === 'fish') P.handR = [0.6, 4.7, 12.6];
   };
+  const kitAfter = () => {
+    // the Claymore Guard swings his great sword with both hands and carries no shield
+    if (o0.kit === 'claymore' && P.tool === 'sword') { P.tool = 'greatsword'; P.handL = v3.add(P.handR, v3.mul(v3.norm(P.dir), -2.3)); P.shield = 0; }
+    if (o0.kit === 'arbalester' && P.tool === 'bow') P.tool = 'crossbow';
+  };
   switch (o.anim) {
     case 'walk':
       legsWalk();
@@ -361,7 +399,12 @@ function humanPose(o0) {
     case 'attack': {
       const f = o.frame % 6;
       P.footL = [1.7, -2.3, 0]; P.footR = [-1.3, 2.2, 0];
-      if (o.kit === 'spearman') { // a two-handed thrust
+      if (o.kit === 'monk') { // both arms raised, the staff held high: healing or winning someone over
+        const b = [0.2, 0.6, 1.0, 1.0, 0.6, 0.3][f];
+        P.footL = [0.9, -2.1, 0]; P.footR = [-0.4, 2.1, 0]; P.lean = -0.04 * b;
+        P.handR = v3.lerp([2.0, 4.3, 15], [3.2, 3.6, 24.5], b); P.handL = v3.lerp([3.0, -2.4, 15], [3.6, -3.8, 25.5], b);
+        P.tool = 'staff'; P.grip = P.handR; P.dir = v3.norm([0.25, 0, 1]);
+      } else if (o.kit === 'spearman') { // a two-handed thrust
         const b = [0.2, 0.0, 0.0, 0.85, 1.0, 0.45][f];
         P.lean = 0.08 + 0.24 * b; P.hip = 13.8 - b * 0.6;
         P.dir = v3.norm([1, -0.14, 0.05]);
@@ -476,6 +519,7 @@ function humanPose(o0) {
       if (o.kit) kitHold();
       else if (o.carry) carryArms(o.carry); else if (o.tool) holdTool(o.tool);
   }
+  if (o0.kit) kitAfter();
   return P;
 }
 
@@ -613,8 +657,9 @@ function drawHuman(g, ax, ay, o) {
   const [kL, fL] = ik(hipL, P.footL, 7.3, 7.3, P.kneePole), [kR, fR] = ik(hipR, P.footR, 7.3, 7.3, P.kneePole);
   const [eL, hL] = ik(shL, P.handL, 5.4, 5.3, [-0.5, -0.6, -0.6]), [eR, hR] = ik(shR, P.handR, 5.4, 5.3, [-0.5, 0.6, -0.6]);
   const kit = o.kit || '', base = POSE_OF[kit] || kit;
-  const coat = kit ? pal.team : pal.cloth, coatFar = kit ? pal.teamDark : pal.clothFar;
-  const sleeve = kit === 'king' ? pal.team : kit === 'swordsman' || base === 'spearman' ? '#8d939b' : kit === 'longbowman' ? '#5e6a3c' : base === 'militia' ? '#7a5a3a' : kit ? hexMix(pal.team, '#5a4a32', 0.5) : pal.cloth;
+  const ROBE = '#6e5034', ROBE_FAR = '#4c3622';
+  const coat = kit === 'monk' ? ROBE : kit ? pal.team : pal.cloth, coatFar = kit === 'monk' ? ROBE_FAR : kit ? pal.teamDark : pal.clothFar;
+  const sleeve = kit === 'monk' ? ROBE : kit === 'riverguard' ? '#8d939b' : kit === 'arbalester' ? '#8a7a5a' : kit === 'claymore' ? '#e8e0cc' : kit === 'king' ? pal.team : kit === 'swordsman' || base === 'spearman' ? '#8d939b' : kit === 'longbowman' ? '#5e6a3c' : base === 'militia' ? '#7a5a3a' : kit ? hexMix(pal.team, '#5a4a32', 0.5) : pal.cloth;
   const sleeveFar = kit ? hexMix(sleeve, '#000000', 0.25) : pal.clothFar;
   // legs
   R.seg(hipL, kL, 2.7, pal.trousers, pal.trousersFar);
@@ -639,7 +684,19 @@ function drawHuman(g, ax, ay, o) {
   }
   R.seg(hipC, sh, 5.0, coat, coatFar);
   R.poly([v3.add(hipL, [0, -0.8, -0.6]), v3.add(hipR, [0, 0.8, -0.6]), v3.add(shR, [0, 0.4, 0.4]), v3.add(shL, [0, -0.4, 0.4])], coat, coatFar, 0.05);
-  if (kit === 'king') {
+  if (kit === 'monk') {
+    // a plain habit down to the feet, a strip of the house colour down the front and a rope belt
+    const hem = [], waist = [];
+    for (let q = 0; q < 10; q++) {
+      const a = (q / 10) * TAU, c = Math.cos(a), s = Math.sin(a);
+      hem.push([c * 4.1 + Math.sin(lean) * 1.2, s * 3.8, 1.2]);
+      waist.push([c * 2.7 + Math.sin(lean) * 3.0, s * 3.0, hip + 2.2]);
+    }
+    const robe = convexHull(hem.concat(waist).map((p) => R.P(p)).map((p) => [p[0], p[1]]));
+    R.parts.push({ t: 2, Q: robe, col: ROBE, far: ROBE_FAR, d: R.centre + 0.35, ol: true });
+    R.poly([v3.add(sh, [2.0, -1.0, -0.6]), v3.add(sh, [2.0, 1.0, -0.6]), [3.6 + Math.sin(lean) * 1.2, 1.1, 2.0], [3.6 + Math.sin(lean) * 1.2, -1.1, 2.0]], pal.team, pal.teamDark, 0.45);
+    R.seg(v3.add(hipR, [2.2, 0.6, 1.0]), [3.2, 2.6, hip - 6.0], 0.55, '#d8c48e', '#a8945e', 0.46, false);
+  } else if (kit === 'king') {
     // a long royal robe in the house colour with a gold hem, and a cape of deep red behind
     const hem = [], waist = [];
     for (let q = 0; q < 10; q++) {
@@ -657,6 +714,18 @@ function drawHuman(g, ax, ay, o) {
     R.poly([v3.add(hipL, [0.9, 0.3, 0.2]), v3.add(hipR, [0.9, -0.3, 0.2]), [1.5 + Math.sin(lean) * 1.2, 1.5, lo], [1.5 + Math.sin(lean) * 1.2, -1.5, lo]], coat, coatFar, 0.25);
     R.poly([v3.add(hipL, [-0.9, 0.3, 0.2]), v3.add(hipR, [-0.9, -0.3, 0.2]), [-1.6, 1.5, lo], [-1.6, -1.5, lo]], coatFar, coatFar, -0.25);
     if (base === 'spearman') R.seg(v3.add(sh, [0.25, 0, -1.2]), v3.add(sh, [0.25, 0, 0.5]), 4.8, '#9aa0a8', '#70757c', 0.08, false);
+    if (kit === 'claymore') {
+      // a pleated kilt in the house colour, checked with dark stripes, and a plaid over the shoulder
+      const k0 = [1.9 + Math.sin(lean) * 1.2, 2.9, lo - 1.2], k1 = [1.9 + Math.sin(lean) * 1.2, -2.9, lo - 1.2];
+      R.poly([v3.add(hipL, [1.2, -0.7, -0.4]), v3.add(hipR, [1.2, 0.7, -0.4]), k0, k1], pal.team, pal.teamDark, 0.27);
+      for (const t of [0.3, 0.7]) R.thin(v3.lerp(v3.add(hipL, [1.25, -0.7, -0.4]), v3.add(hipR, [1.25, 0.7, -0.4]), t), v3.lerp(k1, k0, t), 0.45, 'rgba(20,24,30,0.55)', 0.28);
+      R.thin(v3.lerp(k1, k0, 0), v3.lerp(k1, k0, 1), 0.5, 'rgba(20,24,30,0.5)', 0.28);
+      R.seg(v3.add(shL, [0.6, 0.4, 0.2]), v3.add(hipR, [1.3, 0.2, 1.4]), 2.0, pal.teamDark, hexMix(pal.teamDark, '#000000', 0.3), 0.29);
+    }
+    if (kit === 'riverguard') {
+      R.poly([v3.add(hipL, [1.1, -0.4, -1.0]), v3.add(hipR, [1.1, 0.4, -1.0]), [1.7, 2.4, lo - 1.2], [1.7, -2.4, lo - 1.2]], '#8d939b', '#62676e', 0.2);
+      R.seg(v3.add(sh, [0.3, -3.4, 0.1]), v3.add(sh, [0.3, 3.4, 0.1]), 1.6, '#a4aab2', '#70757c', 0.09, true);
+    }
     if (kit === 'swordsman' || kit === 'pikeman') {
       // a mail skirt showing under the tabard, and a gold-trimmed collar
       R.poly([v3.add(hipL, [1.1, -0.4, -1.0]), v3.add(hipR, [1.1, 0.4, -1.0]), [1.7, 2.3, lo - 0.8], [1.7, -2.3, lo - 0.8]], '#8d939b', '#62676e', 0.2);
@@ -671,7 +740,7 @@ function drawHuman(g, ax, ay, o) {
     for (let q = 0; q < 3; q++) R.seg(v3.add(q1, [0.1, -0.5 + q * 0.5, -0.2]), v3.add(q1, [-0.3, -0.6 + q * 0.6, 1.6]), 0.7, q === 1 ? '#c8382a' : '#efe6d2', '#a89e8a', -0.25, false);
   } else if (base === 'skirmisher') {
     for (let q = 0; q < (kit === 'eliteSkirmisher' ? 4 : 3); q++) R.seg(v3.add(hipC, [-2.2, -1.2 + q * 0.5, 1.5]), v3.add(sh, [-2.4, -2.4 + q * 0.6, 4.6]), 0.6, '#8a6a42', '#5e4228', -0.3);
-  } else if (base === 'spearman') shieldDisc(R, v3.add(sh, [-2.7, 0, -3.2]), [-1, 0, 0.12], kit === 'pikeman' ? 3.7 : 3.3, pal, -0.2);
+  } else if (base === 'spearman' && kit !== 'riverguard') shieldDisc(R, v3.add(sh, [-2.7, 0, -3.2]), [-1, 0, 0.12], kit === 'pikeman' ? 3.7 : 3.3, pal, -0.2);
   // arms
   R.seg(shL, eL, 2.1, sleeve, sleeveFar);
   R.seg(shR, eR, 2.1, sleeve, sleeveFar);
@@ -720,13 +789,50 @@ function drawHuman(g, ax, ay, o) {
       R.ball(v3.add(b0, [0, 0, 1.9]), 0.45, '#fff0b0', '#c99a2e', 0.037, false);
     }
     R.ball(v3.add(head, [2.0, 0, 2.3]), 0.5, '#d8283a', '#8a1622', 0.038, false);
+  } else if (kit === 'monk') {
+    // a deep hood over the head and a cowl around the shoulders
+    R.ball(v3.add(head, [-0.85, 0, 0.75]), 3.45, ROBE, ROBE_FAR, 0.03);
+    R.seg(v3.add(sh, [-0.4, -3.4, 0.5]), v3.add(sh, [-0.4, 3.4, 0.5]), 2.0, ROBE, ROBE_FAR, 0.06, true);
+  } else if (kit === 'claymore') {
+    // a soft bonnet in the house colour with a white feather
+    const ring = [];
+    for (let q = 0; q < 10; q++) { const a = (q / 10) * TAU; ring.push(v3.add(head, [Math.cos(a) * 3.2 - 0.6, Math.sin(a) * 3.2, 2.0])); }
+    R.ball(v3.add(head, [-0.5, 0, 1.6]), 2.85, pal.team, pal.teamDark, 0.03);
+    R.poly(ring, pal.team, pal.teamDark, 0.034, true);
+    R.seg(v3.add(head, [-0.8, 2.4, 2.6]), v3.add(head, [-3.6, 3.2, 5.6]), 0.8, '#f4f0e6', '#c9c2b2', 0.036);
+  } else if (kit === 'riverguard') {
+    // a rounded steel helm with cheek plates and a crest in the house colour
+    R.ball(v3.add(head, [-0.45, 0, 1.3]), 3.2, '#b4bac2', '#7c828a', 0.03);
+    for (const s of [-1, 1]) R.seg(v3.add(head, [0.6, s * 2.7, 0.6]), v3.add(head, [1.1, s * 2.6, -1.4]), 0.9, '#a2a8b0', '#6c7178', 0.035);
+    R.seg(v3.add(head, [-2.8, 0, 3.8]), v3.add(head, [1.6, 0, 4.4]), 1.4, pal.team, pal.teamDark, 0.037);
+  } else if (kit === 'arbalester') {
+    // a steel kettle hat with a narrow brim
+    R.ball(v3.add(head, [-0.45, 0, 1.6]), 3.0, '#b4bac2', '#7c828a', 0.03);
+    const brim = [];
+    for (let q = 0; q < 10; q++) { const a = (q / 10) * TAU; brim.push(v3.add(head, [Math.cos(a) * 3.9 - 0.4, Math.sin(a) * 3.9, 1.3])); }
+    R.poly(brim, '#a2a8b0', '#6c7178', 0.034, true);
+    R.ball(v3.add(head, [-0.45, 0, 4.4]), 0.7, pal.team, pal.teamDark, 0.037);
   } else if (kit === 'archer') {
     // a hood in the team's colour
     R.ball(v3.add(head, [-0.7, 0, 0.95]), 3.35, pal.team, pal.teamDark, 0.03);
     R.seg(v3.add(head, [-2.4, 0, 2.2]), v3.add(head, [-3.9, 0, 0.2]), 1.3, pal.team, pal.teamDark, 0.025);
   }
+  if (kit === 'riverguard' && !P.fall) {
+    // a tall shield on the left arm, painted in the house colour with a river wave
+    const c = v3.add(hL, [1.2, -0.6, -1.4]), n = v3.norm([0.85, -0.5, 0.0]), up = [0, 0, 1], ac = v3.norm(v3.cross(n, up));
+    const q = (u, v) => v3.add(c, v3.add(v3.mul(ac, u), v3.mul(up, v)));
+    const front = R.facing(n) > 0;
+    R.poly([q(-2.9, -6.2), q(2.9, -6.2), q(2.9, 6.0), q(-2.9, 6.0)], '#5a3a20', '#3e2814', 0.19);
+    R.poly([q(-2.5, -5.8), q(2.5, -5.8), q(2.5, 5.6), q(-2.5, 5.6)], front ? pal.team : '#8a6a42', front ? pal.teamDark : '#6a4e30', 0.2, false);
+    if (front) {
+      const wv = [];
+      for (let k = 0; k <= 6; k++) wv.push(q(-2.2 + k * 0.73, 0.4 + Math.sin(k * 1.4) * 0.8));
+      for (let k = 0; k < 6; k++) R.thin(wv[k], wv[k + 1], 0.7, pal.teamLight, 0.205);
+      R.ball(v3.add(c, v3.mul(n, 0.3)), 0.9, '#b8bcc4', '#80868e', 0.21, false);
+    }
+  }
   // shield on the left arm
-  if (P.shield && kit !== 'king') {
+  if (P.shield && kit !== 'king' && kit !== 'claymore') {
     const n = v3.norm([0.75, -0.66, 0.05]);
     shieldDisc(R, v3.add(hL, v3.mul(n, 0.9)), n, P.shield === 2 ? (kit === 'eliteSkirmisher' ? 2.9 : 2.3) : kit === 'swordsman' ? 4.1 : 3.5, pal, 0.2);
   }
@@ -772,8 +878,8 @@ function drawRider(g, ax, ay, o) {
   }
   const bob = o.anim === 'walk' ? Math.sin(ph * 2) * 0.7 : 0;
   const body = (p) => [p[0], p[1], p[2] + bob];
-  const kit = o.kit || 'scout', heavy = kit === 'knight' || kit === 'paladin';
-  const coatC = { scout: '#7a4a2a', light: '#9a7a4a', knight: '#8c8a86', paladin: '#dcd6cc', horseArcher: '#8a5030' }[kit] || '#7a4a2a';
+  const kit = o.kit || 'scout', heavy = kit === 'knight' || kit === 'paladin', lancer = kit === 'lancer';
+  const coatC = { scout: '#7a4a2a', light: '#9a7a4a', knight: '#8c8a86', paladin: '#dcd6cc', horseArcher: '#8a5030', lancer: '#b8955a' }[kit] || '#7a4a2a';
   const bay = coatC, bayFar = hexMix(coatC, '#000000', 0.28), dark = kit === 'paladin' ? '#8a8478' : '#2a1a10';
   R.centre = R.P([0, 0, 12])[2];
   // legs: [shoulder f, side], gait phase
@@ -812,7 +918,7 @@ function drawRider(g, ax, ay, o) {
     R.poly([body([-2.8, 3.7, 15.4]), body([2.2, 3.7, 15.4]), body([2, 3.8, 11.8]), body([-2.6, 3.8, 11.8])], pal.team, pal.teamDark, 0.3);
     R.poly([body([-2.8, -3.7, 15.4]), body([2.2, -3.7, 15.4]), body([2, -3.8, 11.8]), body([-2.6, -3.8, 11.8])], pal.team, pal.teamDark, 0.3);
   }
-  const torso = heavy ? '#8d939b' : kit === 'light' || kit === 'horseArcher' ? '#7a5a36' : pal.cloth, torsoFar = hexMix(torso, '#000000', 0.25);
+  const torso = heavy ? '#8d939b' : lancer ? '#9a8a6a' : kit === 'light' || kit === 'horseArcher' ? '#7a5a36' : pal.cloth, torsoFar = hexMix(torso, '#000000', 0.25);
   // rider
   const hip = body([-0.6, 0, 18.2]), sh = body([0.2, 0, 25.6]), head = body([0.5, 0, 29.6]);
   for (const s of [-1, 1]) {
@@ -823,6 +929,11 @@ function drawRider(g, ax, ay, o) {
   R.poly([body([0, -4, 25.2]), body([0, 4, 25.2]), body([-3.6, 3.2, 17.6]), body([-3.6, -3.2, 17.6])], pal.team, pal.teamDark, 0.35);
   R.seg(hip, sh, 4.8, torso, torsoFar, 0.6);
   if (heavy) R.poly([body([0.9, -2.6, 25]), body([0.9, 2.6, 25]), body([1.1, 2.2, 17.6]), body([1.1, -2.2, 17.6])], pal.team, pal.teamDark, 0.61);
+  if (lancer) {
+    // a coat of small scales: rows of lines over a coat in the house colour
+    R.poly([body([0.9, -2.7, 25]), body([0.9, 2.7, 25]), body([1.1, 2.4, 17.4]), body([1.1, -2.4, 17.4])], pal.team, pal.teamDark, 0.61);
+    for (let z = 18.6; z < 24.6; z += 1.5) R.thin(body([1.15, -2.5, z]), body([1.15, 2.5, z]), 0.35, 'rgba(30,24,16,0.45)', 0.615);
+  }
   const shL = v3.add(sh, [0, -3.8, 0]), shR = v3.add(sh, [0, 3.8, 0]);
   let handR = body([1.2, 3.4, 22]), sdir = [0.35, 0, 0.94], handL = body([3.8, -1.2, 20.6]), bowPull = null, f6 = o.frame % 6;
   const archer = kit === 'horseArcher';
@@ -838,7 +949,7 @@ function drawRider(g, ax, ay, o) {
     const k = [0, 0.3, 1, 0.85, 0.5, 0.2][f6];
     handR = v3.lerp(body([-0.6, 3.6, 24]), body([7.4, 2.2, 20]), k);
     sdir = v3.norm(v3.lerp([0.95, 0, 0.3], [0.97, -0.1, -0.2], k));
-  } else if (heavy) { handR = body([1.6, 3.6, 21]); sdir = v3.norm([0.55, 0, 0.84]); }
+  } else if (heavy || lancer) { handR = body([1.6, 3.6, 21]); sdir = v3.norm([0.55, 0, 0.84]); }
   const [eL, hL] = ik(shL, handL, 4.8, 4.6, [-0.4, -0.6, -0.6]), [eR, hR] = ik(shR, handR, 4.8, 4.6, [-0.4, 0.6, -0.6]);
   const arm = heavy ? '#8d939b' : torso, armFar = hexMix(arm, '#000000', 0.25), hand = heavy ? '#6a6f77' : pal.skin, handFar = heavy ? '#4a4e55' : pal.skinFar;
   R.seg(shL, eL, 2, arm, armFar, 0.6); R.seg(eL, hL, 1.7, hand, handFar, 0.6);
@@ -853,6 +964,12 @@ function drawRider(g, ax, ay, o) {
       R.seg(v3.add(head, [-0.5, -2.8, 2.9]), v3.add(head, [-0.5, 2.8, 2.9]), 0.9, '#e2c05a', '#9a7a2a', 0.645, false);
       R.seg(v3.add(head, [-0.8, 0, 3.4]), v3.add(head, [-4.6, 0, 6.6]), 1.6, pal.teamLight, pal.team, 0.646);
     } else R.ball(v3.add(head, [-0.6, 0, 3.6]), 0.9, pal.team, pal.teamDark, 0.645);
+  } else if (lancer) {
+    // a pointed steel helm with a long horsehair plume in the house colour
+    R.ball(v3.add(head, [-0.45, 0, 1.5]), 3.05, '#a4aab2', '#767c84', 0.63);
+    R.seg(v3.add(head, [-0.45, 0, 3.6]), v3.add(head, [-0.5, 0, 6.0]), 1.2, '#b4bac2', '#7c828a', 0.635);
+    R.seg(v3.add(head, [-0.6, 0, 5.8]), v3.add(head, [-4.4, 0, 2.6]), 1.3, pal.teamLight, pal.team, 0.64);
+    R.seg(v3.add(head, [-0.3, -3.0, 0.4]), v3.add(head, [-0.3, 3.0, 0.4]), 1.0, '#c9a24a', '#8a6a2a', 0.636, false);
   } else if (kit === 'light' || archer) {
     // a leather cap with fur trim
     R.ball(v3.add(head, [-0.5, 0, 1.6]), 3.0, '#6a4a2a', '#4a321c', 0.63);
@@ -871,7 +988,12 @@ function drawRider(g, ax, ay, o) {
   }
   if (fall < 0.6) {
     if (archer) drawTool(R, 'bow', hL, [0, 0, 1], { fwd: [1, 0, 0], pull: bowPull, nocked: !!bowPull, short: true });
-    else drawTool(R, heavy ? 'lance' : 'spear', hR, sdir);
+    else drawTool(R, heavy || lancer ? 'lance' : 'spear', hR, sdir);
+    if (lancer) {
+      // a little pennant in the house colour below the lance head
+      const d = v3.norm(sdir), at = (k) => v3.add(hR, v3.mul(d, k)), fl = [-1.6, 0.4, -0.6];
+      R.poly([at(15.5), at(18.5), v3.add(at(17), v3.mul(fl, 2.6))], pal.team, pal.teamDark, 0.7, false);
+    }
   }
   R.end(g);
 }

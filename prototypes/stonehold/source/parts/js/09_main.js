@@ -9,7 +9,7 @@ function isPortraitDevice() {
   if (typeof window.orientation === 'number') return window.orientation % 180 === 0;
   return window.innerHeight > window.innerWidth * 1.15;
 }
-function sameSetup(a, b) { return !!a && !!b && ['size', 'mapType', 'opponents', 'colorId', 'startRes', 'popLimit', 'seed', 'difficulty', 'victory', 'reveal'].every((k) => (a[k] || '') === (b[k] || '')); }
+function sameSetup(a, b) { return !!a && !!b && ['size', 'mapType', 'opponents', 'colorId', 'startRes', 'popLimit', 'seed', 'difficulty', 'victory', 'reveal', 'faction'].every((k) => (a[k] || '') === (b[k] || '')); }
 
 function makeAppIcon() {
   const S = 180, c = mkCanvas(S, S), g = c.getContext('2d');
@@ -163,6 +163,8 @@ const Game = {
   },
   async startGame(setup, saved) {
     if (this.busy) return;
+    // only a game saved before houses existed keeps everyone in the River Kingdom look; a new game picks again
+    if (!saved && setup && setup.allFaction) { setup = Object.assign({}, setup); delete setup.allFaction; }
     this.busy = true;
     try {
       this.state = 'loading'; this.inGame = false;
@@ -223,6 +225,10 @@ const Game = {
     const rivals = `${s.opponents | 0 || 1} ${CONFIG.difficulties[s.difficulty] || 'Normal'} ${(s.opponents | 0) > 1 ? 'rivals' : 'rival'}`;
     const mode = s.victory === 'king' ? ' · Kill the King' : s.victory === 'conquest' ? ' · Conquest only' : '';
     UI.msg(saved ? 'Welcome back to your realm.' : `${CONFIG.map.sizeNames[s.size]} ${CONFIG.map.typeNames[s.mapType]} map · ${rivals}${mode} · seed ${s.seed}`, 3000);
+    if (!saved) {
+      const f = CONFIG.factions[w.players[0].faction];
+      UI.msg(`You lead the ${f.name}. ${f.eco} ${f.mil}`, 6000);
+    }
     if (!saved && s.victory === 'king') UI.msg('Keep your King alive! Tap the crown at the top to find him.', 5200);
     Tutorial.maybeStart();
   },
@@ -297,7 +303,7 @@ const Game = {
     UI.update(performance.now(), true);
     if (!ids.length || quiet) return;
     const e = w.entities[ids[0]];
-    if (e.kind === KIND.UNIT) Sound.play(e.carcass ? 'selectFood' : e.animal ? (e.type === 'sheep' ? 'bleat' : e.type === 'boar' ? 'grunt' : 'selectDeer') : CONFIG.units[e.type] && CONFIG.units[e.type].cavalry ? 'selectScout' : CONFIG.units[e.type] && CONFIG.units[e.type].siege ? 'selectSiege' : e.type === 'villager' ? 'selectVillager' : 'selectSoldier');
+    if (e.kind === KIND.UNIT) Sound.play(e.carcass ? 'selectFood' : e.animal ? (e.type === 'sheep' ? 'bleat' : e.type === 'boar' ? 'grunt' : 'selectDeer') : CONFIG.units[e.type] && CONFIG.units[e.type].cavalry ? 'selectScout' : CONFIG.units[e.type] && CONFIG.units[e.type].siege ? 'selectSiege' : e.type === 'villager' ? 'selectVillager' : e.type === 'monk' ? 'selectMonk' : 'selectSoldier');
     else Sound.play({ [KIND.TREE]: 'selectWood', [KIND.GOLD]: 'selectRock', [KIND.STONE]: 'selectRock', [KIND.FISH]: 'selectWater', [KIND.BUILDING]: 'selectBuilding' }[e.kind] || 'select');
     Tutorial.event('select');
     if (e.kind === KIND.UNIT && e.owner === 0 && !e.animal) Tutorial.event('selectUnit');
@@ -340,14 +346,24 @@ const Game = {
   commandAt(e, x, y, units) {
     const w = this.world, vills = units.filter((u) => u.type === 'villager'), others = units.filter((u) => u.type !== 'villager');
     if (e) {
+      const monks = units.filter((u) => u.type === 'monk');
+      // monks heal one of your own who is hurt (tap someone who is not in the selection)
+      if (monks.length && e.kind === KIND.UNIT && !e.animal && e.owner === 0 && e.alive && !w.selection.includes(e.id) && Monks.canHeal(w, monks[0], e)) {
+        Orders.heal(w, monks, e);
+        this.mark(e, 0, 0, '#9fe08a');
+        Sound.play('selectMonk');
+        return true;
+      }
       if (e.kind === KIND.UNIT && !e.animal && e.owner === 0) return false;
-      // an enemy person or building: everyone who can fight goes for it
+      // an enemy person or building: everyone who can fight goes for it, and monks try to win people over
       if ((e.kind === KIND.UNIT && !e.animal && e.alive && Combat.enemies(0, e.owner)) || (e.kind === KIND.BUILDING && !e.dead && Combat.enemies(0, e.owner))) {
         const fighters = Orders.attack(w, units, e);
-        const rest = units.filter((u) => !fighters.includes(u));
+        const praying = e.kind === KIND.UNIT && monks.length ? Orders.convert(w, monks, e) : [];
+        if (praying.length && CONFIG.units[e.type].king) UI.msg('A King can never be won over.', 2400);
+        const rest = units.filter((u) => !fighters.includes(u) && !praying.includes(u));
         if (rest.length) { const p = this.besideTarget(e, rest); Orders.move(w, rest, p[0], p[1]); }
         this.mark(e, 0, 0, '#ff5a40');
-        Sound.play(fighters.length ? 'attackCmd' : 'move');
+        Sound.play(fighters.length ? 'attackCmd' : praying.length ? 'selectMonk' : 'move');
         return true;
       }
       if (e.kind === KIND.UNIT && e.animal && !e.carcass && e.type === 'sheep' && e.owner === 0 && !vills.length) return false;
@@ -382,7 +398,7 @@ const Game = {
         if (others.length) { const p = this.besideTarget(e, others); Orders.move(w, others, p[0], p[1]); }
         this.mark(e, 0, 0, '#ffd36a');
         Sound.play('buildCmd');
-        UI.msg(`Repairing the ${CONFIG.buildings[e.type].name}. Repairs cost a little ${Object.keys(CONFIG.buildings[e.type].cost).join(' and ')}.`, 2200);
+        UI.msg(`Repairing the ${CONFIG.buildings[e.type].name}. Repairs cost a little ${Object.keys(Build.cost(this.world.players[0], e.type)).join(' and ')}.`, 2200);
         return true;
       }
       if (e.kind === KIND.BUILDING && e.owner === 0 && vills.length && e.type === 'farm') {
@@ -478,7 +494,7 @@ const Game = {
     const site = e0.kind === KIND.BUILDING && e0.progress < 1;
     const label = n === 1 ? `this ${what}${site ? ' site' : ''}` : `these ${n}`;
     const text = e0.kind !== KIND.BUILDING ? (n === 1 ? 'It is lost for good.' : 'They are lost for good.')
-      : site && e0.progress <= 0 ? `Nobody has started on it yet, so you get the ${Build.costText(CONFIG.buildings[e0.type].cost)} back.`
+      : site && e0.progress <= 0 ? `Nobody has started on it yet, so you get the ${Build.costText(Build.cost(w.players[0], e0.type))} back.`
         : e0.queue.length ? 'The building is torn down for good. People waiting to be trained are paid back.' : 'The building is torn down for good. You get nothing back.';
     UI.confirm(`Delete ${label}?`, text, 'Delete', () => {
       for (const e of ents) {
@@ -495,7 +511,7 @@ const Game = {
     const w = this.world, pl = w.players[0], def = CONFIG.buildings[type];
     const lock = Build.locked(w, 0, type);
     if (lock) { UI.msg(`${def.name}: ${lock}`); Sound.play('denied'); return; }
-    const miss = Build.missing(pl, def.cost);
+    const miss = Build.missing(pl, Build.cost(pl, type));
     if (miss) { UI.msg(`Not enough ${Object.entries(miss).map(([r, v]) => `${r}: ${v} more needed`).join(', ')} for a ${def.name}.`); Sound.play('denied'); return; }
     this.placing = { type, i: 0, j: 0, bad: new Uint8Array(def.size[0] * def.size[1]), why: '', wall: !!def.wall, tiles: null, okTiles: 0 };
     if (def.wall) this.wallLine(View.w / 2, View.h * 0.45, View.w / 2, View.h * 0.45);
@@ -525,12 +541,12 @@ const Game = {
     P.bad = new Uint8Array(P.tiles.length);
     const one = new Uint8Array(1);
     let ok = 0, why = '';
-    const left = Object.assign({}, pl.res);
+    const left = Object.assign({}, pl.res), cost = Build.cost(pl, P.type);
     P.tiles.forEach(([i, j], q) => {
       const r = Build.check(w, P.type, i, j, one, 0);
       if (r) { P.bad[q] = 1; if (!why) why = r; return; }
-      for (const k in def.cost) if (left[k] < def.cost[k]) { P.bad[q] = 2; if (!why) why = 'Not enough stone or wood for every piece.'; return; }
-      for (const k in def.cost) left[k] -= def.cost[k];
+      for (const k in cost) if (left[k] < cost[k]) { P.bad[q] = 2; if (!why) why = 'Not enough stone or wood for every piece.'; return; }
+      for (const k in cost) left[k] -= cost[k];
       ok++;
     });
     P.okTiles = ok;
@@ -579,7 +595,7 @@ const Game = {
     P.why = Build.check(w, P.type, P.i, P.j, P.bad);
     if (P.why) { UI.msg(P.why); Sound.play('denied'); this.drawGen++; return; }
     const b = Build.place(w, P.type, P.i, P.j, 0);
-    if (!b) { const miss = Build.missing(w.players[0], CONFIG.buildings[P.type].cost); UI.msg(miss ? 'Not enough resources any more.' : 'It cannot go there.'); Sound.play('denied'); return; }
+    if (!b) { const miss = Build.missing(w.players[0], Build.cost(w.players[0], P.type)); UI.msg(miss ? 'Not enough resources any more.' : 'It cannot go there.'); Sound.play('denied'); return; }
     this.placing = null;
     UI.cmdMode = '';
     const vills = this.ownUnits().filter((u) => u.type === 'villager');
@@ -711,6 +727,14 @@ const Game = {
     Camera.centerOn(th.x, th.y, w.map.heightAt(th.x, th.y) + 3);
     Tutorial.event('home');
     this.select([th.id]);
+  },
+  /** A trade at the Market: buy or sell 100 of a resource. */
+  trade(kind, res) {
+    const w = this.world, why = kind === 'buy' ? Market.buy(w, 0, res) : Market.sell(w, 0, res);
+    if (why) { UI.msg(why, 2400); Sound.play('denied'); return false; }
+    Sound.play('trade');
+    UI.showInfo(true);
+    return true;
   },
   /** A sound from the world, only when it happens on screen. */
   sfx(name, u) {

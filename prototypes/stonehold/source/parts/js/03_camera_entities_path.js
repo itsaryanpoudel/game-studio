@@ -86,18 +86,23 @@ class World {
     const chosen = CONFIG.players.colors.find((c) => c.id === setup.colorId) || CONFIG.players.colors[0];
     const others = CONFIG.players.colors.filter((c) => c !== chosen);
     const res = CONFIG.startResources[setup.startRes] || CONFIG.startResources.standard;
+    const facs = factionsFor(setup, map.starts.length);
     map.starts.forEach((s, p) => {
       this.players.push({
         id: p, human: p === 0, name: p === 0 ? 'You' : CONFIG.players.rivalNames[(p - 1 + (setup.seed % 3)) % CONFIG.players.rivalNames.length],
-        color: p === 0 ? chosen : others[(p - 1) % others.length],
+        color: p === 0 ? chosen : others[(p - 1) % others.length], faction: facs[p],
         res: { food: res.food, wood: res.wood, gold: res.gold, stone: res.stone },
         age: 1, start: { x: s.x, y: s.y }, townHall: -1, pop: 0, housing: 0, autoReseed: true,
         kills: 0, losses: 0, lostBuildings: 0, armies: Array.from({ length: CONFIG.armies }, () => []), defeated: false, defeatedAt: -1,
         // for the end of the game: what was gathered, trained, built and razed
-        stats: { gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, villagers: 0, trained: 0, built: 0, razed: 0, peakPop: 0 },
+        stats: { gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, villagers: 0, trained: 0, built: 0, razed: 0, peakPop: 0, converted: 0 },
+        prices: { food: 100, wood: 100, stone: 100 },
         done: {}, researching: {}, promoted: {}, ageT: 0,
         mods: { vSpeed: 1, carry: 0, gather: { wood: 1, gold: 1, stone: 1, farm: 1 }, farmFood: 0, melee: 0, ranged: 0, armor: [0, 0], bHp: 1, bArmor: 0, wallHp: 1, towerRange: 0, siegeAcc: 1, siegeRange: 0 },
       });
+      // what its buildings look like: the team colour with the house's roofs and banners
+      const pl = this.players[p];
+      pl.style = Object.assign({}, pl.color, { id: `${pl.color.id}|${pl.faction}`, colorId: pl.color.id, fac: pl.faction });
     });
     const animals = [];
     for (const o of objects) {
@@ -170,7 +175,7 @@ class World {
     e.progress = 1;
     if (e.type === 'townHall' && pl.townHall < 0) pl.townHall = e.id;
     pl.housing += def.housing || 0;
-    const ch = e.type === 'townHall' ? Art.townHallInfo.chimney : e.type === 'house' || e.type === 'blacksmith' ? BuildArt.get(e.type, pl.color).chimney : null;
+    const ch = e.type === 'townHall' ? Art.townHallInfo.chimney : e.type === 'house' || e.type === 'blacksmith' ? BuildArt.get(e.type, pl.style).chimney : null;
     if (ch) this.emitters.push({ x: e.sx + ch[0], y: e.sy + ch[1], acc: hash2(e.i, e.j, 1), rate: e.type === 'townHall' ? 6 : e.type === 'blacksmith' ? 4 : 2.2, owner: e.owner, bid: e.id });
   }
   popCap(p) { return Math.min(this.players[p].housing, this.setup.popLimit); }

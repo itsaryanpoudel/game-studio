@@ -8,7 +8,7 @@
 
 /* =============================== CONFIG ============================== */
 const CONFIG = {
-  saveVersion: 6,
+  saveVersion: 7,
   sim: { ticksPerSecond: 20, speeds: [1, 1.5, 2] },
   tile: { w: 64, h: 32, elevationPx: 16 },
   camera: { zoomMin: 0.6, zoomMax: 1.8, zoomStart: 1, friction: 0.9, minSpeed: 0.015, menuDriftPxPerSec: 16 },
@@ -132,7 +132,8 @@ const CONFIG = {
       desc: 'Trains Scouts, fast riders for exploring and running down archers, and later Knights.' },
     blacksmith: { name: 'Blacksmith', age: 2, size: [3, 3], cost: { wood: 150 }, hp: 1500, buildSeconds: 45, sight: 4, armor: { melee: 1, pierce: 7 },
       desc: 'Researches better weapons and armour for your soldiers.' },
-    market: { name: 'Market', age: 2, size: [4, 4], cost: { wood: 175 }, hp: 1800, desc: 'Buy and sell resources.' },
+    market: { name: 'Market', age: 2, size: [4, 4], cost: { wood: 175 }, hp: 1800, buildSeconds: 60, sight: 4, armor: { melee: 0, pierce: 7 }, market: true,
+      desc: 'Buy and sell food, wood and stone for gold. Prices go up as you buy and down as you sell, and drift back over time.' },
     watchTower: { name: 'Watch Tower', age: 2, ageCounts: false, size: [1, 1], cost: { wood: 25, stone: 125 }, hp: 1000, attack: 5, range: 7, reload: 2, sight: 9, garrison: 5,
       buildSeconds: 40, armor: { melee: 1, pierce: 7 }, desc: 'A tall tower that shoots arrows at enemies. Up to 5 people can shelter inside for more arrows.' },
     stoneWall: { name: 'Stone Wall', age: 2, ageCounts: false, wall: true, size: [1, 1], cost: { stone: 5 }, hp: 1800, buildSeconds: 8, armor: { melee: 8, pierce: 10 },
@@ -142,8 +143,9 @@ const CONFIG = {
     gateB: { name: 'Gate', age: 2, ageCounts: false, gate: true, turn: 'gate', hidden: true, size: [4, 1], cost: { stone: 30 }, hp: 2700, buildSeconds: 30, armor: { melee: 6, pierce: 8 },
       desc: 'Opens for your own people and stays shut to enemies. Can be locked shut. Put it in a wall line.' },
     castle: { name: 'Castle', age: 3, size: [4, 4], cost: { stone: 650 }, hp: 4800, garrison: 20, attack: 11, range: 8, reload: 2, sight: 11, buildSeconds: 180,
-      armor: { melee: 8, pierce: 11 }, trains: ['trebuchet'], desc: 'A stone fortress that shoots strong arrows. 20 people can shelter inside. Builds Trebuchets in the Crown Age.' },
-    monastery: { name: 'Monastery', age: 3, size: [3, 3], cost: { wood: 175 }, hp: 2100, desc: 'Trains monks.' },
+      armor: { melee: 8, pierce: 11 }, trains: ['trebuchet'], trainsElite: true, desc: 'A stone fortress that shoots strong arrows. 20 people can shelter inside. Trains your house\'s elite soldier, and Trebuchets in the Crown Age.' },
+    monastery: { name: 'Monastery', age: 3, size: [3, 3], cost: { wood: 175 }, hp: 2100, buildSeconds: 50, sight: 5, armor: { melee: 1, pierce: 7 }, trains: ['monk'],
+      desc: 'Trains Monks, who heal your people and win enemy soldiers over to your side.' },
     siegeWorkshop: { name: 'Siege Workshop', age: 3, size: [4, 4], cost: { wood: 200 }, hp: 1500, buildSeconds: 60, sight: 5, armor: { melee: 1, pierce: 7 },
       trains: ['batteringRam', 'catapult'], desc: 'Builds Battering Rams that smash buildings and Catapults that hurl stones over walls.' },
     university: { name: 'University', age: 3, size: [4, 4], cost: { wood: 200 }, hp: 2100, buildSeconds: 60, sight: 5, armor: { melee: 1, pierce: 8 },
@@ -182,7 +184,10 @@ const CONFIG = {
       radius: 0.3, reload: 1.8, sight: 4, cavalry: true, cls: ['cavalry'] },
     horseArcher: { name: 'Horse Archer', age: 3, cost: { wood: 40, gold: 60 }, trainSeconds: 34, hp: 50, attack: 6, range: 4, speed: 1.4, armor: { melee: 1, pierce: 0 },
       radius: 0.3, reload: 2, sight: 6, cavalry: true, cls: ['cavalry', 'archer'], shot: 'arrow' },
-    monk: { name: 'Monk', age: 3, cost: { gold: 100 }, hp: 30, attack: 0, range: 9, speed: 0.7, armor: { melee: 0, pierce: 0 } },
+    // monks heal (healRate hit points a second, from healRange tiles) and convert: winning an enemy over takes convertMin to
+    // convertMax seconds from up to convertRange tiles, then the monk rests for restSeconds before the next one
+    monk: { name: 'Monk', age: 3, cost: { gold: 100 }, trainSeconds: 45, hp: 30, attack: 0, range: 9, speed: 0.7, armor: { melee: 0, pierce: 0 }, radius: 0.2, sight: 10, cls: ['monk'],
+      healRate: 1.6, healRange: 3.5, convertRange: 9, convertMin: 4, convertMax: 10, restSeconds: 30 },
     // siege: arrowResist cuts arrow and javelin damage (a ram takes 90% less); buildingsOnly units never attack people
     batteringRam: { name: 'Battering Ram', age: 3, cost: { wood: 160, gold: 75 }, trainSeconds: 36, hp: 175, attack: 4, range: 0, speed: 0.5, armor: { melee: 0, pierce: 0 }, bonus: { building: 125 },
       arrowResist: 0.9, buildingsOnly: true, radius: 0.42, reload: 4, sight: 3, siege: true, cls: ['siege'] },
@@ -190,6 +195,15 @@ const CONFIG = {
       splash: 1, radius: 0.42, reload: 6, sight: 9, siege: true, cls: ['siege'], shot: 'stone' },
     trebuchet: { name: 'Trebuchet', age: 4, cost: { wood: 200, gold: 200 }, trainSeconds: 50, hp: 150, attack: 200, range: 16, minRange: 4, speed: 0.8, armor: { melee: 2, pierce: 8 },
       buildingsOnly: true, packSeconds: 4, radius: 0.5, reload: 10, sight: 10, siege: true, cls: ['siege'], shot: 'boulder' },
+    // elite soldiers: each faction trains its own at the Castle from the Keep Age
+    claymore: { name: 'Claymore Guard', age: 3, elite: 'highland', cost: { food: 65, gold: 30 }, trainSeconds: 24, hp: 70, attack: 11, range: 0, speed: 1.0, armor: { melee: 0, pierce: 1 },
+      bonus: { infantry: 2, building: 2 }, reload: 2, sight: 5, radius: 0.23, cls: ['infantry'] },
+    riverguard: { name: 'Riverguard', age: 3, elite: 'river', cost: { food: 55, gold: 40 }, trainSeconds: 26, hp: 80, attack: 7, range: 0, speed: 0.85, armor: { melee: 2, pierce: 6 },
+      bonus: { cavalry: 10 }, reload: 2.2, sight: 5, radius: 0.24, cls: ['infantry', 'spear'] },
+    lancer: { name: 'Steppe Lancer', age: 3, elite: 'steppe', cost: { food: 70, gold: 55 }, trainSeconds: 28, hp: 95, attack: 12, range: 0, speed: 1.45, armor: { melee: 1, pierce: 2 },
+      bonus: { archer: 4, siege: 8 }, radius: 0.3, reload: 2, sight: 6, cavalry: true, cls: ['cavalry'] },
+    arbalester: { name: 'Arbalester', age: 3, elite: 'mountain', cost: { wood: 35, gold: 50 }, trainSeconds: 28, hp: 40, attack: 7, range: 5, speed: 0.9, armor: { melee: 0, pierce: 2 },
+      bonus: { infantry: 2, cavalry: 2 }, reload: 2.6, sight: 7, radius: 0.22, cls: ['archer'], shot: 'arrow' },
     fishingBoat: { name: 'Fishing Boat', cost: { wood: 75 }, hp: 60, attack: 0, range: 0, speed: 1.2, armor: { melee: 0, pierce: 4 } },
     warGalley: { name: 'War Galley', cost: { wood: 90, gold: 30 }, hp: 120, attack: 6, range: 5, speed: 1.4, armor: { melee: 0, pierce: 6 } },
     transportShip: { name: 'Transport Ship', cost: { wood: 125 }, hp: 100, attack: 0, range: 0, speed: 1.4, armor: { melee: 4, pierce: 8 }, carries: 10 },
@@ -208,14 +222,16 @@ const CONFIG = {
   path: { nodesPerTick: 6000, maxNodes: 3500, shallowCost: 1.6, shallowSpeed: 0.75, repathLimit: 3, stuckSeconds: 1.5 },
   timing: { spacing: 0.62, corpseSeconds: 14, stumpSeconds: 30, dyingSeconds: 1.2 },
   // The buildings a villager can put up in this version, in build-menu order.
-  buildMenu: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'townHall', 'blacksmith', 'barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'university',
-    'palisade', 'stoneWall', 'gate', 'watchTower', 'wonder'],
+  buildMenu: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'market', 'blacksmith', 'barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'monastery', 'university',
+    'palisade', 'stoneWall', 'gate', 'watchTower', 'castle', 'townHall', 'wonder'],
   // the build menu in three pages of seven, so it always fits in three rows of buttons
   buildPages: [
-    { name: 'Village', list: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'townHall', 'blacksmith'] },
-    { name: 'Army', list: ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'castle', 'university', 'wonder'] },
-    { name: 'Defence', list: ['palisade', 'stoneWall', 'gate', 'watchTower'] },
+    { name: 'Village', list: ['house', 'mill', 'lumberCamp', 'miningCamp', 'farm', 'market', 'blacksmith'] },
+    { name: 'Army', list: ['barracks', 'archeryRange', 'stable', 'siegeWorkshop', 'monastery', 'university'] },
+    { name: 'Defence', list: ['palisade', 'stoneWall', 'gate', 'watchTower', 'castle', 'townHall', 'wonder'] },
   ],
+  // the Market: 100 at a time; buying costs price x buy gold, selling gives price x sell; each trade moves the price by step
+  market: { lot: 100, start: 100, min: 20, max: 400, step: 4, buy: 1.0, sell: 0.7, driftSeconds: 8 },
   walls: { maxLength: 40 },
   gates: { openRadius: 2.2 },
   ageBanner: { seconds: 4 },
@@ -283,6 +299,20 @@ const CONFIG = {
     waypointGap: 11,         // tiles between the places a scout visits
   },
   victory: { checkSeconds: 1, historySeconds: 20, historyMax: 240 },
+  // Four houses to play as. Each has one economic bonus, one military bonus, one elite soldier from the
+  // Castle, and its own roofs and banners. gather: x per gathering job; cost: x per building (or per
+  // resource for every building); hp / speed / range / attack: for the unit groups named.
+  factions: {
+    highland: { name: 'Highland Clans', eco: 'Villagers mine gold and stone 15% faster.', mil: 'Foot soldiers have 20% more hit points.',
+      elite: 'claymore', gather: { gold: 1.15, stone: 1.15 }, hp: { infantry: 1.2 } },
+    river: { name: 'River Kingdom', eco: 'Docks cost a third less, and fishing is 20% faster.', mil: 'Ships have 20% more hit points and hit 1 harder.',
+      elite: 'riverguard', gather: { fish: 1.2, boatFish: 1.2 }, cost: { dock: 0.67 }, hp: { ship: 1.2 }, attack: { ship: 1 } },
+    steppe: { name: 'Steppe Riders', eco: 'Villagers hunt and butcher animals 25% faster.', mil: 'Riders move 10% faster.',
+      elite: 'lancer', gather: { butcher: 1.25 }, speed: { cavalry: 1.1 } },
+    mountain: { name: 'Mountain Realm', eco: 'Houses cost 40% less, and every building costs 20% less stone.', mil: 'Archers shoot 1 tile further.',
+      elite: 'arbalester', cost: { house: 0.6 }, costRes: { stone: 0.8 }, range: { footArcher: 1 } },
+  },
+  factionOrder: ['highland', 'river', 'steppe', 'mountain'],
   difficulties: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
   victoryTypes: { wonder: 'Conquest or Wonder', conquest: 'Conquest only', king: 'Kill the King' },
   victoryNotes: {
@@ -406,5 +436,19 @@ function fmtTime(seconds) {
 /** Yield to the browser so it can paint (used between loading steps). */
 const nextFrame = () => new Promise((r) => setTimeout(r, 12));
 /** True for fighting units (everything except villagers, boats that don't fight, and animals). */
-function isMilitaryType(type) { return !!CONFIG.units[type] && type !== 'villager' && type !== 'fishingBoat' && type !== 'transportShip'; }
+/** Each player's faction: yours as chosen (a random choice is fixed by the seed), rivals' picked by the seed,
+    all different while there are factions left. */
+function factionsFor(setup, n) {
+  const order = CONFIG.factionOrder, seed = (setup.seed >>> 0) || 1, out = [];
+  // games saved before houses existed: everyone keeps the River Kingdom look they were played with
+  if (CONFIG.factions[setup.allFaction]) return Array.from({ length: n }, () => setup.allFaction);
+  const pick = (q, taken) => {
+    const free = order.filter((f) => !taken.includes(f)), list = free.length ? free : order;
+    return list[Math.floor(hash2(seed % 9973, q * 13 + 5, 77) * list.length) % list.length];
+  };
+  out.push(CONFIG.factions[setup.faction] ? setup.faction : pick(0, []));
+  for (let p = 1; p < n; p++) out.push(pick(p, out));
+  return out;
+}
+function isMilitaryType(type) { return !!CONFIG.units[type] && type !== 'villager' && type !== 'monk' && type !== 'fishingBoat' && type !== 'transportShip'; }
 const RES_OF = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', fish: 'food', carcass: 'food' };

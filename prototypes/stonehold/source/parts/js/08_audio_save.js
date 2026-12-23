@@ -61,6 +61,16 @@ const Sound = {
         for (let q = 0; q < 3; q++) { this.tone('square', 210, 120, t + q * 0.075, 0.05, 0.06); this.hiss(t + q * 0.075, 0.04, 0.1, 'bandpass', 1400, 900, 2); }
         this.hiss(t + 0.24, 0.16, 0.09, 'bandpass', 900, 500, 1.2);
         break;
+      case 'selectMonk': // a low hummed chant
+        this.tone('sine', 196, 196, t, 0.5, 0.12); this.tone('sine', 294, 294, t + 0.02, 0.48, 0.07);
+        break;
+      case 'convert': // a rising chord of three voices and a soft bell
+        for (const [f, d] of [[262, 0], [330, 0.12], [392, 0.24]]) this.tone('sine', f, f, t + d, 0.7, 0.1);
+        this.tone('triangle', 1046, 1040, t + 0.36, 0.6, 0.06);
+        break;
+      case 'trade': // coins counted onto a table
+        for (let q = 0; q < 4; q++) { this.tone('triangle', 1900 + q * 120, 1500, t + q * 0.06, 0.05, 0.06); this.hiss(t + q * 0.06, 0.03, 0.04, 'highpass', 5000, 5000); }
+        break;
       case 'selectDeer':
         this.hiss(t, 0.12, 0.08, 'bandpass', 2200, 1400, 2);
         this.tone('sine', 880, 700, t + 0.04, 0.1, 0.05);
@@ -434,7 +444,7 @@ const Save = {
       if (o.type === 'gather' || o.type === 'hunt' || o.type === 'farm') { const r = ref(o.target); return r ? Object.assign({ t: o.type }, r) : null; }
       if (o.type === 'build') { const r = ref(o.target); return r ? Object.assign({ t: 'build', rs: o.resume ? { t: o.resume.type, r: ref(o.resume.target) } : null }, r) : null; }
       if (o.type === 'drop') return { t: 'drop', r: o.resume ? ref(o.resume.target) : null };
-      if (o.type === 'attack' || o.type === 'garrison') { const r = ref(o.target); return r ? Object.assign({ t: o.type }, r) : null; }
+      if (o.type === 'attack' || o.type === 'garrison' || o.type === 'heal' || o.type === 'convert') { const r = ref(o.target); return r ? Object.assign({ t: o.type, ...(o.type === 'convert' ? { ct: +o.t.toFixed(2), cn: +(o.need || 0).toFixed(2) } : {}) }, r) : null; }
       if (o.type === 'repair') { const r = ref(o.target); return r ? Object.assign({ t: 'repair', rs: o.resume ? { t: o.resume.type, r: ref(o.resume.target) } : null }, r) : null; }
       if (o.type === 'amove') return { t: 'amove', p: [+o.x.toFixed(2), +o.y.toFixed(2)] };
       if (o.type === 'patrol') return { t: 'patrol', a: [+o.ax.toFixed(2), +o.ay.toFixed(2)], b: [+o.bx.toFixed(2), +o.by.toFixed(2)], leg: o.leg };
@@ -459,6 +469,7 @@ const Save = {
         dn: Object.keys(p.done), pr: Object.assign({}, p.promoted), md: JSON.parse(JSON.stringify(p.mods)),
         // out of the game, and the numbers for the end screen
         df: p.defeated ? 1 : 0, da: p.defeatedAt, sx: JSON.parse(JSON.stringify(p.stats)),
+        pc: p.prices ? Object.assign({}, p.prices) : undefined,
       })),
       // the rival stewards' plans, the economy graph so far, and how the game ended (if it has)
       ai: AI.pack(w, ref), hist: w.hist, over: w.over,
@@ -475,11 +486,17 @@ const Save = {
         st: u.state === 'dying' ? 'dying' : u.state === 'flee' ? 'flee' : '', last: u.last, ord: order(u), sp: u.spot | 0,
         sn: u.stance !== 'aggressive' ? u.stance : undefined, fm: u.formation !== 'line' ? u.formation : undefined, in: u.inside >= 0 ? ref(u.inside) : undefined,
         pk: u.type === 'trebuchet' ? (u.packed ? 1 : 0) : undefined,
+        fa: u.type === 'monk' && u.faith !== undefined && u.faith < 1 ? +u.faith.toFixed(3) : undefined,
       })),
     };
   },
   write() { const d = this.data(); if (d) Store.set('save', d); return !!d; },
-  load() { const d = Store.get('save', null); return d && d.v >= 1 && d.v <= CONFIG.saveVersion && d.setup ? d : null; },
+  load() {
+    const d = Store.get('save', null);
+    if (!(d && d.v >= 1 && d.v <= CONFIG.saveVersion && d.setup)) return null;
+    if (d.v < 7 && !d.setup.faction) d.setup = Object.assign({}, d.setup, { faction: 'river', allFaction: 'river' });
+    return d;
+  },
   apply(world, d) {
     world.tick = d.tick | 0;
     d.players.forEach((p, i) => {
@@ -487,6 +504,7 @@ const Save = {
       if (!pl) return;
       Object.assign(pl.res, p.res); pl.age = p.age || 1;
       if (p.ar !== undefined) pl.autoReseed = !!p.ar;
+      if (p.pc) for (const r in pl.prices) if (typeof p.pc[r] === 'number') pl.prices[r] = clamp(p.pc[r], CONFIG.market.min, CONFIG.market.max);
       if (p.dn) for (const id of p.dn) if (CONFIG.research[id]) pl.done[id] = true;
       if (p.pr) for (const from in p.pr) if (CONFIG.units[from] && CONFIG.units[p.pr[from]]) pl.promoted[from] = p.pr[from];
       if (p.md) {
@@ -502,7 +520,7 @@ const Save = {
       pl.defeated = !!p.df; pl.defeatedAt = typeof p.da === 'number' ? p.da : -1;
       if (p.sx) {
         const s = pl.stats;
-        for (const k of ['villagers', 'trained', 'built', 'razed', 'peakPop']) if (typeof p.sx[k] === 'number') s[k] = p.sx[k];
+        for (const k of ['villagers', 'trained', 'built', 'razed', 'peakPop', 'converted']) if (typeof p.sx[k] === 'number') s[k] = p.sx[k];
         if (p.sx.gathered) for (const r in s.gathered) if (typeof p.sx.gathered[r] === 'number') s.gathered[r] = p.sx.gathered[r];
       }
     });
@@ -572,6 +590,7 @@ const Save = {
       if (s.sn && CONFIG.stances.includes(s.sn)) u.stance = s.sn;
       if (s.fm && CONFIG.formations.includes(s.fm)) u.formation = s.fm;
       if (u.type === 'trebuchet' && s.pk !== undefined) u.packed = !!s.pk;
+      if (u.type === 'monk') u.faith = typeof s.fa === 'number' ? clamp(s.fa, 0, 1) : 1;
       if (s.in && u.alive) {
         // back inside the building they sheltered in
         const b = resolve(s.in);
@@ -585,6 +604,12 @@ const Save = {
       if (o.m) Orders.move(world, [u], o.m[0], o.m[1]);
       else if (o.t === 'attack') { const t = resolve(o); if (t && (t.kind === KIND.BUILDING ? !t.dead : t.alive)) Orders.attack(world, [u], t); }
       else if (o.t === 'garrison') { const t = resolve(o); if (t && !t.dead) Orders.garrison(world, [u], t); }
+      else if (o.t === 'heal' || o.t === 'convert') {
+        const t = resolve(o);
+        if (!t || !t.alive) return;
+        if (o.t === 'heal') Orders.heal(world, [u], t);
+        else { Orders.convert(world, [u], t); if (u.order) { u.order.t = +o.ct || 0; u.order.need = +o.cn || 0; } }
+      }
       else if (o.t === 'repair') {
         const t = resolve(o);
         if (!t || t.dead) return;
