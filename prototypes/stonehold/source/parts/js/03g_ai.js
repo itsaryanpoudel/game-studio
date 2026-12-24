@@ -29,6 +29,8 @@ const AI_CREW = { dock: 2, house: 1, farm: 1, mill: 1, lumberCamp: 1, miningCamp
 
 const AI = {
   level(world) { return CONFIG.ai.levels[world.setup.difficulty] || CONFIG.ai.levels.normal; },
+  /** Soldiers it gathers before an attack in the given age. */
+  waveSize(L, age) { return L.wave + (L.waveGrow ?? 2) * (age - 1); },
   tier(world) { return ['easy', 'normal', 'hard'].indexOf(world.setup.difficulty in CONFIG.ai.levels ? world.setup.difficulty : 'normal'); },
   /** A steward for every rival (player 0 is you). */
   init(world) { world.ai = world.players.map((pl, p) => (p === 0 ? null : this.fresh(world, p))); world.aiWps = this.waypoints(world); },
@@ -700,7 +702,7 @@ const AI = {
     if (have >= cap) return;
     // while it saves for the next age, only a first army or a real threat is paid for out of those savings
     const danger = threatened && (st.threatStrong || !st.wantAge);
-    const urgent = danger || this.arming(world, st, c) || (soon && have < L.wave + 2 * (pl.age - 1) && t < (L.firstAttack + 120) * TPS);
+    const urgent = danger || this.arming(world, st, c) || (soon && have < this.waveSize(L, pl.age) && t < (L.firstAttack + 120) * TPS);
     // otherwise villagers come first: a bigger economy makes a bigger army later
     if (!urgent && c.vills.length < L.villagers[pl.age - 1] * 0.7) return;
     for (const type of AI_PRODUCTION) for (const b of c.b[type] || []) {
@@ -931,7 +933,7 @@ const AI = {
         if (stray.length) Orders.move(world, stray, c.gp.x, c.gp.y);
       }
       if (t < A.next || t - st.threatAt < 20 * TPS) return;
-      const need = Math.min(L.wave + 2 * (pl.age - 1), Math.round(L.army * 0.7));
+      const need = Math.min(this.waveSize(L, pl.age), Math.round(L.army * 0.7));
       // the first attack goes close to its time even if a little short; later ones wait longer for a full wave
       const late = t > A.next + (A.waves ? 150 : 45) * TPS;
       if (home.length < need && !(late && home.length >= Math.ceil(need * (A.waves ? 0.6 : L.firstWave || 0.6)))) return;
@@ -940,7 +942,7 @@ const AI = {
       A.group = home.map((u) => u.id); A.size = home.length; A.foe = tgt ? tgt.owner : -1; A.waves = (A.waves || 0) + 1;
       A.lastX = g.x; A.lastY = g.y; A.stuckT = t;
       for (const u of home) u.stance = 'aggressive';
-      if (tgt) this.march(world, A, home, tgt);
+      if (tgt) { this.march(world, A, home, tgt); if (tgt.owner === 0 && L.warn) Game.rivalArmy(world, p, home); }
       else if (!this.explore(world, st, A, home, g)) { A.group = []; A.next = t + 60 * TPS; }
       return;
     }
@@ -974,8 +976,9 @@ const AI = {
     }
     let tgt = A.target >= 0 ? world.entities[A.target] : null;
     if (!tgt || tgt.dead || tgt.kind !== KIND.BUILDING || !Fog.seen(p, tgt)) {
+      const was = A.foe;
       tgt = this.target(world, st, g);
-      if (tgt) { this.march(world, A, units, tgt); return; }
+      if (tgt) { this.march(world, A, units, tgt); if (tgt.owner === 0 && was !== 0 && L.warn) Game.rivalArmy(world, p, units); return; }
       if (A.state === 'explore' && units.some((u) => u.order)) return;
       if (A.state === 'explore' && A.wp >= 0) st.wpDone[A.wp] = 1;
       if (!this.explore(world, st, A, units, g)) this.retreat(world, A, units, c);
@@ -1003,13 +1006,13 @@ const AI = {
   /** The enemy building to go for: production first, a Wonder above all, one enemy at a time,
       and you a little before the other rivals. */
   target(world, st, from) {
-    const p = st.p, foe = st.army.state !== 'home' ? st.army.foe : -1, king = Victory.kingOn(world);
+    const p = st.p, foe = st.army.state !== 'home' ? st.army.foe : -1, king = Victory.kingOn(world), near = this.level(world).focusYou ?? 0.75;
     let best = null, bestS = Infinity;
     for (const b of world.buildings) {
       if (b.dead || b.owner < 0 || b.owner === p || !Fog.seen(p, b)) continue;
       const def = CONFIG.buildings[b.type], o = world.players[b.owner];
       if (def.wall || !o || o.defeated) continue;
-      let s = Math.hypot(b.x - from.x, b.y - from.y) * (b.owner === 0 ? 0.75 : 1);
+      let s = Math.hypot(b.x - from.x, b.y - from.y) * (b.owner === 0 ? near : 1);
       if (b.type === 'wonder') s -= 40;
       else if (king && (b.type === 'townHall' || b.type === 'castle')) s -= 18;
       else if (def.trains) s -= 8;

@@ -879,6 +879,19 @@ const Game = {
     Sound.play('alarm');
     if (this.mini) this.mini.ping(x, y);
   },
+  /** On Easy: a rival army has set out for your town. One message and horn, a ping where it is now on the
+      minimap, and a tap on the message looks at your Town Hall, where it is heading. */
+  rivalArmy(world, p, units) {
+    if (this.state !== 'play' || this.world !== world || !units.length) return;
+    let x = 0, y = 0;
+    for (const u of units) { x += u.x; y += u.y; }
+    x /= units.length; y /= units.length;
+    const th = world.entities[world.players[0].townHall], name = world.players[p].name;
+    const n = units.length, look = th && !th.dead ? () => this.lookAt(th.x, th.y) : () => this.lookAt(x, y);
+    UI.msg(`${name} is sending ${n} soldier${n === 1 ? '' : 's'} against your town! Gather your soldiers, or select villagers and tap Garrison to keep them safe in the Town Hall. Tap here to look.`, 9000, look);
+    Sound.play('alarm');
+    if (this.mini) this.mini.ping(x, y);
+  },
   /** The game is won or lost: the end screen, with the numbers. The world can still be watched afterwards. */
   gameOver(win, why, by = -1) {
     const w = this.world;

@@ -547,7 +547,7 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
     <h4>Rivals and winning</h4>
     <ul>
       <li>Rival houses (Easy, Normal or Hard, chosen in New Game) play by your rules: the same costs, the same fog, no cheating. They scout, build up, advance and attack.</li>
-      <li>A first attack comes after about 15 minutes on Easy, 10 on Normal and 7 on Hard. A message tells you where. Tap it to look.</li>
+      <li>A first attack comes after about 21 minutes on Easy, 10 on Normal and 7 on Hard. On Easy the armies are small, a horn warns you as soon as one sets out for your town, and they turn back when you fight back hard. A message tells you where. Tap it to look.</li>
       <li><b>Conquest:</b> a house falls when it has no soldiers and no buildings that train people. Ships and Docks do not count. Be the last one standing.</li>
       <li><b>Wonder:</b> in the Crown Age you can build a Wonder (1000 wood, gold and stone). Keep it standing for 10 minutes to win. Everyone sees where it is, and the countdown shows top right. Tap it to look.</li>
       <li><b>Kill the King:</b> every house starts with a King behind its Town Hall. When a King dies, his house is out; the last King standing wins. The crown at the top shows your King's health. Tap it to find him. He can fight a little, and can hide inside a Town Hall, Watch Tower or Castle. If that building falls, he comes out. Wonders cannot be built in this mode.</li>
@@ -922,10 +922,13 @@ const CONFIG = {
   // army: most soldiers it keeps; wave: soldiers it needs before marching; firstAttack: seconds into the
   // game when its first army sets out (it arrives about a minute later); waveGap: seconds between attacks;
   // retreat: it pulls back when its side of a fight is weaker than this share of the enemy's.
+  // waveGrow: soldiers added to a wave with each age (2 if not given). focusYou: how much nearer your buildings
+  // seem than other rivals' when it picks what to attack (0.75 if not given; 1 = no favourite).
+  // warn: you are told when one of its armies sets out for your town.
   ai: {
     levels: {
-      easy: { name: 'Easy', think: 1.6, villagers: [15, 22, 26, 28], army: 12, wave: 5, firstAttack: 870, waveGap: 330, maxAge: 3, queue: 1,
-        barracksAt: 13, retreat: 0.45, research: 0.35, towers: 0, wonder: false, repair: false, hide: false, rescout: false },
+      easy: { name: 'Easy', think: 1.6, villagers: [15, 22, 26, 28], army: 6, wave: 3, waveGrow: 1, firstAttack: 1200, waveGap: 540, maxAge: 3, queue: 1,
+        barracksAt: 13, retreat: 0.8, research: 0.35, towers: 0, wonder: false, repair: false, hide: false, rescout: false, focusYou: 1, warn: true },
       normal: { name: 'Normal', think: 1.0, villagers: [20, 30, 38, 42], army: 24, wave: 7, firstAttack: 570, waveGap: 240, maxAge: 4, queue: 2,
         barracksAt: 11, retreat: 0.6, research: 0.7, towers: 1, wonder: true, repair: true, hide: true, rescout: true },
       hard: { name: 'Hard', think: 0.6, villagers: [23, 35, 45, 52], army: 38, wave: 8, firstAttack: 280, waveGap: 170, maxAge: 4, queue: 2,
@@ -4740,6 +4743,8 @@ const AI_CREW = { dock: 2, house: 1, farm: 1, mill: 1, lumberCamp: 1, miningCamp
 
 const AI = {
   level(world) { return CONFIG.ai.levels[world.setup.difficulty] || CONFIG.ai.levels.normal; },
+  /** Soldiers it gathers before an attack in the given age. */
+  waveSize(L, age) { return L.wave + (L.waveGrow ?? 2) * (age - 1); },
   tier(world) { return ['easy', 'normal', 'hard'].indexOf(world.setup.difficulty in CONFIG.ai.levels ? world.setup.difficulty : 'normal'); },
   /** A steward for every rival (player 0 is you). */
   init(world) { world.ai = world.players.map((pl, p) => (p === 0 ? null : this.fresh(world, p))); world.aiWps = this.waypoints(world); },
@@ -5411,7 +5416,7 @@ const AI = {
     if (have >= cap) return;
     // while it saves for the next age, only a first army or a real threat is paid for out of those savings
     const danger = threatened && (st.threatStrong || !st.wantAge);
-    const urgent = danger || this.arming(world, st, c) || (soon && have < L.wave + 2 * (pl.age - 1) && t < (L.firstAttack + 120) * TPS);
+    const urgent = danger || this.arming(world, st, c) || (soon && have < this.waveSize(L, pl.age) && t < (L.firstAttack + 120) * TPS);
     // otherwise villagers come first: a bigger economy makes a bigger army later
     if (!urgent && c.vills.length < L.villagers[pl.age - 1] * 0.7) return;
     for (const type of AI_PRODUCTION) for (const b of c.b[type] || []) {
@@ -5642,7 +5647,7 @@ const AI = {
         if (stray.length) Orders.move(world, stray, c.gp.x, c.gp.y);
       }
       if (t < A.next || t - st.threatAt < 20 * TPS) return;
-      const need = Math.min(L.wave + 2 * (pl.age - 1), Math.round(L.army * 0.7));
+      const need = Math.min(this.waveSize(L, pl.age), Math.round(L.army * 0.7));
       // the first attack goes close to its time even if a little short; later ones wait longer for a full wave
       const late = t > A.next + (A.waves ? 150 : 45) * TPS;
       if (home.length < need && !(late && home.length >= Math.ceil(need * (A.waves ? 0.6 : L.firstWave || 0.6)))) return;
@@ -5651,7 +5656,7 @@ const AI = {
       A.group = home.map((u) => u.id); A.size = home.length; A.foe = tgt ? tgt.owner : -1; A.waves = (A.waves || 0) + 1;
       A.lastX = g.x; A.lastY = g.y; A.stuckT = t;
       for (const u of home) u.stance = 'aggressive';
-      if (tgt) this.march(world, A, home, tgt);
+      if (tgt) { this.march(world, A, home, tgt); if (tgt.owner === 0 && L.warn) Game.rivalArmy(world, p, home); }
       else if (!this.explore(world, st, A, home, g)) { A.group = []; A.next = t + 60 * TPS; }
       return;
     }
@@ -5685,8 +5690,9 @@ const AI = {
     }
     let tgt = A.target >= 0 ? world.entities[A.target] : null;
     if (!tgt || tgt.dead || tgt.kind !== KIND.BUILDING || !Fog.seen(p, tgt)) {
+      const was = A.foe;
       tgt = this.target(world, st, g);
-      if (tgt) { this.march(world, A, units, tgt); return; }
+      if (tgt) { this.march(world, A, units, tgt); if (tgt.owner === 0 && was !== 0 && L.warn) Game.rivalArmy(world, p, units); return; }
       if (A.state === 'explore' && units.some((u) => u.order)) return;
       if (A.state === 'explore' && A.wp >= 0) st.wpDone[A.wp] = 1;
       if (!this.explore(world, st, A, units, g)) this.retreat(world, A, units, c);
@@ -5714,13 +5720,13 @@ const AI = {
   /** The enemy building to go for: production first, a Wonder above all, one enemy at a time,
       and you a little before the other rivals. */
   target(world, st, from) {
-    const p = st.p, foe = st.army.state !== 'home' ? st.army.foe : -1, king = Victory.kingOn(world);
+    const p = st.p, foe = st.army.state !== 'home' ? st.army.foe : -1, king = Victory.kingOn(world), near = this.level(world).focusYou ?? 0.75;
     let best = null, bestS = Infinity;
     for (const b of world.buildings) {
       if (b.dead || b.owner < 0 || b.owner === p || !Fog.seen(p, b)) continue;
       const def = CONFIG.buildings[b.type], o = world.players[b.owner];
       if (def.wall || !o || o.defeated) continue;
-      let s = Math.hypot(b.x - from.x, b.y - from.y) * (b.owner === 0 ? 0.75 : 1);
+      let s = Math.hypot(b.x - from.x, b.y - from.y) * (b.owner === 0 ? near : 1);
       if (b.type === 'wonder') s -= 40;
       else if (king && (b.type === 'townHall' || b.type === 'castle')) s -= 18;
       else if (def.trains) s -= 8;
@@ -15932,6 +15938,19 @@ const Game = {
     const text = e.kind === KIND.BUILDING ? `Your ${CONFIG.buildings[e.type].name} is under attack!` : e.type === 'king' ? 'Your King is under attack!' : e.type === 'villager' ? 'Your villagers are under attack!' : 'Your soldiers are under attack!';
     const x = e.x, y = e.y;
     UI.msg(`${text} Tap here to look.`, 4200, () => this.lookAt(x, y));
+    Sound.play('alarm');
+    if (this.mini) this.mini.ping(x, y);
+  },
+  /** On Easy: a rival army has set out for your town. One message and horn, a ping where it is now on the
+      minimap, and a tap on the message looks at your Town Hall, where it is heading. */
+  rivalArmy(world, p, units) {
+    if (this.state !== 'play' || this.world !== world || !units.length) return;
+    let x = 0, y = 0;
+    for (const u of units) { x += u.x; y += u.y; }
+    x /= units.length; y /= units.length;
+    const th = world.entities[world.players[0].townHall], name = world.players[p].name;
+    const n = units.length, look = th && !th.dead ? () => this.lookAt(th.x, th.y) : () => this.lookAt(x, y);
+    UI.msg(`${name} is sending ${n} soldier${n === 1 ? '' : 's'} against your town! Gather your soldiers, or select villagers and tap Garrison to keep them safe in the Town Hall. Tap here to look.`, 9000, look);
     Sound.play('alarm');
     if (this.mini) this.mini.ping(x, y);
   },

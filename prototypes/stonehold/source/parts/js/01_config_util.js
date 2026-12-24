@@ -291,10 +291,13 @@ const CONFIG = {
   // army: most soldiers it keeps; wave: soldiers it needs before marching; firstAttack: seconds into the
   // game when its first army sets out (it arrives about a minute later); waveGap: seconds between attacks;
   // retreat: it pulls back when its side of a fight is weaker than this share of the enemy's.
+  // waveGrow: soldiers added to a wave with each age (2 if not given). focusYou: how much nearer your buildings
+  // seem than other rivals' when it picks what to attack (0.75 if not given; 1 = no favourite).
+  // warn: you are told when one of its armies sets out for your town.
   ai: {
     levels: {
-      easy: { name: 'Easy', think: 1.6, villagers: [15, 22, 26, 28], army: 12, wave: 5, firstAttack: 870, waveGap: 330, maxAge: 3, queue: 1,
-        barracksAt: 13, retreat: 0.45, research: 0.35, towers: 0, wonder: false, repair: false, hide: false, rescout: false },
+      easy: { name: 'Easy', think: 1.6, villagers: [15, 22, 26, 28], army: 6, wave: 3, waveGrow: 1, firstAttack: 1200, waveGap: 540, maxAge: 3, queue: 1,
+        barracksAt: 13, retreat: 0.8, research: 0.35, towers: 0, wonder: false, repair: false, hide: false, rescout: false, focusYou: 1, warn: true },
       normal: { name: 'Normal', think: 1.0, villagers: [20, 30, 38, 42], army: 24, wave: 7, firstAttack: 570, waveGap: 240, maxAge: 4, queue: 2,
         barracksAt: 11, retreat: 0.6, research: 0.7, towers: 1, wonder: true, repair: true, hide: true, rescout: true },
       hard: { name: 'Hard', think: 0.6, villagers: [23, 35, 45, 52], army: 38, wave: 8, firstAttack: 280, waveGap: 170, maxAge: 4, queue: 2,
