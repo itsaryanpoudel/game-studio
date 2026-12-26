@@ -994,12 +994,15 @@ const UI = {
   },
   /** A short message at the top. With onTap it can be tapped (for example to look at an attack). */
   msg(text, ms = 2600, tap) {
-    const box = $('messages'), m = document.createElement('div');
+    const box = $('messages');
+    // the same words already showing: keep that one up a little longer instead of stacking another
+    for (const o of box.children) if (o.textContent === text && o.style.opacity !== '0' && !tap) { clearTimeout(o._t); o._t = setTimeout(() => { o.style.opacity = '0'; setTimeout(() => o.remove(), 450); }, ms); return; }
+    const m = document.createElement('div');
     m.className = tap ? 'msg link alarm' : 'msg'; m.textContent = text;
     if (tap) onTap(m, () => { tap(); m.remove(); });
     box.appendChild(m);
     while (box.children.length > 3) box.firstElementChild.remove();
-    setTimeout(() => { m.style.opacity = '0'; setTimeout(() => m.remove(), 450); }, ms);
+    m._t = setTimeout(() => { m.style.opacity = '0'; setTimeout(() => m.remove(), 450); }, ms);
   },
   /* ---------- screens ---------- */
   openScreen(id) {

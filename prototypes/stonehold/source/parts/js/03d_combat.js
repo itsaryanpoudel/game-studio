@@ -301,7 +301,7 @@ Object.assign(Sim, {
       this.face(u, fx, fy);
       if (u.cool <= 0) {
         this.setAnim(u, 'attack'); u.at = 0;
-        u.cool = def.reload; u.strikeAt = def.range > 0 ? 0.42 : CONFIG.combat.strikeAt; u.striking = t.id;
+        u.cool = def.reload; u.strikeAt = def.range > 0 ? 0.42 : def.strikeAt || CONFIG.combat.strikeAt; u.striking = t.id;
       }
       if (u.striking === t.id && u.anim === 'attack' && u.at >= u.strikeAt) {
         u.striking = -1;
@@ -315,6 +315,7 @@ Object.assign(Sim, {
           Game.sfx(def.shot === 'javelin' ? 'throw' : 'bow', u);
         } else {
           this.damage(world, u, t, atk, 'melee');
+          if (def.splash && world.ninja) Ninja.splash(world, u, t, atk);
           Game.sfx(u.type === 'batteringRam' ? 'ram' : t.kind === KIND.BUILDING ? 'hitWood' : u.type === 'militia' || u.type === 'swordsman' ? 'sword' : u.type === 'spearman' || u.type === 'pikeman' ? 'spear' : 'hit', u);
         }
       }

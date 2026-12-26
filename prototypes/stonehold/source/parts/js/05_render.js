@@ -548,6 +548,7 @@ const Renderer = {
     this.drawWater(ctx, map, time, reduced, world);
     this.drawMarkers(ctx, world, time, false);
     if (Game.placing && Game.world === world) this.drawPlacement(ctx, world, time, false);
+    if (world.ninja) NinjaDraw.ground(ctx, world, alpha);
     list.sort((a, b) => a.depth - b.depth);
     UnitArt.clock++; UnitArt.refresh();
     for (let q = 0; q < list.length; q++) {
@@ -558,6 +559,7 @@ const Renderer = {
     UnitArt.unlimited();
     this.drawShots(ctx, world, alpha, fogOn);
     this.drawParticles(ctx, world.particles, reduced);
+    if (world.ninja) NinjaDraw.over(ctx, world, alpha);
     if (fogOn) (world.fogLayer || (world.fogLayer = new FogLayer(world))).draw(ctx);
     this.drawMarkers(ctx, world, time, true);
     this.drawRally(ctx, world, time);
@@ -650,6 +652,7 @@ const Renderer = {
     }
   },
   drawUnit(ctx, u, world, alpha) {
+    if (u.d3) { NinjaDraw.unit(ctx, u, world); return; }
     const sx = u.sx, sy = u.sy, sel = this.sel.has(u.id);
     if (u.naval) { this.drawShip(ctx, u, world, sel); return; }
     const ud = CONFIG.units[u.type], sh = UnitArt.shadow, big = ud && ud.siege ? (u.type === 'trebuchet' ? 3.6 : 3.1) : ud && ud.cavalry ? 1.45 : u.type === 'boar' || u.type === 'deer' ? 1.15 : 1;
@@ -728,7 +731,7 @@ const Renderer = {
     if (!any) return;
     ctx.globalAlpha = 0.5;
     for (const u of this.shown) {
-      if (u.owner < 0 || u.dead || u.carcass || u.state === 'dying' || u.naval || (u.animal && u.type !== 'sheep')) continue;
+      if (u.owner < 0 || u.dead || u.carcass || u.state === 'dying' || u.naval || u.d3 || (u.animal && u.type !== 'sheep')) continue;
       for (const b of list) {
         if (b.kind !== KIND.BUILDING || b.depth <= u.depth) continue;
         const sp = Art.spriteFor(b, world);

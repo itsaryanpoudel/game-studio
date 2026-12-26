@@ -104,9 +104,10 @@ class World {
       const pl = this.players[p];
       pl.style = Object.assign({}, pl.color, { id: `${pl.color.id}|${pl.faction}`, colorId: pl.color.id, fac: pl.faction });
     });
-    const animals = [];
+    const animals = [], ninja = setup.mode === 'ninja';
     for (const o of objects) {
-      if (o.type === 'townHall') this.addBuilding('townHall', o.i, o.j, o.owner);
+      // in Ninja Survival only your own village stands; the other start yards are left empty
+      if (o.type === 'townHall') { if (!ninja || o.owner === 0) this.addBuilding('townHall', o.i, o.j, o.owner); }
       else if (CONFIG.animals[o.type]) animals.push(o);
       else this.addResource(o.type, o.i, o.j, o.v);
     }
@@ -115,6 +116,7 @@ class World {
     Nav.init(map);
     for (const a of animals) this.addUnit(a.type, -1, a.x, a.y, { variant: a.v, dir: a.v });
     this.spawnStartUnits();
+    if (ninja) Ninja.setup(this);
     Fog.attach(this);
     // rival stewards run only in a game being played (not behind the main menu)
     this.aiOn = false;

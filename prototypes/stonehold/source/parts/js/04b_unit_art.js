@@ -1729,7 +1729,7 @@ const UnitArt = {
   /** Draws common frames ahead of time so the first seconds of play don't stutter. */
   prewarm(world) {
     for (const u of world.units) {
-      if (u.owner !== 0 && !u.animal) continue;
+      if ((u.owner !== 0 && !u.animal) || u.d3) continue;
       const keep = { anim: u.anim, dir: u.dir, at: u.at };
       for (const anim of u.animal ? ['idle'] : ['idle', 'walk']) {
         for (let d = 0; d < 8; d++) {

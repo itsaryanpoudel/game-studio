@@ -349,6 +349,7 @@ const Sim = {
     const units = world.units;
     for (let q = 0; q < units.length; q++) { const u = units[q]; u.px = u.x; u.py = u.y; u.vx = u.vy = 0; u.ox = u.oy = 0; }
     this.buildGrid(world);
+    if (world.ninja) Ninja.step(world);
     for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.think(world, u); }
     Nav.who = -1; Nav.L = Nav.land;
     Build.step(world);
@@ -412,7 +413,7 @@ const Sim = {
         if (u.timer <= 0) {
           if (u.naval) { u.gone = true; return; }      // a sunk ship leaves nothing behind
           if (u.animal) { u.carcass = true; u.state = 'carcass'; u.anim = 'dead'; u.amount = u.maxAmount = CONFIG.animals[u.type].food; u.owner = -1; }
-          else { u.state = 'corpse'; u.timer = CONFIG.timing.corpseSeconds; }
+          else { u.state = 'corpse'; u.timer = u.d3 ? 3 : CONFIG.timing.corpseSeconds; }
         }
         return;
       case 'corpse':
@@ -424,7 +425,9 @@ const Sim = {
       default: break;
     }
     if (u.animal && !u.order) { this.animalThink(world, u); return; }
-    if (!u.animal && u.owner >= 0) { if (u.type === 'monk') Monks.think(world, u); else Combat.think(world, u); }
+    // Ninja Survival: Ren, his shadow twins and the monsters think for themselves
+    if (u.d3 && Ninja.think(world, u)) return;
+    if (!u.animal && u.owner >= 0 && !u.d3) { if (u.type === 'monk') Monks.think(world, u); else Combat.think(world, u); }
     const o = u.order;
     if (!o) { if (u.packT > 0 && !u.packed) u.packT = 0; this.idle(u); return; }
     // a set-up trebuchet has to pack up before it can go anywhere
@@ -743,6 +746,10 @@ const Sim = {
   damage(world, from, t, amount, kind) {
     if (t.kind === KIND.BUILDING) { Combat.hitBuilding(world, from, t, amount, kind); return; }
     if (!t.alive || t.inside >= 0) return;
+    if (world.ninja) {
+      if (t.type === 'ninja') { Ninja.heroHit(world, from, t, amount, kind); return; }
+      amount = NinjaSkills.dmgMod(world, from, t, amount);
+    }
     const def = t.animal ? CONFIG.animals[t.type] : CONFIG.units[t.type];
     let dmg = Math.max(CONFIG.combat.minDamage, amount - Stats.armor(world, t, kind)) + Combat.bonus(from, t);
     if (world.map.heightAt(from.x, from.y) > world.map.heightAt(t.x, t.y) + 0.5) dmg *= 1 + CONFIG.combat.highGroundBonus;
@@ -766,6 +773,7 @@ const Sim = {
     } else Game.sfx(u.type === 'boar' ? 'grunt' : 'thud', u);
     const s = world.selection.indexOf(u.id);
     if (s >= 0 && !u.animal) Game.dropFromSelection(u.id);
+    if (world.ninja) Ninja.killed(world, u);
   },
   /* ---------- animals ---------- */
   animalThink(world, u) {
@@ -867,7 +875,7 @@ const Sim = {
       if (s.type !== 'sheep' || !s.alive) continue;
       let mine = false, other = -1, otherD = Infinity;
       this.near(world, s.x, s.y, R, (v) => {
-        if (v.animal || !v.alive || v.owner < 0) return;
+        if (v.animal || !v.alive || v.owner < 0 || v.d3) return;     // monsters and the ninja do not herd sheep
         if (v.owner === s.owner) mine = true;
         else { const d = Math.hypot(v.x - s.x, v.y - s.y); if (d < otherD) { otherD = d; other = v.owner; } }
       });
@@ -1123,10 +1131,11 @@ Object.assign(World.prototype, {
     const S = CONFIG.startUnits;
     this.players.forEach((pl, p) => {
       const th = this.entities[pl.townHall];
-      if (!th) return;
+      if (!th || (p > 0 && this.setup.mode === 'ninja')) return;   // the monsters' side starts with no one
       const a = Math.PI / 4;      // in front of the Town Hall as seen on screen
       const spots = [[a - 0.42, 3.3], [a, 3.45], [a + 0.42, 3.3], [a + 1.1, 3.8], [a - 1.1, 3.8]];
-      for (let q = 0; q < S.villagers + S.scouts; q++) {
+      const scouts = this.setup.mode === 'ninja' ? 0 : S.scouts;
+      for (let q = 0; q < S.villagers + scouts; q++) {
         const type = q < S.villagers ? 'villager' : 'scout', [ang, r] = spots[q % spots.length];
         let x = th.x + Math.cos(ang) * r, y = th.y + Math.sin(ang) * r;
         if (!Nav.okAt(x, y)) { const n = Nav.nearest(x, y, -1, 6); if (n) { x = n.x; y = n.y; } }

@@ -99,6 +99,54 @@
       <button class="btn" id="tutSkip">Skip tutorial</button>
     </div>
   </div>
+
+  <div id="nHud" hidden>
+    <div id="nStat" class="wood">
+      <canvas id="nPortrait" width="128" height="128"></canvas>
+      <div class="bars">
+        <b class="nm" id="nName">Ren</b>
+        <div class="bar hp" id="nHp"><i id="nHpFill"></i><span id="nHpTxt"></span></div>
+        <div class="bar ki" id="nKi"><i id="nKiFill"></i><span id="nKiTxt"></span></div>
+      </div>
+    </div>
+    <div id="nWave" class="wood">
+      <b id="nWaveNo">Get ready</b>
+      <span id="nWaveSub"></span>
+      <button class="btn gold" id="nStartNow">Start now</button>
+    </div>
+    <div id="nBoss" hidden><b id="nBossName"></b><div class="bar"><i id="nBossFill"></i></div></div>
+    <div id="nRight">
+      <div class="chip wood" id="nVillChip" aria-label="Villagers left"><i class="ico" data-icon="pop"></i><b id="nVill">0</b></div>
+      <button class="btn" id="nPause" aria-label="Pause"><i class="ico" data-icon="pause"></i></button>
+      <button class="btn" id="nMenu" aria-label="Menu"><i class="ico" data-icon="menu"></i></button>
+    </div>
+    <div id="nJoy"><div id="nJoyBase"><div id="nJoyKnob"></div></div><span class="hint">Run</span></div>
+    <div id="nPad">
+      <button id="nStrike" aria-label="Strike"><span>Strike</span></button>
+      <button class="nSk" id="nSk0"><span class="ic"></span><span class="cdt"></span><span class="ki"></span></button>
+      <button class="nSk" id="nSk1"><span class="ic"></span><span class="cdt"></span><span class="ki"></span></button>
+      <button class="nSk" id="nSk2"><span class="ic"></span><span class="cdt"></span><span class="ki"></span></button>
+      <button class="nSk" id="nSk3"><span class="ic"></span><span class="cdt"></span><span class="ki"></span></button>
+      <button class="nSk" id="nSk4"><span class="ic"></span><span class="cdt"></span><span class="ki"></span></button>
+    </div>
+    <div id="nAlert" hidden></div>
+    <div id="nBanner"><b id="nBannerBig"></b><span id="nBannerSmall"></span></div>
+    <div id="nDown" class="parch" hidden><span id="nDownName">Ren</span> is down. Back in <b id="nDownT">8</b></div>
+    <div id="nPicker" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2 id="nPickTitle">Choose an art</h2><p id="nPickSub"></p></div><button class="btn big" id="nPickClose">Close</button></div>
+        <div id="nPickList"></div>
+      </div>
+    </div>
+    <div id="nEnd" hidden>
+      <div class="panel parch">
+        <h2 id="nEndTitle"></h2>
+        <p id="nEndWhy"></p>
+        <table id="nEndTable"></table>
+        <div class="foot"><button class="btn big" id="nEndMenu">Main menu</button><button class="btn gold big" id="nEndAgain">Play again</button></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="tooltip" class="parch" hidden></div>
@@ -110,6 +158,7 @@
     <p id="subtitle">Build a realm. Hold the land.</p>
     <button class="btn gold mbtn" id="mContinue" hidden><span class="mb2"><b>Continue</b><small id="mContinueInfo"></small></span></button>
     <button class="btn mbtn" id="mNew">New Game</button>
+    <button class="btn mbtn ninja" id="mNinja"><span class="mb2"><b>Ninja Survival</b><small>Protect the village from monsters</small></span></button>
     <button class="btn mbtn" id="mLoad">Load Game</button>
     <button class="btn mbtn" id="mSettings">Settings</button>
     <button class="btn mbtn" id="mHowto">How to Play</button>
@@ -235,7 +284,35 @@
       <li>Sound effects, music and nature sounds each have their own volume in <b>Settings</b>.</li>
       <li>Quiet music plays in peacetime, and battle music takes over while your people are fighting. Birds, wind and water follow the land you are looking at.</li>
     </ul>
+    <h4>Ninja Survival</h4>
+    <ul>
+      <li>Choose <b>Ninja Survival</b> on the main menu, pick your ninja, a difficulty and a map type, and tap Start.</li>
+      <li>The village works and builds on its own. Monsters come in <b>20 waves</b> from three dark lairs. Keep at least one villager alive to the end.</li>
+      <li><b>Left thumb:</b> put it down anywhere on the left side and slide to run. <b>Strike</b> (bottom right): tap to cut, keep tapping for a three-blow combo. Blows aim at the nearest monster.</li>
+      <li><b>Five art buttons</b> hold ninja arts. Each costs Ki (the blue bar) and needs a few seconds before it can be used again. Ki fills up by itself and with every monster you beat.</li>
+      <li><b>Hold an art button</b> to pause and see all 26 arts. Tap one to put it on that button.</li>
+      <li>Villagers run into the Town Hall when monsters come near, and the Town Hall shoots more arrows with them inside. A red arrow at the screen's edge shows where villagers are being attacked.</li>
+      <li>Every 5th wave brings a Stone Golem, and wave 20 the Old Cairn. Bosses come for you, so keep moving.</li>
+      <li>If your ninja is knocked down, they are back at the Town Hall after 8 seconds. Tap <b>Start now</b> to call the next wave early.</li>
+      <li>Ninja Survival games are not saved.</li>
+    </ul>
     <div class="foot"><button class="btn gold big" id="howtoClose">Got it</button></div>
+  </div>
+</div>
+
+<div id="nSetup" class="screen" hidden>
+  <div class="panel parch" style="width:min(860px,100%)">
+    <h2>Ninja Survival</h2>
+    <p class="nsIntro">Choose your ninja. The villagers farm, chop and build on their own, and monsters come for them in waves from three dark lairs. Keep the villagers alive for 20 waves. Run with the left thumb, cut with Strike, and use your ninja arts. Five arts are on your buttons; hold any button to swap it for one of all 26.</p>
+    <div class="opts">
+      <div class="wide"><h4>Your ninja</h4><div id="nsHero"></div><p class="optNote" id="nsHeroInfo"></p></div>
+      <div><h4>Difficulty</h4><div class="seg" id="nsDiff"></div><p class="optNote" id="nsDiffNote"></p></div>
+      <div><h4>Map type</h4><div class="seg" id="nsType"></div></div>
+    </div>
+    <div class="foot">
+      <button class="btn big" id="nsBack">Back</button>
+      <button class="btn gold big" id="nsStart">Start</button>
+    </div>
   </div>
 </div>
 

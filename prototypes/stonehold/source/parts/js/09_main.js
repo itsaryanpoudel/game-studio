@@ -79,6 +79,7 @@ const Game = {
     Music.setVolume(this.settings.music / 100);
     Ambience.setVolume(this.settings.nature / 100);
     UI.init();
+    NinjaUI.init();
     Input.init(this.canvas, $('minimap'));
     this.listen();
     $('loadTitle').textContent = 'Preparing the land…';
@@ -222,6 +223,14 @@ const Game = {
       await this.enterPlay(saved);
     } finally { this.busy = false; }
   },
+  /** Ninja Survival: checks that 3D drawing works here before making the map. */
+  async startNinja(setup) {
+    if (!N3.init()) {
+      UI.msg('Ninja Survival needs 3D drawing (WebGL), and this browser has it switched off. In Safari, check Settings › Safari › Advanced › Feature Flags, or try another browser.', 9000);
+      return;
+    }
+    await this.startGame(setup);
+  },
   async enterPlay(saved) {
     const w = this.world, map = w.map;
     w.selection.length = 0;
@@ -252,7 +261,9 @@ const Game = {
     const hw = View.w / 2 / Camera.zoom, hh = View.h / 2 / Camera.zoom;
     this.terr.prepare(Camera.x - hw, Camera.y - hh, Camera.x + hw, Camera.y + hh);
     UnitArt.prewarm(w);
+    if (w.ninja) { $('loadTitle').textContent = 'Calling the ninja…'; await NinjaUI.prepare(w, (f) => UI.loadProgress(0.95 + f * 0.05)); }
     UI.loadProgress(1);
+    if (!w.ninja) NinjaUI.leave();
     $('loading').hidden = true; $('mainMenu').hidden = true; $('hud').hidden = false;
     this.state = 'play'; this.inGame = true;
     // the rivals start thinking; a world that has been played is never reused as a fresh one
@@ -267,6 +278,7 @@ const Game = {
     Sound.play('start');
     Music.age = w.players[0].age;
     Music.want('peace'); Ambience.setOn(true);
+    if (w.ninja) { NinjaUI.enter(w); return; }
     const s = w.setup;
     $('gmResults').hidden = !w.over;
     const rivals = `${s.opponents | 0 || 1} ${CONFIG.difficulties[s.difficulty] || 'Normal'} ${(s.opponents | 0) > 1 ? 'rivals' : 'rival'}`;
@@ -292,6 +304,7 @@ const Game = {
   },
   quitToMenu() {
     Save.write();
+    if (this.world && this.world.ninja) NinjaUI.leave();
     this.inGame = false; this.bgIsSave = true;
     if (this.world) { this.world.selection.length = 0; this.world.aiOn = false; }
     Input.reset(); Tutorial.hide(); Tooltip.hide();
@@ -308,7 +321,12 @@ const Game = {
     if (this.state === 'play' && this.world) UI.update(performance.now(), true);
   },
   cycleSpeed() { this.speedIdx = (this.speedIdx + 1) % CONFIG.sim.speeds.length; UI.update(performance.now(), true); },
-  openGameMenu() { this.pause('menu'); Input.reset(); UI.openScreen('gameMenu'); Sound.play('open'); },
+  openGameMenu() {
+    const nin = !!(this.world && this.world.ninja);
+    $('gmSave').hidden = $('gmLoad').hidden = nin;
+    $('gmQuit').textContent = nin ? 'Quit to menu' : 'Save and quit';
+    $('gmRestart').textContent = nin ? 'Start again' : 'Restart this map';
+    this.pause('menu'); Input.reset(); UI.openScreen('gameMenu'); Sound.play('open'); },
   closeGameMenu() { UI.closeScreen(); },
   /** Called when the last open menu screen closes. */
   screensClosed() {
@@ -861,11 +879,12 @@ const Game = {
     this.noteAt[text] = now;
     UI.msg(text, 3200);
   },
-  unitLost(u) { this.notify(u.type === 'villager' ? 'One of your villagers has died.' : `Your ${CONFIG.units[u.type].name.toLowerCase()} has died.`); },
+  unitLost(u) { if (u.d3) return; this.notify(u.type === 'villager' ? 'One of your villagers has died.' : `Your ${CONFIG.units[u.type].name.toLowerCase()} has died.`); },
   /** Something of yours is being hit: one message and horn per place and time, a ping on the minimap,
       and the message can be tapped to look. */
   underAttack(e, src) {
     if (this.state !== 'play' || this.world !== Fog.w) return;
+    if (this.world.ninja) { if (e.type !== 'ninja' && !e.d3) Ninja.alert(this.world, e); return; }
     const now = this.world.tick / TPS, C = CONFIG.combat;
     // the King always gets his own warning (once in a while), even where others are already being warned about
     if (e.type === 'king') { if (now - (this.kingAlertT ?? -1e9) < C.alertSeconds) return; this.kingAlertT = now; }
@@ -1101,6 +1120,7 @@ const Game = {
       w.particles.update((dt / 1000) * sp);
     }
     if (this.state === 'menu') this.menuDrift(dt);
+    if (w.ninja && this.state === 'play') NinjaUI.frame(dt, now);
     Ambience.pump(w, this.state === 'play');
     Camera.update(dt);
     const key = `${Camera.x.toFixed(2)},${Camera.y.toFixed(2)},${Camera.zoom.toFixed(4)},${this.visTime.toFixed(3)},${this.drawGen},${w.selection.length},${w.selection[0]},${View.w},${View.h},${View.dpr}`;

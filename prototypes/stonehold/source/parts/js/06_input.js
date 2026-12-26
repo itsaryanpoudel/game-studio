@@ -17,7 +17,7 @@ const Input = {
     canvas.addEventListener('pointercancel', (e) => this.up(e, true));
     mini.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      if (!Game.playing() || this.mmId !== null) return;
+      if (!Game.playing() || this.mmId !== null || (Game.world && Game.world.ninja)) return;
       this.mmId = e.pointerId;
       try { mini.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
       Sound.play('jump');
@@ -61,6 +61,8 @@ const Input = {
     try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
     const p = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY };
     this.ptrs.set(e.pointerId, p);
+    // in Ninja Survival one finger on the map does nothing (Ren has his own stick); two fingers still zoom
+    if (this.ptrs.size === 1 && Game.world && Game.world.ninja) { this.mode = 'ninja'; return; }
     if (this.ptrs.size === 1) {
       this.mode = 'press';
       Camera.vx = Camera.vy = 0;
@@ -130,7 +132,7 @@ const Input = {
       if (this.ptrs.size === 1) {
         const rest = this.ptrs.values().next().value;
         rest.lx = rest.x; rest.ly = rest.y;
-        this.mode = 'pan'; this.samples.length = 0; this.pinch = null;
+        this.mode = Game.world && Game.world.ninja ? 'ninja' : 'pan'; this.samples.length = 0; this.pinch = null;
       } else if (this.ptrs.size >= 2) this.startPinch();
     }
     if (this.ptrs.size === 0) { this.mode = 'idle'; this.pinch = null; }

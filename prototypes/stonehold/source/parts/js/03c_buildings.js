@@ -171,7 +171,7 @@ const Build = {
       if (world.selection.includes(b.id)) UI.showInfo(true);
     } else if (b.owner === 0) {
       Game.sfx('built', b);
-      UI.msg(`${CONFIG.buildings[b.type].name} finished.`, 2200);
+      if (!world.ninja) UI.msg(`${CONFIG.buildings[b.type].name} finished.`, 2200);   // in Ninja Survival the village builds quietly
       Tutorial.event('built');
       if (world.selection.includes(b.id)) UI.showInfo(true);
     }

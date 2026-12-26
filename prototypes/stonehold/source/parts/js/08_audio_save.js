@@ -51,7 +51,7 @@ const Sound = {
   },
   k: 1, pv: 1,
   /** Work and fight sounds (chopping, mining, blows, arrows, steps) change pitch a little each time, so they never sound mechanical. */
-  VARY: new Set(['chop', 'mine', 'mineGold', 'forage', 'butcher', 'throw', 'hit', 'gore', 'thud', 'die', 'build', 'sword', 'spear', 'hitWood', 'bow', 'arrowHit', 'arrowMiss', 'dieSoldier', 'step', 'siegeHit', 'siegeThud', 'ram', 'bleat', 'grunt', 'wallPiece']),
+  VARY: new Set(['chop', 'mine', 'mineGold', 'forage', 'butcher', 'throw', 'hit', 'gore', 'thud', 'die', 'build', 'sword', 'spear', 'hitWood', 'bow', 'arrowHit', 'arrowMiss', 'dieSoldier', 'step', 'siegeHit', 'siegeThud', 'ram', 'bleat', 'grunt', 'wallPiece', 'swish', 'pound', 'poof', 'explode']),
   play(name, vol = 1) {
     if (!this.ready()) return;
     const t = this.ctx.currentTime + 0.005;
@@ -400,6 +400,84 @@ const Sound = {
         this.hiss(t, 0.18, 0.12, 'lowpass', 700, 200);
         this.hiss(t + 0.05, 0.25, 0.08, 'bandpass', 500, 300, 0.8);
         break;
+      /* ---- Ninja Survival ---- */
+      case 'swish': // a sword cutting the air
+        this.hiss(t, 0.13, 0.14, 'bandpass', 1400, 4200, 2.2);
+        break;
+      case 'horn': // a low war horn: a wave is coming
+        this.tone('sawtooth', 147, 147, t, 0.9, 0.07); this.tone('sawtooth', 220, 220, t + 0.02, 0.85, 0.04);
+        this.hiss(t, 0.9, 0.03, 'lowpass', 500, 300);
+        break;
+      case 'rumble': // the ground shakes
+        this.tone('sine', 55, 32, t, 0.9, 0.3); this.hiss(t, 0.9, 0.22, 'lowpass', 320, 90);
+        break;
+      case 'poof': // a puff of smoke
+        this.hiss(t, 0.28, 0.2, 'lowpass', 2400, 400); this.tone('sine', 420, 160, t, 0.12, 0.08);
+        break;
+      case 'fireball': // a roaring ball of fire
+        this.hiss(t, 0.45, 0.22, 'bandpass', 600, 1600, 0.8); this.tone('sawtooth', 110, 70, t, 0.4, 0.06);
+        break;
+      case 'explode': // a burst
+        this.tone('sine', 90, 30, t, 0.6, 0.32); this.hiss(t, 0.55, 0.3, 'lowpass', 2600, 200);
+        break;
+      case 'mist': // a soft, dreamy shimmer
+        for (let q = 0; q < 5; q++) this.tone('sine', 880 * [1, 1.25, 1.5, 1.875, 2][q], 880 * [1, 1.25, 1.5, 1.875, 2][q], t + q * 0.07, 0.6, 0.035);
+        this.hiss(t, 0.8, 0.05, 'highpass', 3000, 5000);
+        break;
+      case 'colossus': // a deep choir of light
+        for (const f of [110, 165, 220, 277]) this.tone('triangle', f, f * 1.01, t, 1.4, 0.07);
+        this.hiss(t, 1.2, 0.06, 'bandpass', 1800, 900, 1.5);
+        break;
+      case 'dash': // a quick blur
+        this.hiss(t, 0.18, 0.18, 'bandpass', 3000, 800, 1.5); this.tone('sine', 900, 300, t, 0.12, 0.05);
+        break;
+      case 'whirl': // spinning steel
+        for (let q = 0; q < 6; q++) this.hiss(t + q * 0.13, 0.12, 0.1, 'bandpass', 1800, 3600, 2);
+        break;
+      case 'thunder': // a crack of lightning
+        this.hiss(t, 0.08, 0.35, 'highpass', 2500, 2500); this.tone('square', 70, 40, t + 0.03, 0.45, 0.12); this.hiss(t + 0.05, 0.6, 0.2, 'lowpass', 900, 120);
+        break;
+      case 'wind': // a gust
+        this.hiss(t, 0.6, 0.16, 'bandpass', 500, 1500, 1.2);
+        break;
+      case 'water': // a rushing wave
+        this.hiss(t, 0.9, 0.22, 'bandpass', 700, 300, 0.7); this.hiss(t + 0.1, 0.7, 0.1, 'highpass', 3000, 2000);
+        break;
+      case 'meteorCall': // a rising whistle from the sky
+        this.tone('sine', 300, 1200, t, 0.9, 0.05); this.hiss(t, 0.9, 0.08, 'bandpass', 800, 3000, 2);
+        break;
+      case 'ice': // cracking ice
+        for (let q = 0; q < 5; q++) this.tone('square', 2400 + q * 300, 1800, t + q * 0.04, 0.05, 0.03);
+        this.hiss(t, 0.3, 0.12, 'highpass', 4000, 6000);
+        break;
+      case 'mud': // a deep bubbling
+        for (let q = 0; q < 4; q++) this.tone('sine', 120 + q * 30, 60, t + q * 0.09, 0.12, 0.12);
+        break;
+      case 'shadow': // a dark hum
+        this.tone('sawtooth', 70, 60, t, 0.6, 0.08); this.tone('sine', 140, 120, t, 0.6, 0.06);
+        break;
+      case 'seal': // hands together: a short chime
+        this.tone('sine', 1320, 1320, t, 0.3, 0.06); this.tone('sine', 1980, 1980, t + 0.05, 0.25, 0.04);
+        break;
+      case 'stone': // stone bursting from the ground
+        this.tone('sine', 80, 50, t, 0.4, 0.25); for (let q = 0; q < 5; q++) this.hiss(t + q * 0.04, 0.06, 0.08, 'bandpass', 1800, 900, 3);
+        break;
+      case 'dome': // a warm, bright hum
+        for (const f of [392, 494, 587]) this.tone('sine', f, f, t, 1.0, 0.05);
+        break;
+      case 'heal': // a rising, gentle chime
+        for (let q = 0; q < 4; q++) this.tone('sine', 660 * Math.pow(1.26, q), 660 * Math.pow(1.26, q), t + q * 0.08, 0.4, 0.05);
+        break;
+      case 'hawk': // a hawk's cry
+        this.tone('sawtooth', 2400, 1500, t, 0.35, 0.035); this.tone('sine', 2600, 1700, t, 0.35, 0.04);
+        break;
+      case 'mind': // a shimmering rise: Mind Lift
+        this.tone('sine', 300, 900, t, 0.7, 0.06); this.tone('triangle', 450, 1350, t + 0.04, 0.65, 0.03);
+        this.hiss(t, 0.7, 0.05, 'bandpass', 1200, 3200, 3);
+        break;
+      case 'pound': // a great wooden hand lands
+        this.tone('sine', 70, 40, t, 0.3, 0.26); this.hiss(t, 0.18, 0.14, 'lowpass', 900, 200);
+        break;
       case 'siegeHit': // stone on stone and splinters
         this.tone('sine', 90, 45, t, 0.35, 0.2);
         this.hiss(t, 0.3, 0.18, 'lowpass', 1600, 300);
@@ -473,7 +551,8 @@ const Store = {
 const Save = {
   data() {
     const w = Game.world;
-    if (!w || !Game.inGame) return null;
+    // a Ninja Survival game is never saved, so it can never replace your kingdom's save
+    if (!w || !Game.inGame || w.ninja) return null;
     const units = w.units.filter((u) => !u.gone && u.state !== 'corpse' && !(u.dead && !u.animal));
     const index = new Map(units.map((u, n) => [u.id, n]));
     const res = [];
