@@ -79,7 +79,7 @@ const Game = {
     Music.setVolume(this.settings.music / 100);
     Ambience.setVolume(this.settings.nature / 100);
     UI.init();
-    NinjaUI.init(); NinjaVoice.init(); NinjaTalk.init();
+    NinjaUI.init(); NinjaVoice.init(); NinjaTalk.init(); QuestUI.init();
     Input.init(this.canvas, $('minimap'));
     this.listen();
     $('loadTitle').textContent = 'Preparing the land…';
@@ -176,7 +176,7 @@ const Game = {
     this.refreshPause();
   },
   async buildWorld(setup, progress) {
-    const { map, objects } = await generateMap(setup, progress);
+    const { map, objects } = await (setup.quest ? generateQuestMap : generateMap)(setup, progress);
     Paths.reset();
     const world = new World(setup, map, objects);
     this.terr = new TerrainRenderer(map, world);
@@ -243,8 +243,10 @@ const Game = {
       Camera.x = saved.cam.x; Camera.y = saved.cam.y; Camera.vx = Camera.vy = 0;
       this.speedIdx = clamp(saved.speedIdx | 0, 0, CONFIG.sim.speeds.length - 1);
     } else {
-      const th = w.entities[w.players[0].townHall];
-      Camera.zoom = CONFIG.camera.zoomStart;
+      // Ninja Quest: a saved journey is put back into the freshly built world
+      if (w.quest && this.questSave) { Quest.apply(w, this.questSave); this.questSave = null; }
+      const th = w.ninja ? Ninja.hero(w) : w.entities[w.players[0].townHall];
+      Camera.zoom = w.ninja ? 1.25 : CONFIG.camera.zoomStart;
       Camera.centerOn(th.x, th.y, map.heightAt(th.x, th.y) + 3);
       this.speedIdx = 0;
     }
@@ -253,7 +255,7 @@ const Game = {
     $('messages').textContent = '';          // nothing said in an earlier game carries over
     if (!$('endScreen').hidden) { UI.screenStack = UI.screenStack.filter((s) => s !== 'endScreen'); $('endScreen').hidden = true; }
     Fog.on = true; Fog.update(w);
-    if (!w.fogLayer) w.fogLayer = new FogLayer(w);
+    if (!w.fogLayer && Fog.mode !== 'visible') w.fogLayer = new FogLayer(w);
     ArtPrep.clear();
     w.players.forEach((pl, p) => { for (const id in pl.researching) { const r = Research.def(id); if (r && r.ageUp) ArtPrep.age(w, p, r.ageUp); } });
     UI.loadProgress(0.95);
@@ -304,6 +306,7 @@ const Game = {
   },
   quitToMenu() {
     Save.write();
+    if (this.world && this.world.quest) Quest.save(this.world);
     if (this.world && this.world.ninja) NinjaUI.leave();
     this.inGame = false; this.bgIsSave = true;
     if (this.world) { this.world.selection.length = 0; this.world.aiOn = false; }
@@ -325,8 +328,10 @@ const Game = {
     const nin = !!(this.world && this.world.ninja);
     $('gmSave').hidden = $('gmLoad').hidden = nin;
     $('gmVoice').hidden = !nin; $('gmVoice').textContent = `Ninja voice: ${NinjaVoice.on ? 'On' : 'Off'}`;
-    $('gmQuit').textContent = nin ? 'Quit to menu' : 'Save and quit';
+    const quest = !!(this.world && this.world.quest);
+    $('gmQuit').textContent = nin && !quest ? 'Quit to menu' : 'Save and quit';
     $('gmRestart').textContent = nin ? 'Start again' : 'Restart this map';
+    $('gmRestart').hidden = quest;
     this.pause('menu'); Input.reset(); UI.openScreen('gameMenu'); Sound.play('open'); },
   closeGameMenu() { UI.closeScreen(); },
   /** Called when the last open menu screen closes. */

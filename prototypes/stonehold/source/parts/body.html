@@ -117,6 +117,7 @@
     <div id="nBoss" hidden><b id="nBossName"></b><div class="bar"><i id="nBossFill"></i></div></div>
     <div id="nRight">
       <div class="chip wood" id="nVillChip" aria-label="Villagers left"><i class="ico" data-icon="pop"></i><b id="nVill">0</b></div>
+      <button class="btn" id="qMapBtn" aria-label="World map" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#3a2614" stroke-width="1.4"/><circle cx="17.5" cy="10" r="1.8" fill="#b4281e"/></svg></button>
       <button class="btn" id="nPause" aria-label="Pause"><i class="ico" data-icon="pause"></i></button>
       <button class="btn" id="nMenu" aria-label="Menu"><i class="ico" data-icon="menu"></i></button>
     </div>
@@ -130,6 +131,9 @@
       <button class="nSk" id="nSk4"><span class="ic"></span><span class="cdt"></span><span class="ki"></span></button>
     </div>
     <div id="nAlert" hidden></div>
+    <div id="qArrow" hidden><i></i><b id="qArrowD"></b></div>
+    <canvas id="qMini" width="240" height="240" hidden aria-label="Map of the land around you. Tap to open the world map."></canvas>
+    <div id="qCard"><b id="qCardBig"></b><span id="qCardSmall"></span><i id="qCardStars"></i></div>
     <div id="nTip"></div>
     <div id="nCut" hidden><div class="flash"></div><div class="band"><div class="lines"></div><canvas id="nCutFace" width="256" height="256"></canvas><div class="txt"><b id="nCutK"></b><span id="nCutR"></span><i id="nCutE"></i></div></div></div>
     <div id="nTalk" hidden><div id="nTalkBox" class="parch"><canvas id="nTalkFace" width="160" height="160"></canvas><div class="tt"><b id="nTalkName"></b><p id="nTalkText"></p><span class="more">Tap to continue</span></div><button class="btn" id="nTalkSkip">Skip</button></div></div>
@@ -140,6 +144,23 @@
         <div class="phead"><div><h2 id="nPickTitle">Choose an art</h2><p id="nPickSub"></p></div><button class="btn big" id="nPickClose">Close</button></div>
         <div id="nPickList"></div>
       </div>
+    </div>
+    <div id="qScroll" hidden>
+      <div class="panel parch">
+        <div class="qsTop"><span id="qScrollIc"></span><div><small>New art learned</small><h2 id="qScrollName"></h2><p id="qScrollCall"></p></div></div>
+        <p id="qScrollWhy"></p>
+        <p id="qScrollDesc"></p>
+        <div class="foot"><button class="btn big" id="qScrollOk">OK</button><button class="btn gold big" id="qScrollUse">Put it on a button</button></div>
+      </div>
+    </div>
+    <div id="qMap" hidden>
+      <div class="qmBar wood">
+        <div class="qmTitle"><b>World map</b><span id="qMapSub"></span></div>
+        <div class="qmTools"><button class="btn" id="qMapIn" aria-label="Zoom in">+</button><button class="btn" id="qMapOut" aria-label="Zoom out">&minus;</button><button class="btn" id="qMapMe">Find me</button><button class="btn" id="qMapClear">Remove pin</button><button class="btn gold" id="qMapClose">Close</button></div>
+      </div>
+      <canvas id="qMapCv"></canvas>
+      <p id="qMapHelp">Drag to look around. Tap the map to put a pin, and an arrow will lead you there. Tap a lit shrine or a village you have visited to travel there.</p>
+      <div id="qMapPop" class="parch" hidden><b id="qMapPopName"></b><span id="qMapPopSub"></span><div class="foot"><button class="btn" id="qMapNo">Cancel</button><button class="btn gold" id="qMapGo">Travel</button></div></div>
     </div>
     <div id="nEnd" hidden>
       <div class="panel parch">
@@ -161,7 +182,10 @@
     <p id="subtitle">Build a realm. Hold the land.</p>
     <button class="btn gold mbtn" id="mContinue" hidden><span class="mb2"><b>Continue</b><small id="mContinueInfo"></small></span></button>
     <button class="btn mbtn" id="mNew">New Game</button>
-    <button class="btn mbtn ninja" id="mNinja"><span class="mb2"><b>Ninja Survival</b><small>Protect the village from monsters</small></span></button>
+    <div class="mrow">
+      <button class="btn mbtn ninja quest" id="mQuest"><span class="mb2"><b>Ninja Quest</b><small>Explore a huge world</small></span></button>
+      <button class="btn mbtn ninja" id="mNinja"><span class="mb2"><b>Ninja Survival</b><small>Protect the village</small></span></button>
+    </div>
     <button class="btn mbtn" id="mLoad">Load Game</button>
     <button class="btn mbtn" id="mSettings">Settings</button>
     <button class="btn mbtn" id="mHowto">How to Play</button>
@@ -299,18 +323,30 @@
       <li>If your ninja is knocked down, they are back at the Town Hall after 8 seconds. Tap <b>Start now</b> to call the next wave early.</li>
       <li>Ninja Survival games are not saved.</li>
     </ul>
+    <h4>Ninja Quest</h4>
+    <ul>
+      <li>Choose <b>Ninja Quest</b> on the main menu, pick your ninja and a difficulty, and tap Start the journey. Your ninja runs, strikes and uses arts just as in Ninja Survival.</li>
+      <li>The world is huge, with five lands: the <b>Green Valley</b> in the middle, the <b>Misty Swamp</b> to the left, the <b>Red Canyon</b> below, the <b>Snowy Peaks</b> above and the <b>Shadow Lands</b> to the right. The further from the valley, the stronger the monsters.</li>
+      <li>You start knowing <b>5 arts</b>. Learn more from scrolls: the first time you light each <b>shrine</b> (the stone lanterns), sometimes when you clear a <b>monster lair</b>, and as a great art when you stay standing through a <b>Blood Moon</b>.</li>
+      <li>Monster lairs wake when you come close. Beat the whole pack to clear the lair; after three days it fills up again.</li>
+      <li>Day turns to night every 6 minutes. At night hunters come for you away from the villages. Every 4th night is a <b>Blood Moon</b>: monsters keep coming until dawn.</li>
+      <li>Villages heal you when no monster is near. If you are knocked down, you get up at the last village or shrine you rested at.</li>
+      <li>The round map at the top right shows the land around you. Tap it (or the map button) for the <b>world map</b>: tap anywhere to put a pin and follow the gold arrow, or tap a lit shrine or a village you have visited to travel there.</li>
+      <li>Your journey saves itself in villages, at shrines, every minute, and when you quit. Choose Ninja Quest and tap <b>Continue journey</b> to carry on. Only one journey is kept at a time.</li>
+    </ul>
     <div class="foot"><button class="btn gold big" id="howtoClose">Got it</button></div>
   </div>
 </div>
 
 <div id="nSetup" class="screen" hidden>
   <div class="panel parch" style="width:min(860px,100%)">
-    <h2>Ninja Survival</h2>
-    <p class="nsIntro">Choose your ninja. The villagers farm, chop and build on their own, and monsters come for them in waves from three dark lairs. Keep the villagers alive for 20 waves. Run with the left thumb, cut with Strike, and use your ninja arts. Five arts are on your buttons; hold any button to swap it for one of all 26.</p>
+    <h2 id="nsTitle">Ninja Survival</h2>
+    <div id="nsCont" hidden><div><b id="nsContName"></b><span id="nsContInfo"></span></div><button class="btn gold big" id="nsContinue">Continue journey</button></div>
+    <p class="nsIntro" id="nsIntro">Choose your ninja. The villagers farm, chop and build on their own, and monsters come for them in waves from three dark lairs. Keep the villagers alive for 20 waves. Run with the left thumb, cut with Strike, and use your ninja arts. Five arts are on your buttons; hold any button to swap it for one of all 26.</p>
     <div class="opts">
       <div class="wide"><h4>Your ninja</h4><div id="nsHero"></div><p class="optNote" id="nsHeroInfo"></p></div>
       <div><h4>Difficulty</h4><div class="seg" id="nsDiff"></div><p class="optNote" id="nsDiffNote"></p></div>
-      <div><h4>Map type</h4><div class="seg" id="nsType"></div></div>
+      <div id="nsTypeBox"><h4>Map type</h4><div class="seg" id="nsType"></div></div>
     </div>
     <div class="foot">
       <button class="btn big" id="nsBack">Back</button>

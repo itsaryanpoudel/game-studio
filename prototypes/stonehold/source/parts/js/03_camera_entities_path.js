@@ -56,7 +56,7 @@ function pickGround(map, wx, wy) {
 }
 
 /* ============================== ENTITIES ============================= */
-const KIND = { TREE: 1, GOLD: 2, STONE: 3, BERRY: 4, FISH: 5, BUILDING: 10, UNIT: 20 };
+const KIND = { TREE: 1, GOLD: 2, STONE: 3, BERRY: 4, FISH: 5, BUILDING: 10, UNIT: 20, QUEST: 30 };
 const RES_KIND = { tree: KIND.TREE, gold: KIND.GOLD, stone: KIND.STONE, berry: KIND.BERRY, fish: KIND.FISH };
 
 class Entity {
@@ -108,6 +108,8 @@ class World {
     for (const o of objects) {
       // in Ninja Survival only your own village stands; the other start yards are left empty
       if (o.type === 'townHall') { if (!ninja || o.owner === 0) this.addBuilding('townHall', o.i, o.j, o.owner); }
+      else if (o.type === 'building') this.addBuilding(o.b, o.i, o.j, 0);           // the villages of Ninja Quest
+      else if (o.type === 'shrine') this.register(new Entity({ kind: KIND.QUEST, type: 'shrine', i: o.i, j: o.j, x: o.i + 0.5, y: o.j + 0.5, shrine: o.id }));
       else if (CONFIG.animals[o.type]) animals.push(o);
       else this.addResource(o.type, o.i, o.j, o.v);
     }
@@ -116,7 +118,8 @@ class World {
     Nav.init(map);
     for (const a of animals) this.addUnit(a.type, -1, a.x, a.y, { variant: a.v, dir: a.v });
     this.spawnStartUnits();
-    if (ninja) Ninja.setup(this);
+    if (ninja && setup.quest) Quest.setup(this);
+    else if (ninja) Ninja.setup(this);
     Fog.attach(this);
     // rival stewards run only in a game being played (not behind the main menu)
     this.aiOn = false;

@@ -454,3 +454,62 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #nTalkSkip{position:absolute;right:12px;top:-46px;min-width:84px}
 @keyframes nTalkIn{from{transform:translate(-50%,30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @keyframes nBlink{50%{opacity:.35}}
+/* ---- Ninja Quest ---- */
+.mrow{display:flex;gap:12px;justify-content:center;width:min(660px,94vw)}
+.mrow .mbtn{width:auto;flex:1 1 0;min-width:0}
+.mbtn.quest{background:linear-gradient(180deg,#5a3c8a,#2e1c4e)!important;border-color:#170c28!important;color:#fff3dc!important;box-shadow:0 0 18px rgba(170,110,255,.45),inset 0 1px 0 rgba(255,255,255,.25)!important}
+#nsCont{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:rgba(80,50,120,.14);border:2px solid rgba(80,50,120,.45)}
+#nsCont[hidden]{display:none}
+#nsCont b{display:block;font-size:19px;color:#2a1a40}
+#nsCont span{font-size:15px;color:#4a3520}
+#hud.quest #mmBox,#hud.quest #nVillChip,#hud.quest #nStartNow{display:none!important}
+#hud.quest #messages{top:calc(var(--sat) + 76px)}
+#qMapBtn{display:flex;align-items:center;justify-content:center}
+#qMapBtn[hidden]{display:none}
+#qMini{position:absolute;right:calc(var(--sar) + 10px);top:calc(var(--sat) + 70px);width:150px;height:150px;border-radius:50%;border:4px solid #3a2614;box-shadow:0 0 0 2px #b08a4a,0 6px 14px rgba(0,0,0,.55);background:#1a1208;pointer-events:auto}
+#qMini[hidden]{display:none}
+#qArrow{position:absolute;left:0;top:0;width:64px;height:64px;pointer-events:none!important}
+#qArrow i{position:absolute;left:14px;top:14px;border-left:34px solid #ffcf4a;border-top:18px solid transparent;border-bottom:18px solid transparent;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 6px rgba(255,200,60,.6))}
+#qArrow b{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:14px;color:#fff3cc;text-shadow:0 1px 3px #000}
+#qCard{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%);text-align:center;opacity:0;pointer-events:none!important;white-space:nowrap}
+#qCard b{display:block;font-size:56px;letter-spacing:4px;color:#fff1c4;text-shadow:0 3px 0 #2a1406,0 0 24px rgba(0,0,0,.8)}
+#qCard span{display:block;font-size:21px;color:#fff6e4;text-shadow:0 2px 4px #000;font-style:italic}
+#qCard i{display:block;margin-top:6px;font-style:normal;font-size:20px;letter-spacing:4px;color:#ffcf4a;text-shadow:0 1px 3px #000}
+#qCard.show{animation:qCardIn 4.2s ease-out}
+#qCard.blood b{color:#ff8a7a;text-shadow:0 3px 0 #3a0404,0 0 24px rgba(120,0,0,.9)}
+@keyframes qCardIn{0%{opacity:0;transform:translate(-50%,-40%)}12%{opacity:1;transform:translate(-50%,-50%)}78%{opacity:1}100%{opacity:0}}
+#qScroll{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,4,0,.55);z-index:7;pointer-events:auto}
+#qScroll[hidden]{display:none}
+#qScroll .panel{width:min(520px,92vw);padding:20px 24px}
+.qsTop{display:flex;gap:16px;align-items:center}
+#qScrollIc canvas,#qScrollIc img{width:96px;height:96px;border-radius:50%;box-shadow:0 0 0 3px #3a2614,0 0 22px rgba(255,200,80,.8)}
+.qsTop small{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#7a4a14}
+.qsTop h2{margin:2px 0;text-align:left}
+#qScrollCall{margin:0;font-size:18px;color:#8a1e10}
+#qScrollWhy{font-style:italic;margin:12px 0 4px}
+#qScrollDesc{margin:4px 0 0}
+#qMap{position:absolute;inset:0;z-index:7;background:#120c06;pointer-events:auto;display:flex;flex-direction:column}
+#qMap[hidden]{display:none}
+.qmBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(var(--sat) + 8px) calc(var(--sar) + 12px) 8px calc(var(--sal) + 12px);border-bottom:2px solid #23150a}
+.qmTitle b{display:block;font-size:22px;color:#ffe9b0}
+.qmTitle span{font-size:14px;color:#f0dcb4}
+.qmTools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.qmTools .btn{min-width:52px}
+#qMapCv{flex:1;width:100%;min-height:0;touch-action:none;display:block}
+#qMapHelp{position:absolute;left:calc(var(--sal) + 12px);bottom:calc(var(--sab) + 10px);margin:0;max-width:min(560px,70%);font-size:14px;color:#f3e2bb;text-shadow:0 1px 3px #000;pointer-events:none}
+#qMapPop{position:absolute;left:50%;bottom:calc(var(--sab) + 40px);transform:translateX(-50%);padding:14px 18px;border-radius:12px;min-width:280px;text-align:center}
+#qMapPop[hidden]{display:none}
+#qMapPop b{display:block;font-size:19px}
+#qMapPop span{display:block;font-size:15px;margin:4px 0 10px}
+#qMapPop .foot{display:flex;gap:10px;justify-content:center}
+#nPicker .nCard.locked{opacity:.55;filter:grayscale(.85)}
+#nPicker .nCard.locked .meta::after{content:' · not learned yet: find a scroll';color:#8a1e10}
+@media (max-height:760px){.mrow .mbtn .mb2 small{font-size:13px}}
+#nWave.blood{background:linear-gradient(180deg,#5a0c0c,#2a0404)!important;border-color:#140202!important}
+#nWave.blood #nWaveSub{color:#ffb4a4}
+.qsPut{margin:14px 0 6px;font-size:15px;width:100%}
+.qsSlots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.qsSlot{position:relative;width:64px;height:64px;padding:2px!important;border-radius:50%!important}
+.qsSlot canvas,.qsSlot img{width:56px;height:56px;border-radius:50%}
+.qsSlot small{position:absolute;right:-2px;bottom:-2px;background:#2a1a0a;color:#ffe9b0;border-radius:50%;width:22px;height:22px;line-height:22px;font-size:13px}
+#qScroll .foot{display:flex;flex-direction:column;align-items:flex-start}

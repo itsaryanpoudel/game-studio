@@ -123,9 +123,12 @@ const NinjaUI = {
     onTap($('nEndAgain'), () => { this.hideEnd(); Game.startNinja(Object.assign({}, Game.world.setup, { seed: (Math.random() * 1e6) | 0 })); });
     onTap($('nEndMenu'), () => { this.hideEnd(); Game.quitToMenu(); });
     // the start screen
-    onTap($('mNinja'), () => this.openSetup());
+    onTap($('mNinja'), () => { this.mode = 'survival'; this.openSetup(); });
     onTap($('nsBack'), () => UI.closeScreen());
-    onTap($('nsStart'), () => { NinjaVoice.unlock(); UI.closeAll(); Game.startNinja(this.readSetup()); });
+    onTap($('nsStart'), () => {
+      if (this.mode === 'quest') { QuestUI.start(QuestUI.readSetup(CONFIG.ninja.heroes[this.setup.hero] || 0, this.setup.difficulty)); return; }
+      NinjaVoice.unlock(); UI.closeAll(); Game.startNinja(this.readSetup());
+    });
     // an optional keyboard: WASD or arrows to run, Space or J to strike, 1 to 5 for the arts
     const keys = new Set();
     const keyVec = () => {
@@ -211,6 +214,7 @@ const NinjaUI = {
     const d = CONFIG.ninja.diff[s.difficulty];
     $('nsDiffNote').textContent = s.difficulty === 'easy' ? 'Fewer, weaker monsters, and your ninja is tougher.' : s.difficulty === 'hard' ? 'More monsters that hit harder, and your ninja falls sooner.' : 'A fair fight.';
     this.heroCards();
+    QuestUI.setupScreen(this.mode === 'quest');
     if (!UI.screenStack.includes('nSetup')) UI.openScreen('nSetup');
     void d;
   },
@@ -245,6 +249,7 @@ const NinjaUI = {
     const r = $('nJoy').getBoundingClientRect();
     $('nJoyBase').style.transform = `translate(${110 - 70}px,${r.height - 120 - 70}px)`;
     Music.want('peace');
+    if (N.quest) { QuestUI.enter(world); return; }
     const help = () => UI.msg('Protect the villagers! Run with the left thumb, tap Strike to cut, and tap an art button to use it. Hold an art button to swap it for any of the 26 arts.', 9000);
     if (!NinjaTalk.seen && !NinjaTalk.off) {
       // the teacher speaks once the village has come to life for a moment
@@ -255,6 +260,7 @@ const NinjaUI = {
   },
   leave() {
     $('hud').classList.remove('ninja');
+    QuestUI.leave();
     $('nHud').hidden = true; $('nPicker').hidden = true; $('nEnd').hidden = true;
     NinjaCall.endCut(); NinjaTalk.done = null; NinjaTalk.end(); NinjaVoice.stop();
     Ninja.input.mx = Ninja.input.my = 0; Ninja.input.strike = false; Ninja.input.taps = 0; Ninja.input.cast = -1;
@@ -287,6 +293,12 @@ const NinjaUI = {
     Camera.vx = Camera.vy = 0; Camera.clamp();
     if (nowMs - (this.uiAt || 0) > 66) { this.uiAt = nowMs; this.update(w, h); }
   },
+  /** The camera jumps straight to the ninja (after he travels or gets up again). */
+  snap(world) {
+    const h = Ninja.hero(world); if (!h) return;
+    this.cx = (h.x - h.y) * 32; this.cy = (h.x + h.y) * 16 - world.map.heightAt(h.x, h.y) * 16 - 18;
+    Camera.x = this.cx; Camera.y = this.cy; Camera.clamp(); Game.drawGen++;
+  },
   set(id, prop, v) { const key = id + prop; if (this.last[key] === v) return; this.last[key] = v; const el = $(id); if (prop === 'text') el.textContent = v; else if (prop === 'hidden') el.hidden = v; else el.style.setProperty(prop, v); },
   update(w, h) {
     const N = w.ninja, C = CONFIG.ninja;
@@ -294,18 +306,21 @@ const NinjaUI = {
     this.set('nHpTxt', 'text', `${Math.ceil(Math.max(0, h.hp))} / ${h.maxHp}`);
     this.set('nKiFill', '--f', (N.ki / C.kiMax).toFixed(3));
     this.set('nKiTxt', 'text', `${Math.floor(N.ki)} Ki`);
-    this.set('nVill', 'text', String(N.people ?? 0));
-    const waveTxt = N.wave ? `Wave ${N.wave} / ${C.waves}` : 'Get ready';
-    this.set('nWaveNo', 'text', waveTxt);
-    let sub = '';
-    if (N.phase === 'prep' || N.phase === 'gap') sub = `${N.wave ? 'Next wave' : 'First wave'} in ${Math.ceil(N.t)} s`;
-    else if (N.phase === 'fight') sub = `Monsters left: ${N.alive + N.queue.length}`;
-    else if (N.phase === 'won') sub = 'The village is safe!';
-    else sub = 'The village has fallen';
-    this.set('nWaveSub', 'text', sub);
-    this.set('nStartNow', 'hidden', !(N.phase === 'prep' || N.phase === 'gap'));
+    if (N.quest) QuestUI.update(w, h);
+    else {
+      this.set('nVill', 'text', String(N.people ?? 0));
+      const waveTxt = N.wave ? `Wave ${N.wave} / ${C.waves}` : 'Get ready';
+      this.set('nWaveNo', 'text', waveTxt);
+      let sub = '';
+      if (N.phase === 'prep' || N.phase === 'gap') sub = `${N.wave ? 'Next wave' : 'First wave'} in ${Math.ceil(N.t)} s`;
+      else if (N.phase === 'fight') sub = `Monsters left: ${N.alive + N.queue.length}`;
+      else if (N.phase === 'won') sub = 'The village is safe!';
+      else sub = 'The village has fallen';
+      this.set('nWaveSub', 'text', sub);
+      this.set('nStartNow', 'hidden', !(N.phase === 'prep' || N.phase === 'gap'));
+    }
     // the boss's health
-    const boss = N.bosses[0];
+    const boss = N.quest ? QuestUI.boss(w, h) : N.bosses[0];
     this.set('nBoss', 'hidden', !boss);
     if (boss) { this.set('nBossName', 'text', CONFIG.units[boss.type].name); this.set('nBossFill', '--f', (boss.hp / boss.maxHp).toFixed(3)); }
     // the art buttons: Ki and the time left before each can be used again
@@ -368,13 +383,16 @@ const NinjaUI = {
     Ninja.input.mx = Ninja.input.my = 0; Ninja.input.strike = false;
     Sound.play('open');
     const cur = N.slots[slot];
+    // in Ninja Quest only the arts learned from scrolls can be chosen; the rest wait at the bottom of the list
+    const known = N.known ? new Set(N.known) : null;
     $('nPickTitle').textContent = `Choose an art for button ${slot + 1}`;
-    $('nPickSub').textContent = `Now on this button: ${NinjaSkills.byId[cur].name}. The game is paused.`;
+    $('nPickSub').textContent = `Now on this button: ${NinjaSkills.byId[cur].name}. ${known ? `You know ${known.size} of ${NinjaSkills.list.length} arts. ` : ''}The game is paused.`;
     const box = $('nPickList'); box.innerHTML = '';
-    for (const def of NinjaSkills.list) {
-      const on = N.slots.indexOf(def.id);
+    const list = known ? [...NinjaSkills.list.filter((d) => known.has(d.id)), ...NinjaSkills.list.filter((d) => !known.has(d.id))] : NinjaSkills.list;
+    for (const def of list) {
+      const on = N.slots.indexOf(def.id), locked = known && !known.has(def.id);
       const card = document.createElement('button');
-      card.className = `nCard${on === slot ? ' cur' : on >= 0 ? ' used' : ''}${def.ult ? ' ult' : ''}`;
+      card.className = `nCard${on === slot ? ' cur' : on >= 0 ? ' used' : ''}${def.ult ? ' ult' : ''}${locked ? ' locked' : ''}`;
       const ic = document.createElement('div'); ic.className = 'ic'; ic.appendChild(skillIcon(def.id, 96));
       const tx = document.createElement('div'); tx.className = 'tx';
       tx.innerHTML = `<b></b><span class="meta"></span><span class="desc"></span>`;
@@ -382,7 +400,7 @@ const NinjaUI = {
       tx.querySelector('.meta').textContent = `${def.group} \u00b7 ${def.ki} Ki \u00b7 ready again after ${def.cd} s${def.need ? ' \u00b7 needs a monster close by' : ''}${on >= 0 ? ` \u00b7 on button ${on + 1}` : ''}`;
       tx.querySelector('.desc').textContent = def.desc;
       card.append(ic, tx);
-      onTap(card, () => this.choose(def.id));
+      onTap(card, () => { if (locked) { Sound.play('denied'); this.tip(`${def.name}: not learned yet. Light shrines, clear lairs and outlast a Blood Moon to find scrolls.`, 3600); } else this.choose(def.id); });
       box.appendChild(card);
     }
     $('nPicker').hidden = false;

@@ -467,6 +467,65 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #nTalkSkip{position:absolute;right:12px;top:-46px;min-width:84px}
 @keyframes nTalkIn{from{transform:translate(-50%,30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @keyframes nBlink{50%{opacity:.35}}
+/* ---- Ninja Quest ---- */
+.mrow{display:flex;gap:12px;justify-content:center;width:min(660px,94vw)}
+.mrow .mbtn{width:auto;flex:1 1 0;min-width:0}
+.mbtn.quest{background:linear-gradient(180deg,#5a3c8a,#2e1c4e)!important;border-color:#170c28!important;color:#fff3dc!important;box-shadow:0 0 18px rgba(170,110,255,.45),inset 0 1px 0 rgba(255,255,255,.25)!important}
+#nsCont{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:rgba(80,50,120,.14);border:2px solid rgba(80,50,120,.45)}
+#nsCont[hidden]{display:none}
+#nsCont b{display:block;font-size:19px;color:#2a1a40}
+#nsCont span{font-size:15px;color:#4a3520}
+#hud.quest #mmBox,#hud.quest #nVillChip,#hud.quest #nStartNow{display:none!important}
+#hud.quest #messages{top:calc(var(--sat) + 76px)}
+#qMapBtn{display:flex;align-items:center;justify-content:center}
+#qMapBtn[hidden]{display:none}
+#qMini{position:absolute;right:calc(var(--sar) + 10px);top:calc(var(--sat) + 70px);width:150px;height:150px;border-radius:50%;border:4px solid #3a2614;box-shadow:0 0 0 2px #b08a4a,0 6px 14px rgba(0,0,0,.55);background:#1a1208;pointer-events:auto}
+#qMini[hidden]{display:none}
+#qArrow{position:absolute;left:0;top:0;width:64px;height:64px;pointer-events:none!important}
+#qArrow i{position:absolute;left:14px;top:14px;border-left:34px solid #ffcf4a;border-top:18px solid transparent;border-bottom:18px solid transparent;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 6px rgba(255,200,60,.6))}
+#qArrow b{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:14px;color:#fff3cc;text-shadow:0 1px 3px #000}
+#qCard{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%);text-align:center;opacity:0;pointer-events:none!important;white-space:nowrap}
+#qCard b{display:block;font-size:56px;letter-spacing:4px;color:#fff1c4;text-shadow:0 3px 0 #2a1406,0 0 24px rgba(0,0,0,.8)}
+#qCard span{display:block;font-size:21px;color:#fff6e4;text-shadow:0 2px 4px #000;font-style:italic}
+#qCard i{display:block;margin-top:6px;font-style:normal;font-size:20px;letter-spacing:4px;color:#ffcf4a;text-shadow:0 1px 3px #000}
+#qCard.show{animation:qCardIn 4.2s ease-out}
+#qCard.blood b{color:#ff8a7a;text-shadow:0 3px 0 #3a0404,0 0 24px rgba(120,0,0,.9)}
+@keyframes qCardIn{0%{opacity:0;transform:translate(-50%,-40%)}12%{opacity:1;transform:translate(-50%,-50%)}78%{opacity:1}100%{opacity:0}}
+#qScroll{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,4,0,.55);z-index:7;pointer-events:auto}
+#qScroll[hidden]{display:none}
+#qScroll .panel{width:min(520px,92vw);padding:20px 24px}
+.qsTop{display:flex;gap:16px;align-items:center}
+#qScrollIc canvas,#qScrollIc img{width:96px;height:96px;border-radius:50%;box-shadow:0 0 0 3px #3a2614,0 0 22px rgba(255,200,80,.8)}
+.qsTop small{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#7a4a14}
+.qsTop h2{margin:2px 0;text-align:left}
+#qScrollCall{margin:0;font-size:18px;color:#8a1e10}
+#qScrollWhy{font-style:italic;margin:12px 0 4px}
+#qScrollDesc{margin:4px 0 0}
+#qMap{position:absolute;inset:0;z-index:7;background:#120c06;pointer-events:auto;display:flex;flex-direction:column}
+#qMap[hidden]{display:none}
+.qmBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(var(--sat) + 8px) calc(var(--sar) + 12px) 8px calc(var(--sal) + 12px);border-bottom:2px solid #23150a}
+.qmTitle b{display:block;font-size:22px;color:#ffe9b0}
+.qmTitle span{font-size:14px;color:#f0dcb4}
+.qmTools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.qmTools .btn{min-width:52px}
+#qMapCv{flex:1;width:100%;min-height:0;touch-action:none;display:block}
+#qMapHelp{position:absolute;left:calc(var(--sal) + 12px);bottom:calc(var(--sab) + 10px);margin:0;max-width:min(560px,70%);font-size:14px;color:#f3e2bb;text-shadow:0 1px 3px #000;pointer-events:none}
+#qMapPop{position:absolute;left:50%;bottom:calc(var(--sab) + 40px);transform:translateX(-50%);padding:14px 18px;border-radius:12px;min-width:280px;text-align:center}
+#qMapPop[hidden]{display:none}
+#qMapPop b{display:block;font-size:19px}
+#qMapPop span{display:block;font-size:15px;margin:4px 0 10px}
+#qMapPop .foot{display:flex;gap:10px;justify-content:center}
+#nPicker .nCard.locked{opacity:.55;filter:grayscale(.85)}
+#nPicker .nCard.locked .meta::after{content:' · not learned yet: find a scroll';color:#8a1e10}
+@media (max-height:760px){.mrow .mbtn .mb2 small{font-size:13px}}
+#nWave.blood{background:linear-gradient(180deg,#5a0c0c,#2a0404)!important;border-color:#140202!important}
+#nWave.blood #nWaveSub{color:#ffb4a4}
+.qsPut{margin:14px 0 6px;font-size:15px;width:100%}
+.qsSlots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.qsSlot{position:relative;width:64px;height:64px;padding:2px!important;border-radius:50%!important}
+.qsSlot canvas,.qsSlot img{width:56px;height:56px;border-radius:50%}
+.qsSlot small{position:absolute;right:-2px;bottom:-2px;background:#2a1a0a;color:#ffe9b0;border-radius:50%;width:22px;height:22px;line-height:22px;font-size:13px}
+#qScroll .foot{display:flex;flex-direction:column;align-items:flex-start}
 </style>
 </head>
 <body>
@@ -589,6 +648,7 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
     <div id="nBoss" hidden><b id="nBossName"></b><div class="bar"><i id="nBossFill"></i></div></div>
     <div id="nRight">
       <div class="chip wood" id="nVillChip" aria-label="Villagers left"><i class="ico" data-icon="pop"></i><b id="nVill">0</b></div>
+      <button class="btn" id="qMapBtn" aria-label="World map" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#3a2614" stroke-width="1.4"/><circle cx="17.5" cy="10" r="1.8" fill="#b4281e"/></svg></button>
       <button class="btn" id="nPause" aria-label="Pause"><i class="ico" data-icon="pause"></i></button>
       <button class="btn" id="nMenu" aria-label="Menu"><i class="ico" data-icon="menu"></i></button>
     </div>
@@ -602,6 +662,9 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <button class="nSk" id="nSk4"><span class="ic"></span><span class="cdt"></span><span class="ki"></span></button>
     </div>
     <div id="nAlert" hidden></div>
+    <div id="qArrow" hidden><i></i><b id="qArrowD"></b></div>
+    <canvas id="qMini" width="240" height="240" hidden aria-label="Map of the land around you. Tap to open the world map."></canvas>
+    <div id="qCard"><b id="qCardBig"></b><span id="qCardSmall"></span><i id="qCardStars"></i></div>
     <div id="nTip"></div>
     <div id="nCut" hidden><div class="flash"></div><div class="band"><div class="lines"></div><canvas id="nCutFace" width="256" height="256"></canvas><div class="txt"><b id="nCutK"></b><span id="nCutR"></span><i id="nCutE"></i></div></div></div>
     <div id="nTalk" hidden><div id="nTalkBox" class="parch"><canvas id="nTalkFace" width="160" height="160"></canvas><div class="tt"><b id="nTalkName"></b><p id="nTalkText"></p><span class="more">Tap to continue</span></div><button class="btn" id="nTalkSkip">Skip</button></div></div>
@@ -612,6 +675,23 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
         <div class="phead"><div><h2 id="nPickTitle">Choose an art</h2><p id="nPickSub"></p></div><button class="btn big" id="nPickClose">Close</button></div>
         <div id="nPickList"></div>
       </div>
+    </div>
+    <div id="qScroll" hidden>
+      <div class="panel parch">
+        <div class="qsTop"><span id="qScrollIc"></span><div><small>New art learned</small><h2 id="qScrollName"></h2><p id="qScrollCall"></p></div></div>
+        <p id="qScrollWhy"></p>
+        <p id="qScrollDesc"></p>
+        <div class="foot"><button class="btn big" id="qScrollOk">OK</button><button class="btn gold big" id="qScrollUse">Put it on a button</button></div>
+      </div>
+    </div>
+    <div id="qMap" hidden>
+      <div class="qmBar wood">
+        <div class="qmTitle"><b>World map</b><span id="qMapSub"></span></div>
+        <div class="qmTools"><button class="btn" id="qMapIn" aria-label="Zoom in">+</button><button class="btn" id="qMapOut" aria-label="Zoom out">&minus;</button><button class="btn" id="qMapMe">Find me</button><button class="btn" id="qMapClear">Remove pin</button><button class="btn gold" id="qMapClose">Close</button></div>
+      </div>
+      <canvas id="qMapCv"></canvas>
+      <p id="qMapHelp">Drag to look around. Tap the map to put a pin, and an arrow will lead you there. Tap a lit shrine or a village you have visited to travel there.</p>
+      <div id="qMapPop" class="parch" hidden><b id="qMapPopName"></b><span id="qMapPopSub"></span><div class="foot"><button class="btn" id="qMapNo">Cancel</button><button class="btn gold" id="qMapGo">Travel</button></div></div>
     </div>
     <div id="nEnd" hidden>
       <div class="panel parch">
@@ -633,7 +713,10 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
     <p id="subtitle">Build a realm. Hold the land.</p>
     <button class="btn gold mbtn" id="mContinue" hidden><span class="mb2"><b>Continue</b><small id="mContinueInfo"></small></span></button>
     <button class="btn mbtn" id="mNew">New Game</button>
-    <button class="btn mbtn ninja" id="mNinja"><span class="mb2"><b>Ninja Survival</b><small>Protect the village from monsters</small></span></button>
+    <div class="mrow">
+      <button class="btn mbtn ninja quest" id="mQuest"><span class="mb2"><b>Ninja Quest</b><small>Explore a huge world</small></span></button>
+      <button class="btn mbtn ninja" id="mNinja"><span class="mb2"><b>Ninja Survival</b><small>Protect the village</small></span></button>
+    </div>
     <button class="btn mbtn" id="mLoad">Load Game</button>
     <button class="btn mbtn" id="mSettings">Settings</button>
     <button class="btn mbtn" id="mHowto">How to Play</button>
@@ -771,18 +854,30 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <li>If your ninja is knocked down, they are back at the Town Hall after 8 seconds. Tap <b>Start now</b> to call the next wave early.</li>
       <li>Ninja Survival games are not saved.</li>
     </ul>
+    <h4>Ninja Quest</h4>
+    <ul>
+      <li>Choose <b>Ninja Quest</b> on the main menu, pick your ninja and a difficulty, and tap Start the journey. Your ninja runs, strikes and uses arts just as in Ninja Survival.</li>
+      <li>The world is huge, with five lands: the <b>Green Valley</b> in the middle, the <b>Misty Swamp</b> to the left, the <b>Red Canyon</b> below, the <b>Snowy Peaks</b> above and the <b>Shadow Lands</b> to the right. The further from the valley, the stronger the monsters.</li>
+      <li>You start knowing <b>5 arts</b>. Learn more from scrolls: the first time you light each <b>shrine</b> (the stone lanterns), sometimes when you clear a <b>monster lair</b>, and as a great art when you stay standing through a <b>Blood Moon</b>.</li>
+      <li>Monster lairs wake when you come close. Beat the whole pack to clear the lair; after three days it fills up again.</li>
+      <li>Day turns to night every 6 minutes. At night hunters come for you away from the villages. Every 4th night is a <b>Blood Moon</b>: monsters keep coming until dawn.</li>
+      <li>Villages heal you when no monster is near. If you are knocked down, you get up at the last village or shrine you rested at.</li>
+      <li>The round map at the top right shows the land around you. Tap it (or the map button) for the <b>world map</b>: tap anywhere to put a pin and follow the gold arrow, or tap a lit shrine or a village you have visited to travel there.</li>
+      <li>Your journey saves itself in villages, at shrines, every minute, and when you quit. Choose Ninja Quest and tap <b>Continue journey</b> to carry on. Only one journey is kept at a time.</li>
+    </ul>
     <div class="foot"><button class="btn gold big" id="howtoClose">Got it</button></div>
   </div>
 </div>
 
 <div id="nSetup" class="screen" hidden>
   <div class="panel parch" style="width:min(860px,100%)">
-    <h2>Ninja Survival</h2>
-    <p class="nsIntro">Choose your ninja. The villagers farm, chop and build on their own, and monsters come for them in waves from three dark lairs. Keep the villagers alive for 20 waves. Run with the left thumb, cut with Strike, and use your ninja arts. Five arts are on your buttons; hold any button to swap it for one of all 26.</p>
+    <h2 id="nsTitle">Ninja Survival</h2>
+    <div id="nsCont" hidden><div><b id="nsContName"></b><span id="nsContInfo"></span></div><button class="btn gold big" id="nsContinue">Continue journey</button></div>
+    <p class="nsIntro" id="nsIntro">Choose your ninja. The villagers farm, chop and build on their own, and monsters come for them in waves from three dark lairs. Keep the villagers alive for 20 waves. Run with the left thumb, cut with Strike, and use your ninja arts. Five arts are on your buttons; hold any button to swap it for one of all 26.</p>
     <div class="opts">
       <div class="wide"><h4>Your ninja</h4><div id="nsHero"></div><p class="optNote" id="nsHeroInfo"></p></div>
       <div><h4>Difficulty</h4><div class="seg" id="nsDiff"></div><p class="optNote" id="nsDiffNote"></p></div>
-      <div><h4>Map type</h4><div class="seg" id="nsType"></div></div>
+      <div id="nsTypeBox"><h4>Map type</h4><div class="seg" id="nsType"></div></div>
     </div>
     <div class="foot">
       <button class="btn big" id="nsBack">Back</button>
@@ -5245,7 +5340,7 @@ const CONFIG = {
   },
   autosaveSeconds: 60,
   map: {
-    sizes: { small: 80, medium: 120, large: 160 },
+    sizes: { small: 80, medium: 120, large: 160, quest: 800 },
     sizeNames: { small: 'Small', medium: 'Medium', large: 'Large' },
     typeNames: { river: 'River', plains: 'Plains', lakes: 'Lakes', forest: 'Forest' },
     maxElevation: 3,
@@ -5694,8 +5789,10 @@ function factionsFor(setup, n) {
 function isMilitaryType(type) { return !!CONFIG.units[type] && type !== 'villager' && type !== 'monk' && type !== 'fishingBoat' && type !== 'transportShip'; }
 const RES_OF = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', fish: 'food', carcass: 'food' };
 /* ================================ MAP ================================ */
-const T = { DEEP: 0, SHALLOW: 1, SAND: 2, DIRT: 3, GRASS: 4, MEADOW: 5, DRYGRASS: 6, FOREST: 7, FARM: 8 };
-const T_COUNT = 9;
+const T = { DEEP: 0, SHALLOW: 1, SAND: 2, DIRT: 3, GRASS: 4, MEADOW: 5, DRYGRASS: 6, FOREST: 7, FARM: 8,
+  // the far lands of Ninja Quest
+  BOG: 9, MUD: 10, REDSAND: 11, REDROCK: 12, SNOW: 13, ICE: 14, ASH: 15, DUSK: 16 };
+const T_COUNT = 17;
 const TERRAIN = [
   { name: 'Deep water', water: true, walk: false },
   { name: 'Shallow water', water: true, walk: true },
@@ -5709,7 +5806,7 @@ const TERRAIN = [
 ];
 const DECOR = { FLOWER_Y: 0, FLOWER_W: 1, FLOWER_P: 2, TUFT: 3, ROCK: 4, MUSHROOM: 5, FERN: 6, REEDS: 7, LILY: 8, PEBBLES: 9, LOG: 10 };
 const DECOR_COUNT = 11;
-const SPECIES = { OAK: 0, PINE: 1, BIRCH: 2 };
+const SPECIES = { OAK: 0, PINE: 1, BIRCH: 2, SNOWPINE: 3, DEAD: 4, WILLOW: 5, ASHEN: 6 };
 
 class GameMap {
   constructor(N) {
@@ -6399,6 +6496,483 @@ function ensureLandRoutes(map, wat, ter, objects, objAt, starts) {
   }
   return { connected: false, carves };
 }
+/* ======================= NINJA QUEST · THE BIG WORLD ======================= */
+/* An 800 × 800 world built from one seed: the Green Valley in the middle and the
+   four far lands at its corners, with rivers, lakes, hills, roads between the
+   villages, shrines and monster lairs. The same seed always builds the same world,
+   so a saved journey only has to remember what you changed in it. */
+const QUEST = {
+  N: 800,
+  lands: [
+    { key: '', name: 'Green Valley', sub: 'Where your journey begins', lvl: 1, color: '#6f9a3c', mons: ['slime', 'slime', 'wolf'], big: ['bigSlime', 'alphaWolf'] },
+    { key: 'bog', name: 'Misty Swamp', sub: 'Mind your step in the fog', lvl: 2, color: '#5d6b3a', mons: ['slime', 'slime', 'bigSlime', 'wolf'], big: ['bigSlime', 'alphaWolf'] },
+    { key: 'dust', name: 'Red Canyon', sub: 'Sun, stone and sand', lvl: 3, color: '#c0683c', mons: ['wolf', 'wolf', 'slime', 'alphaWolf'], big: ['alphaWolf', 'golem'] },
+    { key: 'frost', name: 'Snowy Peaks', sub: 'The cold bites', lvl: 4, color: '#c8d6e6', mons: ['wolf', 'alphaWolf', 'slime', 'bigSlime'], big: ['alphaWolf', 'golem'] },
+    { key: 'ash', name: 'Shadow Lands', sub: 'Where the Hollow Mask waits', lvl: 5, color: '#6a4a86', mons: ['alphaWolf', 'bigSlime', 'wolf', 'slime'], big: ['golem', 'alphaWolf'] },
+  ],
+  villageNames: [
+    ['Hearthvale', 'Millbrook', 'Oakhollow', 'Ferncross', 'Briarwell'],
+    ['Reedmere', 'Bogwick', 'Mistfen'],
+    ['Redwater', 'Dustgate', 'Emberrock'],
+    ['Frosthold', 'Whitepine', 'Highcairn'],
+    ['Duskhaven', 'Last Light'],
+  ],
+  shrineNames: ['Shrine of the Morning Wind', 'Shrine of the Quiet Pool', 'Shrine of the Old Oak', 'Shrine of the Fox Spirit', 'Shrine of the Falling Leaf',
+    'Shrine of the Heron', 'Shrine of the Sunken Bell', 'Shrine of the Green Lantern', 'Shrine of the Mist Moth',
+    'Shrine of the Red Sun', 'Shrine of the Coyote', 'Shrine of the Stone Eye', 'Shrine of the Dry Wind',
+    'Shrine of the White Crane', 'Shrine of the Frozen Bell', 'Shrine of the Snow Hare', 'Shrine of the High Star',
+    'Shrine of the Last Ember', 'Shrine of the Pale Moon', 'Shrine of the Silent Raven', 'Shrine of the Hidden Door'],
+  shrinesPer: [5, 4, 4, 4, 4],
+  lairsPer: [28, 30, 30, 30, 34],
+  valleyR: 190,
+};
+
+/** Which land a tile is in: 0 the Green Valley in the middle; 1 swamp (left), 2 canyon (bottom), 3 peaks (top), 4 shadow lands (right). */
+function questLandAt(i, j, nW, N = QUEST.N) {
+  const c = N / 2, s = N / 800;
+  const wx = i - c + (fbm(nW, i / (110 * s), j / (110 * s), 3) - 0.5) * 170 * s;
+  const wy = j - c + (fbm(nW, i / (110 * s) + 40, j / (110 * s) + 40, 3) - 0.5) * 170 * s;
+  if (Math.hypot(wx, wy) < QUEST.valleyR * s) return 0;
+  const top = -wx - wy, right = wx - wy, bottom = wx + wy, left = -wx + wy;
+  const m = Math.max(top, right, bottom, left);
+  return m === left ? 1 : m === bottom ? 2 : m === top ? 3 : 4;
+}
+
+/** A river from A to B that winds, keeps clear of the villages and has fords along it. */
+function questRiver(map, wat, rng, noise, a, b, avoid, w0, w1) {
+  const N = map.N, L = Math.hypot(b.x - a.x, b.y - a.y), dx = (b.x - a.x) / L, dy = (b.y - a.y) / L, px = -dy, py = dx;
+  const n = Math.ceil(L / 0.5), off = rng.next() * 1000, amp = 46;
+  let pts = [];
+  for (let s = 0; s <= n; s++) {
+    const t = s / n, m = (fbm(noise, t * 5 + off, 3.3, 3) - 0.5) * 2.4 * amp * Math.sin(Math.PI * t);
+    pts.push([a.x + dx * L * t + px * m, a.y + dy * L * t + py * m]);
+  }
+  const push = () => {
+    for (const p of pts) for (const v of avoid) {
+      const ex = p[0] - v.x, ey = p[1] - v.y, d = Math.hypot(ex, ey);
+      if (d < v.r) { const k = v.r / (d || 0.01); p[0] = v.x + ex * k; p[1] = v.y + ey * k; }
+    }
+  };
+  for (let it = 0; it < 5; it++) { push(); pts = smoothPolyline(pts, 3); }
+  push();
+  const widths = pts.map((p, s) => lerp(w0, w1, clamp(fbm(noise, s * 0.02 + off, 7.1, 2) * 1.6 - 0.3, 0, 1)));
+  const id = map.bodies.length;
+  map.bodies.push({ id, kind: 'river', fords: 0 });
+  const fordEvery = 150, fordHalf = 4;    // in path steps (half a tile each)
+  for (let s = 0; s < pts.length; s++) {
+    const x = pts[s][0], y = pts[s][1], hw = widths[s] / 2;
+    const ford = s % fordEvery > fordEvery - 2 * fordHalf;
+    const a2 = pts[Math.max(0, s - 2)], b2 = pts[Math.min(pts.length - 1, s + 2)], fx = b2[0] - a2[0], fy = b2[1] - a2[1], fl = Math.hypot(fx, fy) || 1;
+    for (let j = Math.max(0, Math.floor(y - hw - 1)); j <= Math.min(N - 1, Math.ceil(y + hw + 1)); j++) {
+      for (let i = Math.max(0, Math.floor(x - hw - 1)); i <= Math.min(N - 1, Math.ceil(x + hw + 1)); i++) {
+        const d = Math.hypot(i + 0.5 - x, j + 0.5 - y) - hw;
+        if (d > 0) continue;
+        const k = j * N + i;
+        if (ford) { wat[k] = 1; map.ford[k] = 1; }
+        else if (!map.ford[k]) { const v = d <= -0.7 ? 2 : 1; if (v > wat[k]) wat[k] = v; }
+        map.waterId[k] = id; map.flowX[k] = fx / fl; map.flowY[k] = fy / fl;
+      }
+    }
+  }
+  map.bodies[id].fords = Math.floor(pts.length / fordEvery);
+  return pts;
+}
+
+/** Cheapest walk between two spots on a half-size grid: roads bend round lakes and hills, and cross rivers only where they must. */
+function questRoadPath(cost, G, a, b, heap) {
+  const S = 2, ax = clamp(Math.floor(a.x / S), 0, G - 1), ay = clamp(Math.floor(a.y / S), 0, G - 1), bx = clamp(Math.floor(b.x / S), 0, G - 1), by = clamp(Math.floor(b.y / S), 0, G - 1);
+  const g = new Float32Array(G * G).fill(1e9), from = new Int32Array(G * G).fill(-1), done = new Uint8Array(G * G);
+  const h = (k) => { const x = k % G, y = (k / G) | 0, ex = Math.abs(x - bx), ey = Math.abs(y - by); return Math.max(ex, ey) + 0.414 * Math.min(ex, ey); };
+  const start = ay * G + ax, goal = by * G + bx;
+  heap.clear(); g[start] = 0; heap.push(h(start), start);
+  const D = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+  while (heap.n) {
+    const k = heap.pop();
+    if (done[k]) continue;
+    done[k] = 1;
+    if (k === goal) break;
+    const x = k % G, y = (k / G) | 0;
+    for (const [ddx, ddy, w] of D) {
+      const nx = x + ddx, ny = y + ddy;
+      if (nx < 0 || ny < 0 || nx >= G || ny >= G) continue;
+      const nk = ny * G + nx;
+      if (done[nk]) continue;
+      const c = g[k] + w * (cost[k] + cost[nk]) * 0.5;
+      if (c < g[nk]) { g[nk] = c; from[nk] = k; heap.push(c + h(nk), nk); }
+    }
+  }
+  const out = [];
+  for (let k = goal; k >= 0; k = from[k]) { out.push([(k % G) * S + 1, ((k / G) | 0) * S + 1]); if (k === start) break; }
+  return out.reverse();
+}
+
+async function generateQuestMap(setup, progress = () => {}) {
+  const N = QUEST.N, NN = N * N, V = N + 1;
+  const rng = new RNG(setup.seed >>> 0);
+  const map = new GameMap(N);
+  const sd = Array.from({ length: 12 }, () => rng.int(1, 2147483646));
+  const nW = makeNoise(sd[0]), nH = makeNoise(sd[1]), nMoist = makeNoise(sd[2]), nForest = makeNoise(sd[3]), nDirt = makeNoise(sd[4]);
+  const nWob = makeNoise(sd[5]), nMesa = makeNoise(sd[6]), nSnow = makeNoise(sd[7]);
+  const inMap = (i, j) => i >= 0 && j >= 0 && i < N && j < N;
+
+  /* --- 1. the five lands --- */
+  const land = new Uint8Array(NN), ground = new Uint8Array(NN);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    land[j * N + i] = questLandAt(i, j, nW);
+    // the look of the ground mixes over a few tiles where two lands meet
+    const ji = i + (hash2(i, j, 81) - 0.5) * 9, jj = j + (hash2(i, j, 82) - 0.5) * 9;
+    ground[j * N + i] = questLandAt(ji, jj, nW);
+  }
+  const landOf = (x, y) => land[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)];
+  progress(0.08); await nextFrame();
+
+  /* --- 2. villages: where people still live --- */
+  const villages = [];
+  const startV = { x: 404, y: 412, land: 0, name: QUEST.villageNames[0][0], start: true };
+  villages.push(startV);
+  QUEST.villageNames.forEach((names, L) => {
+    for (let n = L === 0 ? 1 : 0; n < names.length; n++) {
+      let best = null, bs = -1;
+      for (let t = 0; t < 400; t++) {
+        const x = rng.range(50, N - 50), y = rng.range(50, N - 50);
+        if (landOf(x, y) !== L) continue;
+        // well inside its land, and far from every other village
+        let ok = true;
+        for (let a = 0; a < 8 && ok; a++) if (landOf(x + Math.cos(a * 0.785) * 22, y + Math.sin(a * 0.785) * 22) !== L) ok = false;
+        if (!ok) continue;
+        const d = Math.min(...villages.map((v) => Math.hypot(v.x - x, v.y - y)));
+        if (d > bs) { bs = d; best = { x, y }; }
+      }
+      if (best && bs > 60) villages.push({ x: Math.round(best.x), y: Math.round(best.y), land: L, name: names[n] });
+    }
+  });
+
+  /* --- 3. water: two rivers from the peaks, lakes, swamp pools and frozen lakes --- */
+  const wat = new Uint8Array(NN), frozen = new Uint8Array(NN);
+  const avoid = villages.map((v) => ({ x: v.x, y: v.y, r: 24 }));
+  const rivers = [
+    questRiver(map, wat, rng, nWob, { x: rng.range(110, 170), y: -10 }, { x: -10, y: rng.range(620, 700) }, avoid, 3, 6),
+    questRiver(map, wat, rng, nWob, { x: -10, y: rng.range(110, 170) }, { x: rng.range(620, 700), y: N + 10 }, avoid, 3, 6.5),
+    questRiver(map, wat, rng, nWob, { x: N + 10, y: rng.range(150, 260) }, { x: rng.range(520, 600), y: N + 10 }, avoid, 3, 5),
+  ];
+  const lakePlan = [[9, 4, 11], [70, 2, 7], [3, 3, 5], [12, 5, 10], [7, 5, 10]];
+  const lakes = [];
+  lakePlan.forEach(([count, r0, r1], L) => {
+    for (let n = 0, tries = 0; n < count && tries < count * 60; tries++) {
+      const R = rng.range(r0, r1), x = rng.range(R + 20, N - R - 20), y = rng.range(R + 20, N - R - 20);
+      if (landOf(x, y) !== L) continue;
+      if (villages.some((v) => Math.hypot(v.x - x, v.y - y) < R + 16)) continue;
+      if (lakes.some((l) => Math.hypot(l.x - x, l.y - y) < l.r + R + 4)) continue;
+      stampLake(map, wat, rng, nWob, x, y, R);
+      lakes.push({ x, y, r: R }); n++;
+    }
+  });
+  // swamp pools are shallow; the lakes and rivers of the peaks are frozen hard enough to walk on
+  for (let k = 0; k < NN; k++) {
+    if (!wat[k]) continue;
+    if (land[k] === 1 && wat[k] === 2 && hash2(k % N, (k / N) | 0, 5) < 0.75) wat[k] = 1;
+    if (land[k] === 3) { frozen[k] = 1; wat[k] = 0; map.ford[k] = 0; map.waterId[k] = -1; }
+  }
+  const distW = waterDistance(N, wat);
+  progress(0.2); await nextFrame();
+
+  /* --- 4. hills: gentle in the valley, flat in the swamp, mesas in the canyon, high in the peaks --- */
+  const amp = [1.0, 0.28, 1.15, 1.9, 1.15];
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+    const L = landOf(i, j);
+    let h = 3.3 * amp[L] * clamp((fbm(nH, i / 21, j / 21, 4) - 0.5) / 0.28, 0, 1);
+    if (L === 2 && fbm(nMesa, i / 26, j / 26, 3) > 0.6) h = Math.max(h, 3);
+    if (L === 3) h += 0.6;
+    let dw = 255;
+    for (let tj = j - 1; tj <= j; tj++) for (let ti = i - 1; ti <= i; ti++) if (inMap(ti, tj)) { const k = tj * N + ti; dw = Math.min(dw, frozen[k] ? 0 : distW[k]); }
+    h = Math.min(h, Math.max(0, (dw - 1) * 0.85));
+    h = Math.min(h, Math.min(i, j, N - i, N - j) * 0.6);
+    map.hv[j * V + i] = clamp(Math.round(h), 0, CONFIG.map.maxElevation);
+  }
+  for (let k = 0; k < NN; k++) {
+    if (!wat[k] && !frozen[k]) continue;
+    const i = k % N, j = (k / N) | 0;
+    map.hv[j * V + i] = map.hv[j * V + i + 1] = map.hv[(j + 1) * V + i] = map.hv[(j + 1) * V + i + 1] = 0;
+  }
+  const flatten = (cx, cy, r) => {
+    let m = 9;
+    for (let j = Math.round(cy - r); j <= Math.round(cy + r); j++) for (let i = Math.round(cx - r); i <= Math.round(cx + r); i++) if (inMap(i, j)) m = Math.min(m, map.hv[j * V + i]);
+    for (let j = Math.round(cy - r); j <= Math.round(cy + r); j++) for (let i = Math.round(cx - r); i <= Math.round(cx + r); i++) if (inMap(i, j)) map.hv[j * V + i] = m;
+  };
+  enforceSlopes(map.hv, V);
+  for (const v of villages) flatten(v.x, v.y, 10);
+  enforceSlopes(map.hv, V);
+  progress(0.3); await nextFrame();
+
+  /* --- 5. roads between the villages --- */
+  const G = N / 2, cost = new Float32Array(G * G), heap = new MinHeap(1 << 16);
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+    const i = x * 2, j = y * 2, k = j * N + i;
+    let c = 1;
+    if (wat[k] === 2) c = 26; else if (wat[k] === 1) c = map.ford[k] ? 1.5 : 7;
+    const h0 = map.hv[j * V + i], h1 = map.hv[Math.min(N, j + 2) * V + Math.min(N, i + 2)];
+    c += Math.abs(h1 - h0) * 3 + h0 * 0.3;
+    if (Math.min(i, j, N - i, N - j) < 24) c += 20;
+    cost[y * G + x] = c;
+  }
+  // a tree of roads reaching every village, plus a few extra so there are loops
+  const edges = [], inTree = [0];
+  while (inTree.length < villages.length) {
+    let best = null;
+    for (const a of inTree) villages.forEach((v, b) => {
+      if (inTree.includes(b)) return;
+      const d = Math.hypot(v.x - villages[a].x, v.y - villages[a].y);
+      if (!best || d < best.d) best = { a, b, d };
+    });
+    edges.push(best); inTree.push(best.b);
+  }
+  for (let extra = 0; extra < 4; extra++) {
+    let best = null;
+    villages.forEach((va, a) => villages.forEach((vb, b) => {
+      if (b <= a || edges.some((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))) return;
+      const d = Math.hypot(va.x - vb.x, va.y - vb.y);
+      if (d < 260 && (!best || d < best.d)) best = { a, b, d };
+    }));
+    if (best) edges.push(best);
+  }
+  const road = new Uint8Array(NN), roads = [];
+  for (const e of edges) {
+    const path = questRoadPath(cost, G, villages[e.a], villages[e.b], heap);
+    let pts = smoothPolyline(path, 2);
+    roads.push(pts.filter((p, q) => q % 3 === 0 || q === pts.length - 1));
+    for (let q = 0; q < pts.length - 1; q++) {
+      const [x0, y0] = pts[q], [x1, y1] = pts[q + 1], steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
+      for (let s = 0; s <= steps; s++) {
+        const x = lerp(x0, x1, s / steps), y = lerp(y0, y1, s / steps);
+        for (let j = Math.floor(y - 1.2); j <= Math.ceil(y + 1.2); j++) for (let i = Math.floor(x - 1.2); i <= Math.ceil(x + 1.2); i++) {
+          if (!inMap(i, j) || Math.hypot(i + 0.5 - x, j + 0.5 - y) > 1.15) continue;
+          const k = j * N + i;
+          road[k] = 1;
+          // where the road meets water there is a ford
+          if (wat[k]) { wat[k] = 1; map.ford[k] = 1; }
+        }
+      }
+    }
+    // keep cost low along existing roads so later ones join them
+    for (const [x, y] of path) { const gx = clamp(Math.floor(x / 2), 0, G - 1), gy = clamp(Math.floor(y / 2), 0, G - 1); cost[gy * G + gx] = Math.min(cost[gy * G + gx], 0.6); }
+  }
+  // a road ends at the edge of the village yard
+  for (const v of villages) for (let j = v.y - 6; j <= v.y + 6; j++) for (let i = v.x - 6; i <= v.x + 6; i++) if (inMap(i, j) && Math.hypot(i + 0.5 - v.x, j + 0.5 - v.y) < 5.5) road[j * N + i] = 0;
+  progress(0.45); await nextFrame();
+
+  /* --- 6. ground cover --- */
+  const ter = map.terrain;
+  const tileH = (i, j) => (map.hv[j * V + i] + map.hv[j * V + i + 1] + map.hv[(j + 1) * V + i] + map.hv[(j + 1) * V + i + 1]) / 4;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i, L = ground[k], m = fbm(nMoist, i / 24, j / 24, 3), dn = fbm(nDirt, i / 7, j / 7, 3);
+    if (wat[k] === 2) { ter[k] = T.DEEP; continue; }
+    if (wat[k] === 1) { ter[k] = T.SHALLOW; continue; }
+    if (frozen[k]) { ter[k] = T.ICE; continue; }
+    const shore = distW[k] <= 1 || (distW[k] === 2 && nWob(i * 0.4, j * 0.4) > 0.55);
+    const h = tileH(i, j);
+    let t;
+    if (L === 0) { t = shore ? T.SAND : m < 0.42 ? T.DRYGRASS : m > 0.6 ? T.MEADOW : T.GRASS; if (dn > 0.74) t = T.DIRT; }
+    else if (L === 1) t = shore || m > 0.62 ? T.MUD : T.BOG;
+    else if (L === 2) { t = shore ? T.SAND : h >= 2 || dn > 0.7 ? T.REDROCK : T.REDSAND; if (!shore && h < 1 && m > 0.68) t = T.DRYGRASS; }
+    else if (L === 3) t = h >= 1 || fbm(nSnow, i / 9, j / 9, 2) > 0.38 ? T.SNOW : m > 0.5 ? T.MEADOW : T.GRASS;
+    else t = shore ? T.ASH : m > 0.5 ? T.DUSK : T.ASH;
+    ter[k] = t;
+    if (road[k]) ter[k] = L === 4 ? T.ASH : T.DIRT;
+  }
+  // trampled yards in the villages
+  for (const v of villages) {
+    for (let j = v.y - 9; j <= v.y + 9; j++) for (let i = v.x - 9; i <= v.x + 9; i++) {
+      if (!inMap(i, j)) continue;
+      const k = j * N + i;
+      if (ter[k] <= T.SHALLOW) continue;
+      if (Math.hypot(i + 0.5 - v.x, j + 0.5 - v.y) < 4.2 + nDirt(i * 0.6, j * 0.6) * 2.6) ter[k] = T.DIRT;
+    }
+  }
+  progress(0.55); await nextFrame();
+
+  /* --- 7. objects: village buildings, shrines, lairs --- */
+  const objects = [], occ = new Uint8Array(NN), keep = new Uint8Array(NN);   // keep: no trees or rocks here
+  const mark = (arr, cx, cy, r) => { for (let j = Math.floor(cy - r); j <= Math.ceil(cy + r); j++) for (let i = Math.floor(cx - r); i <= Math.ceil(cx + r); i++) if (inMap(i, j) && Math.hypot(i + 0.5 - cx, j + 0.5 - cy) <= r) arr[j * N + i] = 1; };
+  for (let k = 0; k < NN; k++) if (road[k]) keep[k] = 1;
+  const free = (i, j, w, h) => {
+    for (let b = j - 1; b <= j + h; b++) for (let a = i - 1; a <= i + w; a++) { if (!inMap(a, b)) return false; const k = b * N + a; if (occ[k] || wat[k] || frozen[k] || (road[k] && a >= i && a < i + w && b >= j && b < j + h)) return false; }
+    const h0 = map.hv[j * V + i];
+    for (let b = j; b <= j + h; b++) for (let a = i; a <= i + w; a++) if (map.hv[b * V + a] !== h0) return false;
+    return true;
+  };
+  const putB = (type, i, j) => {
+    const [w, h] = CONFIG.buildings[type].size;
+    for (let b = j; b < j + h; b++) for (let a = i; a < i + w; a++) occ[b * N + a] = 1;
+    objects.push({ type: 'building', b: type, i, j });
+  };
+  villages.forEach((v, n) => {
+    mark(keep, v.x, v.y, 13);
+    const plan = v.start ? ['townHall', 'house', 'house', 'house', 'mill', 'farm', 'farm'] : ['house', 'house', 'house', 'mill', 'farm'];
+    if (!v.start && hash2(n, 3, 17) < 0.6) plan.push('house');
+    if (!v.start && hash2(n, 4, 17) < 0.5) plan.push(hash2(n, 5, 17) < 0.5 ? 'blacksmith' : 'lumberCamp');
+    v.buildings = [];
+    plan.forEach((type, q) => {
+      const [w, h] = CONFIG.buildings[type].size;
+      for (let t = 0; t < 80; t++) {
+        const a = (q / plan.length) * TAU + hash2(n, q, 8) * 0.5 + t * 0.37, r = type === 'townHall' ? 0 : (type === 'farm' ? 7.5 : 5) + (t % 5) * 0.8;
+        const i = Math.round(v.x + Math.cos(a) * r - w / 2), j = Math.round(v.y + Math.sin(a) * r - h / 2);
+        if (type === 'townHall' ? free(i, j, w, h) || t > 70 : free(i, j, w, h)) { putB(type, i, j); v.buildings.push(type); break; }
+      }
+    });
+  });
+  // shrines: quiet places a little off the roads
+  const shrines = [], lairs = [];
+  let sn = 0;
+  QUEST.shrinesPer.forEach((count, L) => {
+    for (let n = 0, tries = 0; n < count && tries < 3000; tries++) {
+      const x = rng.int(40, N - 40), y = rng.int(40, N - 40), k = y * N + x;
+      if (land[k] !== L || wat[k] || frozen[k] || road[k] || occ[k]) continue;
+      if (villages.some((v) => Math.hypot(v.x - x, v.y - y) < 40)) continue;
+      if (shrines.some((s) => Math.hypot(s.x - x, s.y - y) < 70)) continue;
+      flatten(x, y, 2);
+      shrines.push({ id: shrines.length, x: x + 0.5, y: y + 0.5, i: x, j: y, land: L, name: QUEST.shrineNames[sn++ % QUEST.shrineNames.length] });
+      mark(keep, x + 0.5, y + 0.5, 4); occ[k] = 1;
+      n++;
+    }
+  });
+  // lairs: where the monsters sleep, more of them the further you go
+  QUEST.lairsPer.forEach((count, L) => {
+    for (let n = 0, tries = 0; n < count && tries < 6000; tries++) {
+      const x = rng.int(30, N - 30), y = rng.int(30, N - 30), k = y * N + x;
+      if (land[k] !== L || occ[k]) continue;
+      let open = true;
+      for (let b = -2; b <= 2 && open; b++) for (let a = -2; a <= 2; a++) { const kk = (y + b) * N + x + a; if (wat[kk] || frozen[kk] || road[kk]) { open = false; break; } }
+      if (!open) continue;
+      if (villages.some((v) => Math.hypot(v.x - x, v.y - y) < (v.start ? 55 : 38))) continue;
+      if (shrines.some((s) => Math.hypot(s.x - x, s.y - y) < 18)) continue;
+      if (lairs.some((l) => Math.hypot(l.x - x, l.y - y) < 26)) continue;
+      // deeper into a land, and further from the middle of the world, the lairs grow stronger
+      const far = clamp((Math.hypot(x - N / 2, y - N / 2) - (L ? QUEST.valleyR : 0)) / 230, 0, 1);
+      flatten(x, y, 2);
+      lairs.push({ id: lairs.length, x: x + 0.5, y: y + 0.5, land: L, lvl: QUEST.lands[L].lvl + far * 0.9, seed: hash2(x, y, 3) });
+      mark(keep, x + 0.5, y + 0.5, 3.5); occ[k] = 1;
+      n++;
+    }
+  });
+  enforceSlopes(map.hv, V);
+  computeLighting(map);
+  progress(0.65); await nextFrame();
+
+  /* --- 8. trees, rocks, bushes and deer --- */
+  const objAt = new Uint8Array(NN);
+  const treeOk = (i, j) => { const k = j * N + i; return !wat[k] && !frozen[k] && !keep[k] && !occ[k] && !objAt[k] && ter[k] !== T.DIRT && i > 2 && j > 2 && i < N - 3 && j < N - 3; };
+  const forestCut = [0.6, 0.6, 0.78, 0.56, 0.62];        // how much of each land is woods (higher: less)
+  const scatter = [0.02, 0.03, 0.006, 0.02, 0.025];
+  const speciesFor = (L, i, j) => {
+    const r = hash2(i, j, 41);
+    if (L === 0) return fbm(nForest, i / 40 + 9, j / 40, 2) > 0.55 ? SPECIES.PINE : r < 0.22 ? SPECIES.BIRCH : SPECIES.OAK;
+    if (L === 1) return r < 0.62 ? SPECIES.WILLOW : SPECIES.DEAD;
+    if (L === 2) return SPECIES.DEAD;
+    if (L === 3) return r < 0.85 ? SPECIES.SNOWPINE : SPECIES.PINE;
+    return SPECIES.ASHEN;
+  };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i, L = ground[k];
+    if (!treeOk(i, j)) continue;
+    const f = fbm(nForest, i / 11, j / 11, 4) * 0.85 + nForest(i * 0.45 + 50, j * 0.45) * 0.15;
+    const r = hash2(i, j, 44);
+    let tree = false;
+    if (f > forestCut[L]) { tree = r < 0.62 + (f - forestCut[L]) * 2; if (tree && ter[k] !== T.SNOW && ter[k] !== T.ASH && ter[k] !== T.REDROCK) ter[k] = L === 0 ? T.FOREST : ter[k]; }
+    else if (r < scatter[L]) tree = true;
+    if (!tree) continue;
+    objAt[k] = 1;
+    objects.push({ type: 'tree', i, j, v: speciesFor(L, i, j) * 8 + Math.floor(hash2(i, j, 5) * 8) });
+  }
+  // rock piles in the canyon and the peaks, a few gold seams, berry bushes in the valley and the swamp
+  const clumps = [['stone', 2, 160, 3], ['stone', 3, 90, 3], ['gold', 2, 40, 3], ['gold', 3, 25, 3], ['stone', 4, 50, 2], ['berry', 0, 60, 4], ['berry', 1, 30, 3], ['stone', 0, 30, 2]];
+  for (const [type, L, count, size] of clumps) {
+    for (let n = 0, tries = 0; n < count && tries < count * 40; tries++) {
+      const cx = rng.int(20, N - 20), cy = rng.int(20, N - 20);
+      if (land[cy * N + cx] !== L) continue;
+      let placed = 0;
+      for (let q = 0; q < size * 3 && placed < size; q++) {
+        const i = cx + rng.int(-2, 2), j = cy + rng.int(-2, 2);
+        if (!inMap(i, j) || !treeOk(i, j)) continue;
+        objAt[j * N + i] = 1; objects.push({ type, i, j, v: Math.floor(hash2(i, j, 9) * 8) }); placed++;
+      }
+      if (placed) n++;
+    }
+  }
+  {
+    const arng = new RNG(((setup.seed >>> 0) ^ 0x5bd1e995) >>> 0);
+    for (let herds = 0, tries = 0; herds < 70 && tries < 4000; tries++) {
+      const cx = arng.int(30, N - 30), cy = arng.int(30, N - 30), L = land[cy * N + cx];
+      if (L !== 0 && L !== 3) continue;
+      let placed = 0;
+      for (let q = 0; q < 12 && placed < 3; q++) {
+        const i = cx + arng.int(-2, 2), j = cy + arng.int(-2, 2);
+        if (!inMap(i, j) || !treeOk(i, j)) continue;
+        objAt[j * N + i] = 1;
+        objects.push({ type: 'deer', i, j, x: i + 0.3 + arng.next() * 0.4, y: j + 0.3 + arng.next() * 0.4, v: arng.int(0, 7) }); placed++;
+      }
+      if (placed) herds++;
+    }
+  }
+  for (const s of shrines) objects.push({ type: 'shrine', i: s.i, j: s.j, id: s.id });
+  progress(0.78); await nextFrame();
+
+  /* --- 9. small things painted into the ground --- */
+  const deco = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i, t = ter[k], r = hash2(i, j, 63);
+    if (objAt[k] || occ[k]) continue;
+    let kind = -1;
+    if (t === T.GRASS || t === T.MEADOW) {
+      const fl = t === T.MEADOW ? 0.08 : 0.045;
+      if (r < fl) kind = [DECOR.FLOWER_Y, DECOR.FLOWER_W, DECOR.FLOWER_P][Math.floor(hash2(i, j, 64) * 3)];
+      else if (r < fl + 0.08) kind = DECOR.TUFT; else if (r < fl + 0.095) kind = DECOR.ROCK;
+    } else if (t === T.DRYGRASS) { if (r < 0.12) kind = DECOR.TUFT; else if (r < 0.14) kind = DECOR.ROCK; }
+    else if (t === T.DIRT) { if (r < 0.05) kind = DECOR.PEBBLES; }
+    else if (t === T.FOREST) { if (r < 0.12) kind = DECOR.FERN; else if (r < 0.16) kind = DECOR.MUSHROOM; else if (r < 0.17) kind = DECOR.LOG; }
+    else if (t === T.BOG) { if (r < 0.1) kind = DECOR.TUFT; else if (r < 0.15) kind = DECOR.MUSHROOM; else if (r < 0.2 && distW[k] <= 3) kind = DECOR.REEDS; else if (r < 0.21) kind = DECOR.LOG; }
+    else if (t === T.MUD) { if (r < 0.2 && distW[k] <= 2) kind = DECOR.REEDS; else if (r < 0.24) kind = DECOR.PEBBLES; }
+    else if (t === T.REDSAND || t === T.REDROCK) { if (r < 0.05) kind = DECOR.PEBBLES; else if (r < 0.075) kind = DECOR.ROCK; }
+    else if (t === T.SNOW) { if (r < 0.02) kind = DECOR.ROCK; }
+    else if (t === T.ASH || t === T.DUSK) { if (r < 0.04) kind = DECOR.ROCK; else if (r < 0.07) kind = DECOR.PEBBLES; }
+    else if (t === T.SAND) { if (r < 0.12 && distW[k] <= 1) kind = DECOR.REEDS; else if (r < 0.16) kind = DECOR.PEBBLES; }
+    else if (t === T.SHALLOW) {
+      const lake = map.waterId[k] >= 0 && map.bodies[map.waterId[k]].kind === 'lake';
+      if (!map.ford[k] && distW[k] === 0 && land[k] === 1 && r < 0.3) kind = DECOR.LILY;
+      else if (lake && r < 0.2) kind = DECOR.LILY;
+    }
+    if (kind < 0) continue;
+    deco.push([k, i + 0.2 + hash2(i, j, 65) * 0.6, j + 0.2 + hash2(i, j, 66) * 0.6, kind, Math.floor(hash2(i, j, 67) * 3)]);
+  }
+  map.decorX = new Float32Array(deco.length); map.decorY = new Float32Array(deco.length);
+  map.decorKind = new Uint8Array(deco.length); map.decorVar = new Uint8Array(deco.length);
+  {
+    let di = 0;
+    for (let k = 0; k <= NN; k++) {
+      map.decorStart[k] = di;
+      while (di < deco.length && deco[di][0] === k) { map.decorX[di] = deco[di][1]; map.decorY[di] = deco[di][2]; map.decorKind[di] = deco[di][3]; map.decorVar[di] = deco[di][4]; di++; }
+    }
+  }
+  progress(0.86); await nextFrame();
+
+  /* --- 10. bookkeeping --- */
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i, t = ter[k];
+    let u = 1;
+    for (let dj = -1; dj <= 1 && u; dj++) for (let dx = -1; dx <= 1; dx++) {
+      const ni = clamp(i + dx, 0, N - 1), nj = clamp(j + dj, 0, N - 1);
+      if (ter[nj * N + ni] !== t) { u = 0; break; }
+    }
+    map.uniform[k] = u;
+  }
+  // the village is yours; the monsters' side has no home on the map (a far corner stands in for it)
+  map.starts = [{ x: startV.x, y: startV.y, angle: 0 }, { x: N - 40, y: 40, angle: 0 }];
+  objects.forEach((o) => { if (o.type === 'building' && o.b === 'townHall') o.owner = 0; });
+  map.quest = { land, villages, shrines, lairs, roads, road, rivers: rivers.map((r) => r.filter((p, q) => q % 8 === 0)), start: startV };
+  const count = (t) => objects.filter((o) => o.type === t).length;
+  Object.assign(map.stats, { size: N, type: 'quest', players: 2, trees: count('tree'), villages: villages.length, shrines: shrines.length, lairs: lairs.length, decor: deco.length, roads: roads.length });
+  progress(0.9);
+  return { map, objects };
+}
 /* =============================== CAMERA ============================== */
 /** World pixels: sx = (x - y) * 32, sy = (x + y) * 16 - elevation * 16. */
 function isoProject(x, y, h) { return [(x - y) * 32, (x + y) * 16 - h * 16]; }
@@ -6457,7 +7031,7 @@ function pickGround(map, wx, wy) {
 }
 
 /* ============================== ENTITIES ============================= */
-const KIND = { TREE: 1, GOLD: 2, STONE: 3, BERRY: 4, FISH: 5, BUILDING: 10, UNIT: 20 };
+const KIND = { TREE: 1, GOLD: 2, STONE: 3, BERRY: 4, FISH: 5, BUILDING: 10, UNIT: 20, QUEST: 30 };
 const RES_KIND = { tree: KIND.TREE, gold: KIND.GOLD, stone: KIND.STONE, berry: KIND.BERRY, fish: KIND.FISH };
 
 class Entity {
@@ -6509,6 +7083,8 @@ class World {
     for (const o of objects) {
       // in Ninja Survival only your own village stands; the other start yards are left empty
       if (o.type === 'townHall') { if (!ninja || o.owner === 0) this.addBuilding('townHall', o.i, o.j, o.owner); }
+      else if (o.type === 'building') this.addBuilding(o.b, o.i, o.j, 0);           // the villages of Ninja Quest
+      else if (o.type === 'shrine') this.register(new Entity({ kind: KIND.QUEST, type: 'shrine', i: o.i, j: o.j, x: o.i + 0.5, y: o.j + 0.5, shrine: o.id }));
       else if (CONFIG.animals[o.type]) animals.push(o);
       else this.addResource(o.type, o.i, o.j, o.v);
     }
@@ -6517,7 +7093,8 @@ class World {
     Nav.init(map);
     for (const a of animals) this.addUnit(a.type, -1, a.x, a.y, { variant: a.v, dir: a.v });
     this.spawnStartUnits();
-    if (ninja) Ninja.setup(this);
+    if (ninja && setup.quest) Quest.setup(this);
+    else if (ninja) Ninja.setup(this);
     Fog.attach(this);
     // rival stewards run only in a game being played (not behind the main menu)
     this.aiOn = false;
@@ -7047,12 +7624,13 @@ const Sim = {
     for (let q = 0; q < units.length; q++) { const u = units[q]; u.px = u.x; u.py = u.y; u.vx = u.vy = 0; u.ox = u.oy = 0; }
     this.buildGrid(world);
     if (world.ninja) Ninja.step(world);
-    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.think(world, u); }
+    // on the big quest world, people and animals far from the ninja doze until he comes near
+    for (let q = 0; q < units.length; q++) { const u = units[q]; if (u.zz) continue; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.think(world, u); }
     Nav.who = -1; Nav.L = Nav.land;
     Build.step(world);
     AI.step(world);
     this.separate(world);
-    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.integrate(world, u); }
+    for (let q = 0; q < units.length; q++) { const u = units[q]; if (u.zz) continue; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.integrate(world, u); }
     Nav.who = -1; Nav.L = Nav.land;
     Ships.step(world);
     this.updateShots(world);
@@ -9040,6 +9618,9 @@ const Fog = {
     if (world !== this.w) return;
     const N = this.N, P = this.vis.length;
     const all = this.mode === 'visible';
+    // with everything in view nothing changes after the first time, which matters on the big quest world
+    if (all && this.allDone === world) { for (const b of world.buildings) if (!b.dead) b.seen = (1 << P) - 1; return; }
+    if (all) this.allDone = world;
     for (let p = 0; p < P; p++) this.vis[p].fill(all ? 1 : 0);
     if (!all) for (const u of world.units) {
       if (u.gone || u.dead || u.owner < 0 || u.inside >= 0 || u.state === 'dying' || u.carcass) continue;
@@ -11102,6 +11683,7 @@ const Ninja = {
     if (N.shake > 0) N.shake = Math.max(0, N.shake - DT * 14);
     NinjaSkills.step(world);
     if (N.over || Game.state !== 'play' || world !== Game.world) return;
+    if (N.quest) { Quest.step(world); return; }        // Ninja Quest: the big world has its own rules
     if (N.phase === 'prep' || N.phase === 'gap') {
       N.t -= DT;
       if (N.t <= 0) this.startWave(world);
@@ -11304,8 +11886,9 @@ const Ninja = {
       N.kills++;
       N.ki = Math.min(CONFIG.ninja.kiMax, N.ki + CONFIG.ninja.kiPerKill * (def.boss ? 10 : 1));
       if (def.splits && !N.over) for (let k = 0; k < def.splits; k++) {
-        const c = this.spawn(world, 'slime', { x: u.x + (k ? 0.3 : -0.3), y: u.y + (k ? -0.2 : 0.2) });
-        c.hp = c.maxHp = Math.round(c.maxHp * 0.7);
+        const at = { x: u.x + (k ? 0.3 : -0.3), y: u.y + (k ? -0.2 : 0.2) };
+        const c = world.quest ? Quest.spawn(world, 'slime', Object.assign(at, { lvl: u.qlvl || 1 }), { hunt: u.hunt, blood: u.blood, lair: u.lair }) : this.spawn(world, 'slime', at);
+        if (c) c.hp = c.maxHp = Math.round(c.maxHp * 0.7);
       }
       if (def.boss) {
         N.fx.push({ kind: 'bossDown', x: u.x, y: u.y, t: 0, life: 1.4 });
@@ -11460,7 +12043,7 @@ const Ninja = {
     N.downs++;
     NinjaSkills.heroDown(world, u);
     Sound.play('dieSoldier');
-    UI.msg(`${N.name} is down! Back at the Town Hall in ${C.respawnSeconds} seconds.`, 3600);
+    if (!N.quest) UI.msg(`${N.name} is down! Back at the Town Hall in ${C.respawnSeconds} seconds.`, 3600);
   },
   respawn(world, u) {
     const pl = world.players[0], th = pl.townHall >= 0 ? world.entities[pl.townHall] : null;
@@ -12127,6 +12710,536 @@ const NinjaSkills = (() => {
   };
   return S;
 })();
+/* ============================== NINJA QUEST · THE RULES ============================== */
+/* The ninja roams the big world. Lairs wake when he comes near and their monsters
+   sleep again when he leaves; villages heal him and keep his journey; shrines refill
+   his Ki, teach him an art the first time and let him travel back to them. Day turns
+   to night, nights bring hunters, and every fourth night the Blood Moon rises. */
+const QCFG = {
+  dayLen: 360,                       // seconds for a whole day: dawn, day, dusk and night
+  dawn: 30, dusk: 270, night: 300,   // when each part of the day begins (seconds into the day)
+  startAt: 45,                       // a journey begins on a bright morning
+  bloodEvery: 4,                     // every fourth night is a Blood Moon
+  wake: 16, sleep: 48,               // a lair wakes when you come this close, and sleeps when you are this far
+  zzFar: 66,                         // people and animals further away than this doze
+  refillDays: 3,                     // a cleared lair fills up again after this many days
+  heroHp: { easy: 900, normal: 760, hard: 620 },
+  startArts: ['blazingSun', 'shurikenFan', 'shadowStep', 'healingLotus', 'thunderPalm'],
+  rareArts: ['shadowTwins', 'dreamMist', 'spiritColossus', 'thousandArm', 'waterDragon', 'fallingStar', 'guardianDome', 'mindLift'],
+  autosave: 60,                      // seconds between saves while playing
+  villageR: 11, shrineR: 2.4,
+  exploreCell: 4, exploreR: 30,
+};
+
+const Quest = {
+  on(world) { return !!world && !!world.quest; },
+
+  /* ---------------------------------------------------------------- a new journey */
+  setup(world) {
+    const map = world.map, Q = map.quest, pl = world.players[0];
+    Object.assign(pl.res, { food: 99999, wood: 99999, gold: 0, stone: 0 });
+    const th = world.entities[pl.townHall];
+    const look = N3.LOOKS[world.setup.hero] ? world.setup.hero : 0, base = look ? `L${look}` : '';
+    const at = Ninja.spotNear(th.x + 2.6, th.y + 2.6, 6) || { x: th.x + 2.6, y: th.y + 2.6 };
+    const hero = world.addUnit('ninja', 0, at.x, at.y, { d3: 'ninja', variant: base, dir: 1, ang: Math.PI / 4, act: null, combo: 0, comboT: 0, runPh: 0, down: 0, safe: 0 });
+    hero.hp = hero.maxHp = QCFG.heroHp[world.setup.difficulty] || QCFG.heroHp.normal;
+    hero.stance = 'passive';
+    world.ninja = {
+      quest: true, wave: 0, phase: 'quest', t: 0, queue: [], spawnT: 0, spawnN: 0, alive: 0, boss: -1, over: false,
+      look, name: N3.LOOKS[look].name, base, kills: 0, lost: 0, downs: 0, startTick: 0, hero: hero.id, ki: CONFIG.ninja.kiStart, cd: {}, fx: [], nums: [], sk: [], shades: [], used: 0, shake: 0,
+      lairs: [], vills: [], bosses: [], alertAt: -1e9, alert: null, slots: QCFG.startArts.slice(), known: QCFG.startArts.slice(), people: 0,
+    };
+    const ex = Math.ceil(map.N / QCFG.exploreCell);
+    world.quest = {
+      time: QCFG.startAt, day: 1, played: 0, saveT: 0,
+      lairs: Q.lairs.map(() => ({ awake: false, left: -1, cleared: 0, ids: [] })),
+      shrines: Q.shrines.map(() => false), villages: Q.villages.map((v) => !!v.start),
+      rest: { kind: 'village', id: 0 }, landsSeen: [true, false, false, false, false], land: 0, village: 0, shrine: -1,
+      explored: new Uint8Array(ex * ex), exN: ex, scrolls: 0, cleared: 0, blood: { on: false, night: 0, kills: 0, fell: false, nextT: 0 },
+      huntT: 20, msgs: {},
+    };
+    // a few people in every village: they potter about their yard
+    Q.villages.forEach((v, n) => {
+      const count = v.start ? 3 : 3 + Math.floor(hash2(n, 9, 2) * 2);
+      for (let q = 0; q < count; q++) {
+        const a = hash2(n, q, 31) * TAU, r = 2.5 + hash2(n, q, 32) * 3;
+        const p = Ninja.spotNear(v.x + Math.cos(a) * r, v.y + Math.sin(a) * r, 6);
+        if (!p) continue;
+        const h = hash2(n, q, 33);
+        const u = world.addUnit('villager', 0, p.x, p.y, { sex: h < 0.5 ? 0 : 1, look: Math.floor(h * 97) % 4, dir: Math.floor(h * 8) });
+        u.home = { x: v.x, y: v.y }; u.village = n; u.potterT = hash2(n, q, 34) * 6;
+      }
+    });
+    this.explore(world, hero.x, hero.y);
+  },
+
+  /* ---------------------------------------------------------------- the time of day */
+  /** 0 = noon light … 1 = darkest night, the colour of the light, and whether the Blood Moon is up. */
+  sky(world) {
+    const W = world.quest, t = W.time % QCFG.dayLen, C = QCFG;
+    let dark, tint;
+    if (t < C.dawn) { const f = t / C.dawn; dark = 1 - f; tint = 'dawn'; }
+    else if (t < C.dusk) { dark = 0; tint = 'day'; }
+    else if (t < C.night) { dark = (t - C.dusk) / (C.night - C.dusk); tint = 'dusk'; }
+    else { dark = 1; tint = 'night'; }
+    return { t, dark, tint, blood: W.blood.on, night: t >= C.night || t < C.dawn };
+  },
+  /** The name of the time of day for the clock. */
+  dayPart(world) {
+    const t = world.quest.time % QCFG.dayLen, C = QCFG;
+    if (t < C.dawn) return 'Dawn';
+    if (t < 120) return 'Morning';
+    if (t < 200) return 'Midday';
+    if (t < C.dusk) return 'Afternoon';
+    if (t < C.night) return 'Dusk';
+    return 'Night';
+  },
+  nightNo(world) { return Math.floor((world.quest.time - QCFG.night) / QCFG.dayLen) + 1; },   // the night that began most recently
+
+  /* ---------------------------------------------------------------- every tick */
+  step(world) {
+    const W = world.quest, N = world.ninja, Q = world.map.quest, hero = Ninja.hero(world);
+    if (!hero) return;
+    const before = W.time % QCFG.dayLen;
+    W.time += DT; W.played += DT;
+    const now = W.time % QCFG.dayLen;
+    if (now < before) this.newDay(world);
+    if (before < QCFG.dusk && now >= QCFG.dusk) this.dusk(world);
+    if (before < QCFG.night && now >= QCFG.night) this.nightFalls(world);
+    if (before < QCFG.dawn && now >= QCFG.dawn) this.dawnBreaks(world);
+    const live = hero.down <= 0;
+    if (world.tick % 10 === 1) {
+      this.doze(world, hero);
+      if (live) { this.places(world, hero); this.explore(world, hero.x, hero.y); }
+    }
+    if (world.tick % 5 === 2) this.lairStep(world, hero);
+    if (live) this.night(world, hero);
+    // resting in a village: wounds close and Ki flows
+    if (live && W.village >= 0 && !this.foesNear(world, hero, 9)) {
+      hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * 0.08 * DT);
+      N.ki = Math.min(CONFIG.ninja.kiMax, N.ki + CONFIG.ninja.kiRegen * DT);
+    }
+    // the village people potter about their yards
+    if (world.tick % 20 === 7) for (const v of N.vills) {
+      if (v.zz || !v.home || v.order) continue;
+      if ((v.potterT -= 1) > 0) continue;
+      v.potterT = 4 + hash2(v.id, world.tick, 3) * 8;
+      const a = hash2(v.id, world.tick, 4) * TAU, r = 2 + hash2(v.id, world.tick, 5) * 5;
+      const p = Ninja.spotNear(v.home.x + Math.cos(a) * r, v.home.y + Math.sin(a) * r, 3);
+      if (p) Orders.move(world, [v], p.x, p.y);
+    }
+    if ((W.saveT += DT) >= QCFG.autosave) { W.saveT = 0; this.save(world); }
+    void Q;
+  },
+  /** Far from the ninja, people and animals stop thinking (it keeps the big world quick). */
+  doze(world, hero) {
+    const far = QCFG.zzFar * QCFG.zzFar;
+    for (const u of world.units) {
+      const dx = u.x - hero.x, dy = u.y - hero.y, d2 = dx * dx + dy * dy;
+      if (u.d3) { u.zz = false; if (u.hunt && u.alive && d2 > 58 * 58) this.vanish(world, u); continue; }
+      u.zz = d2 > far;
+    }
+  },
+  foesNear(world, at, r) {
+    let found = false;
+    Sim.near(world, at.x, at.y, r, (v) => { if (!found && v.owner === 1 && v.alive && CONFIG.units[v.type] && CONFIG.units[v.type].monster) found = true; });
+    return found;
+  },
+
+  /* ---------------------------------------------------------------- villages, shrines and lands */
+  places(world, hero) {
+    const W = world.quest, Q = world.map.quest, N = world.ninja;
+    // which land you are in
+    const L = Q.land[clamp(Math.floor(hero.y), 0, world.map.N - 1) * world.map.N + clamp(Math.floor(hero.x), 0, world.map.N - 1)];
+    if (L !== W.land) {
+      W.land = L;
+      const first = !W.landsSeen[L];
+      W.landsSeen[L] = true;
+      if (typeof QuestUI !== 'undefined') QuestUI.landCard(L, first);
+    }
+    // a village
+    let vin = -1;
+    Q.villages.forEach((v, n) => { if (Math.hypot(v.x - hero.x, v.y - hero.y) < QCFG.villageR) vin = n; });
+    if (vin !== W.village) {
+      W.village = vin;
+      if (vin >= 0) {
+        const v = Q.villages[vin], first = !W.villages[vin];
+        W.villages[vin] = true;
+        W.rest = { kind: 'village', id: vin };
+        if (typeof QuestUI !== 'undefined') QuestUI.placeCard(v.name, first ? 'A safe place. Rest here to heal. Your journey is saved.' : 'Safe again. Your journey is saved.');
+        Sound.play(first ? 'fanfare' : 'open');
+        this.save(world);
+      }
+    }
+    // a shrine
+    let sin = -1;
+    Q.shrines.forEach((s, n) => { if (Math.abs(s.x - hero.x) < 3 && Math.abs(s.y - hero.y) < 3 && Math.hypot(s.x - hero.x, s.y - hero.y) < QCFG.shrineR) sin = n; });
+    if (sin !== W.shrine) {
+      W.shrine = sin;
+      if (sin >= 0) this.touchShrine(world, sin);
+    }
+    void N;
+  },
+  touchShrine(world, n) {
+    const W = world.quest, Q = world.map.quest, N = world.ninja, s = Q.shrines[n];
+    const first = !W.shrines[n];
+    W.shrines[n] = true;
+    W.rest = { kind: 'shrine', id: n };
+    N.ki = CONFIG.ninja.kiMax;
+    N.fx.push({ kind: 'smoke', x: s.x, y: s.y, t: 0, life: 0.8, r: 1.6 });
+    if (first) {
+      Sound.play('fanfare');
+      if (typeof QuestUI !== 'undefined') QuestUI.placeCard(s.name, 'You lit the shrine. Your Ki is full, and you can travel back here from the map.');
+      const id = this.pickScroll(world, false);
+      if (id) setTimeout(() => { if (Game.world === world) this.learn(world, id, 'The shrine keeps an old scroll.'); }, 1400);
+    } else {
+      Sound.play('chime');
+      if (typeof NinjaUI !== 'undefined') NinjaUI.tip(`${s.name}: Ki full.`, 2200);
+    }
+    this.save(world);
+  },
+
+  /* ---------------------------------------------------------------- scrolls */
+  /** An art the ninja does not know yet: an ordinary one, or one of the great arts. */
+  pickScroll(world, rare) {
+    const N = world.ninja, all = NinjaSkills.list.map((s) => s.id).filter((id) => !N.known.includes(id));
+    if (!all.length) return null;
+    const great = all.filter((id) => QCFG.rareArts.includes(id)), plain = all.filter((id) => !QCFG.rareArts.includes(id));
+    const pool = rare ? (great.length ? great : plain) : plain.length ? plain : great;
+    return pool[Math.floor(hash2(world.tick, N.known.length, 7) * pool.length)];
+  },
+  learn(world, id, why) {
+    const N = world.ninja, def = NinjaSkills.byId[id];
+    if (!def || N.known.includes(id)) return;
+    N.known.push(id);
+    world.quest.scrolls++;
+    Sound.play('scroll');
+    if (typeof QuestUI !== 'undefined') QuestUI.scroll(id, why);
+    this.save(world);
+  },
+
+  /* ---------------------------------------------------------------- lairs */
+  lairStep(world, hero) {
+    const W = world.quest, Q = world.map.quest, N = world.ninja;
+    const near = [];
+    const hx = hero.x, hy = hero.y, live = hero.down <= 0;
+    for (let n = 0; n < Q.lairs.length; n++) {
+      const L = Q.lairs[n], S = W.lairs[n];
+      const dx = L.x - hx, dy = L.y - hy;
+      if (Math.abs(dx) > 70 || Math.abs(dy) > 70) { if (S.awake) this.sleepLair(world, n); continue; }
+      const d = Math.hypot(dx, dy);
+      if (!S.cleared) { L.n = n; near.push(L); }
+      if (S.awake) {
+        // count who is left of the pack
+        S.ids = S.ids.filter((id) => { const u = world.entities[id]; return u && u.alive; });
+        if (!S.ids.length && S.left <= 0 && !S.queue) this.clearLair(world, n);
+        else if (d > QCFG.sleep) this.sleepLair(world, n);
+        else if (S.queue && S.queue.length && world.tick >= S.nextAt) {
+          this.spawn(world, S.queue.shift(), L, { lair: n });
+          S.nextAt = world.tick + Math.round(0.35 * TPS);
+          if (!S.queue.length) S.queue = null;
+        }
+      } else if (!S.cleared && live && d < QCFG.wake) this.wakeLair(world, n);
+    }
+    N.lairs = near;
+  },
+  packFor(world, n) {
+    const L = world.map.quest.lairs[n], land = QUEST.lands[L.land], lvl = L.lvl;
+    const count = Math.round(3 + (lvl - 1) * 0.9 + L.seed * 2), out = [];
+    for (let q = 0; q < count; q++) out.push(land.mons[Math.floor(hash2(n, q, 51) * land.mons.length)]);
+    // a stronger beast leads the bigger packs; the deep lairs of the far lands may hold a golem
+    if (lvl >= 1.6) out[0] = land.big[0];
+    if (lvl >= 2.6 && L.seed > 0.55) out[1] = land.big[1];
+    if (lvl >= 3.3 && L.seed > 0.8) out.push('golem');
+    return out;
+  },
+  wakeLair(world, n) {
+    const S = world.quest.lairs[n], L = world.map.quest.lairs[n];
+    const pack = this.packFor(world, n);
+    if (S.left < 0) S.left = pack.length;
+    S.queue = pack.slice(0, S.left); S.awake = true; S.ids = []; S.nextAt = world.tick;
+    S.left = 0;
+    world.ninja.fx.push({ kind: 'rise', x: L.x, y: L.y, t: 0, life: 0.7, big: 1.4 });
+    if (world === Fog.w) Sound.play('rumble');
+  },
+  sleepLair(world, n) {
+    const S = world.quest.lairs[n];
+    let left = (S.queue ? S.queue.length : 0);
+    for (const id of S.ids) { const u = world.entities[id]; if (u && u.alive) { left++; this.vanish(world, u); } }
+    S.left = left; S.awake = false; S.ids = []; S.queue = null;
+  },
+  vanish(world, u) { u.gone = true; u.dead = true; u.state = 'corpse'; Paths.cancel(u); },
+  clearLair(world, n) {
+    const W = world.quest, S = W.lairs[n], L = world.map.quest.lairs[n], N = world.ninja;
+    S.awake = false; S.cleared = W.day; S.left = -1; S.ids = []; S.queue = null; W.cleared++;
+    N.ki = Math.min(CONFIG.ninja.kiMax, N.ki + 30);
+    N.fx.push({ kind: 'bossDown', x: L.x, y: L.y, t: 0, life: 1.2 });
+    Sound.play('fanfare');
+    if (typeof NinjaUI !== 'undefined') NinjaUI.banner('Lair cleared', `${QUEST.lands[L.land].name} · +30 Ki`);
+    if (hash2(n, W.day, 9) < 0.3) { const id = this.pickScroll(world, false); if (id) setTimeout(() => { if (Game.world === world) this.learn(world, id, 'A scroll lay at the bottom of the lair.'); }, 1500); }
+  },
+  /** Strength of a monster from a lair of this level, on top of the difficulty. */
+  mul(world, lvl) {
+    const d = Ninja.diff(world);
+    return { hp: d.hp * 0.55 * Math.pow(1.36, lvl - 1), dmg: d.dmg * 0.5 * Math.pow(1.27, lvl - 1) };
+  },
+  spawn(world, type, at, props) {
+    const def = CONFIG.units[type], N = world.ninja, Q = world.map.quest;
+    const L = at.land !== undefined ? at : { x: at.x, y: at.y, land: Q.land[clamp(Math.floor(at.y), 0, world.map.N - 1) * world.map.N + clamp(Math.floor(at.x), 0, world.map.N - 1)], lvl: at.lvl || 1 };
+    const key = QUEST.lands[L.land].key, base = def.variant || '';
+    let p = null;
+    for (let k = 0; k < 6 && !p; k++) {
+      const a = hash2(N.spawnN, k, 11) * TAU, r = 0.6 + hash2(N.spawnN, k, 12) * 1.8;
+      const x = L.x + Math.cos(a) * r, y = L.y + Math.sin(a) * r;
+      if (Nav.okAt(x, y)) p = { x, y };
+    }
+    if (!p) p = Nav.nearest(L.x, L.y, -1, 6);
+    if (!p) return null;
+    N.spawnN++;
+    const m = this.mul(world, at.lvl || L.lvl || 1);
+    const u = world.addUnit(type, 1, p.x, p.y, Object.assign({ d3: def.d3, variant: key ? (base ? `${base}.${key}` : key) : base, scale: def.scale || 1, retT: 0, dir: Math.floor(hash2(N.spawnN, 1, 4) * 8),
+      atkMul: m.dmg, stance: 'aggressive', st: null, home: { x: L.x, y: L.y }, qlvl: at.lvl || L.lvl || 1 }, props || {}));
+    u.hp = u.maxHp = Math.round(def.hp * m.hp);
+    N.fx.push({ kind: 'rise', x: p.x, y: p.y, t: 0, life: 0.7, big: def.boss ? 2.4 : def.scale || 1 });
+    if (props && props.lair !== undefined && world.quest.lairs[props.lair]) world.quest.lairs[props.lair].ids.push(u.id);
+    return u;
+  },
+  /** Who a monster goes for: the ninja when he is close (or near its lair, or it is a night hunter); otherwise it goes home. */
+  pickTarget(world, u) {
+    const hero = Ninja.hero(world), def = CONFIG.units[u.type];
+    if (!hero || !hero.alive || hero.hidden || hero.down > 0) return null;
+    const dh = Math.hypot(hero.x - u.x, hero.y - u.y);
+    if (u.hunt) return dh < 60 ? hero : null;
+    if (dh < def.aggro + 3 || (u.angry > world.tick && dh < 10)) return hero;
+    if (u.home && Math.hypot(hero.x - u.home.x, hero.y - u.home.y) < 14 && dh < 18) return hero;
+    if (u.order && u.order.type === 'attack' && u.order.target === hero.id && dh < 12) return hero;
+    return null;
+  },
+  /** With no one to fight, a monster drifts back to its lair. */
+  goHome(world, u) {
+    if (!u.home || u.order) return;
+    if (Math.hypot(u.x - u.home.x, u.y - u.home.y) > 4) Orders.move(world, [u], u.home.x + (hash2(u.id, 1, 1) - 0.5) * 3, u.home.y + (hash2(u.id, 2, 1) - 0.5) * 3);
+  },
+
+  /* ---------------------------------------------------------------- night, hunters and the Blood Moon */
+  newDay(world) {
+    const W = world.quest;
+    W.day++;
+    // lairs cleared long enough ago are full of monsters again
+    W.lairs.forEach((S) => { if (S.cleared && W.day - S.cleared >= QCFG.refillDays) { S.cleared = 0; S.left = -1; } });
+  },
+  dusk(world) {
+    const W = world.quest, night = this.nightNo(world) + 1;
+    if (night % QCFG.bloodEvery === 0) {
+      if (typeof QuestUI !== 'undefined') QuestUI.placeCard('The moon is turning red…', 'A Blood Moon rises tonight. Stay standing until dawn to win a great art scroll.', true);
+      Sound.play('horn');
+    } else if (typeof NinjaUI !== 'undefined') NinjaUI.tip('Dusk. Monsters hunt at night: stay near a village to be safe.', 3200);
+  },
+  nightFalls(world) {
+    const W = world.quest, n = this.nightNo(world);
+    W.huntT = 12;
+    if (n % QCFG.bloodEvery === 0) {
+      Object.assign(W.blood, { on: true, night: n, kills: 0, fell: false, nextT: 3 });
+      if (typeof NinjaUI !== 'undefined') NinjaUI.banner('Blood Moon', 'Survive until dawn');
+      Sound.play('alarm'); Music.fight();
+    }
+  },
+  dawnBreaks(world) {
+    const W = world.quest, N = world.ninja, hero = Ninja.hero(world);
+    // the night's hunters melt away in the light
+    for (const u of world.units) if (u.hunt && u.alive) { N.fx.push({ kind: 'smoke', x: u.x, y: u.y, t: 0, life: 0.6, r: 1 }); this.vanish(world, u); }
+    if (W.blood.on) {
+      W.blood.on = false;
+      Music.want('peace');
+      if (!W.blood.fell && hero && hero.down <= 0) {
+        const id = this.pickScroll(world, true);
+        if (typeof NinjaUI !== 'undefined') NinjaUI.banner('Dawn', `You outlasted the Blood Moon · ${W.blood.kills} monsters`);
+        if (id) setTimeout(() => { if (Game.world === world) this.learn(world, id, 'The Blood Moon is beaten. A great art scroll glows in the morning light.'); }, 1800);
+      } else if (typeof NinjaUI !== 'undefined') NinjaUI.banner('Dawn', 'The Blood Moon has set. You will have another chance.');
+    }
+    this.save(world);
+  },
+  night(world, hero) {
+    const W = world.quest, sky = this.sky(world);
+    if (!sky.night) return;
+    const Q = world.map.quest;
+    const L = W.land, lvl = QUEST.lands[L].lvl;
+    if (W.blood.on) {
+      // the Blood Moon: rings of monsters close in wherever you are
+      if ((W.blood.nextT -= DT) <= 0) {
+        W.blood.nextT = 9;
+        const land = QUEST.lands[L], n = 3 + Math.min(4, Math.floor(W.blood.kills / 12));
+        for (let q = 0; q < n; q++) {
+          const a = (q / n) * TAU + hash2(world.tick, q, 3), r = 11 + hash2(world.tick, q, 4) * 4;
+          const type = q === 0 && hash2(world.tick, 9, 5) < 0.5 ? land.big[0] : land.mons[Math.floor(hash2(world.tick, q, 6) * land.mons.length)];
+          this.spawn(world, type, { x: hero.x + Math.cos(a) * r, y: hero.y + Math.sin(a) * r, lvl: lvl + 0.3 }, { hunt: true, blood: true });
+        }
+      }
+      return;
+    }
+    // ordinary nights: now and then a few hunters find you, but never inside a village
+    if (W.village >= 0) return;
+    if ((W.huntT -= DT) > 0) return;
+    W.huntT = 26 + hash2(world.tick, 1, 8) * 14;
+    const land = QUEST.lands[L], n = 2 + Math.floor(hash2(world.tick, 2, 8) * 2);
+    const a0 = hash2(world.tick, 3, 8) * TAU;
+    for (let q = 0; q < n; q++) {
+      const a = a0 + q * 0.4, r = 13 + q;
+      this.spawn(world, land.mons[Math.floor(hash2(world.tick, q, 9) * land.mons.length)], { x: hero.x + Math.cos(a) * r, y: hero.y + Math.sin(a) * r, lvl }, { hunt: true });
+    }
+    void Q;
+  },
+  killed(world, u) {
+    const W = world.quest;
+    if (u.blood) W.blood.kills++;
+  },
+
+  /* ---------------------------------------------------------------- falling and getting up again */
+  restSpot(world) {
+    const W = world.quest, Q = world.map.quest;
+    if (W.rest.kind === 'shrine' && Q.shrines[W.rest.id]) { const s = Q.shrines[W.rest.id]; return { x: s.x + 1.6, y: s.y + 1.6, name: s.name }; }
+    const v = Q.villages[W.rest.id] || Q.start;
+    return { x: v.x + 1.5, y: v.y + 3, name: v.name };
+  },
+  heroDown(world, u) {
+    const W = world.quest, N = world.ninja;
+    if (W.blood.on) W.blood.fell = true;
+    UI.msg(`${N.name} is down! Back at ${this.restSpot(world).name} in ${CONFIG.ninja.respawnSeconds} seconds.`, 3600);
+  },
+  respawn(world, u) {
+    const r = this.restSpot(world), p = Ninja.spotNear(r.x, r.y, 8) || { x: r.x, y: r.y };
+    Object.assign(u, { x: p.x, y: p.y, px: p.x, py: p.y, dead: false, state: 'idle', hp: u.maxHp, down: 0, safe: CONFIG.ninja.safeSeconds, act: null, anim: 'idle', at: 0, ang: Math.PI / 4 });
+    world.ninja.fx.push({ kind: 'smoke', x: p.x, y: p.y, t: 0, life: 0.6, r: 1.2 });
+    // monsters that were chasing lose interest
+    for (const m of world.units) if (m.owner === 1 && m.alive && m.order && m.order.type === 'attack') { m.order = null; Paths.cancel(m); }
+    if (typeof NinjaUI !== 'undefined') NinjaUI.snap(world);
+    Sound.play('poof');
+  },
+  /** Travel to a lit shrine or a village you have been to. False and a reason when you can't. */
+  travel(world, kind, id) {
+    const W = world.quest, Q = world.map.quest, hero = Ninja.hero(world);
+    if (!hero || hero.down > 0) return 'You can\u2019t travel while you are down.';
+    if (this.foesNear(world, hero, 10)) return 'Monsters are too close. Get away from them first.';
+    const P = kind === 'shrine' ? Q.shrines[id] : Q.villages[id];
+    if (!P || !(kind === 'shrine' ? W.shrines[id] : W.villages[id])) return 'You have not been there yet.';
+    const p = Ninja.spotNear(P.x + 1.6, P.y + (kind === 'shrine' ? 1.6 : 3), 8);
+    if (!p) return 'There is no room to arrive there.';
+    world.ninja.fx.push({ kind: 'smoke', x: hero.x, y: hero.y, t: 0, life: 0.6, r: 1.2 });
+    Object.assign(hero, { x: p.x, y: p.y, px: p.x, py: p.y, act: null, vx: 0, vy: 0 });
+    for (const u of world.units) if (u.owner === 1 && u.alive && u.order && u.order.target === hero.id) { u.order = null; Paths.cancel(u); }
+    world.ninja.fx.push({ kind: 'smoke', x: p.x, y: p.y, t: 0, life: 0.6, r: 1.2 });
+    this.doze(world, hero); this.lairStep(world, hero); this.places(world, hero); this.explore(world, hero.x, hero.y);
+    if (typeof NinjaUI !== 'undefined') NinjaUI.snap(world);
+    Sound.play('poof');
+    return true;
+  },
+
+  /* ---------------------------------------------------------------- the map you have walked */
+  explore(world, x, y) {
+    const W = world.quest, C = QCFG.exploreCell, R = QCFG.exploreR, n = W.exN, E = W.explored;
+    const c0 = Math.max(0, Math.floor((x - R) / C)), c1 = Math.min(n - 1, Math.floor((x + R) / C));
+    const r0 = Math.max(0, Math.floor((y - R) / C)), r1 = Math.min(n - 1, Math.floor((y + R) / C));
+    let changed = false;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const k = r * n + c;
+      if (E[k]) continue;
+      if (Math.hypot((c + 0.5) * C - x, (r + 0.5) * C - y) <= R) { E[k] = 1; changed = true; }
+    }
+    if (changed) W.exVer = (W.exVer || 0) + 1;
+  },
+  explored(world, x, y) {
+    const W = world.quest, C = QCFG.exploreCell, n = W.exN, c = Math.floor(x / C), r = Math.floor(y / C);
+    return c >= 0 && r >= 0 && c < n && r < n && W.explored[r * n + c] === 1;
+  },
+
+  /* ---------------------------------------------------------------- saving */
+  key: 'quest',
+  pack(E) {   // run lengths of the explored cells, as text
+    const out = [];
+    let cur = 0, run = 0;
+    for (let k = 0; k < E.length; k++) { if (E[k] === cur) run++; else { out.push(run); cur = E[k]; run = 1; } }
+    out.push(run);
+    return out.join('.');
+  },
+  unpack(s, n) {
+    const E = new Uint8Array(n);
+    let k = 0, cur = 0;
+    for (const part of String(s || '').split('.')) { const r = parseInt(part, 10) || 0; if (cur) E.fill(1, k, Math.min(n, k + r)); k += r; cur ^= 1; }
+    return E;
+  },
+  save(world) {
+    if (!world || !world.quest || Game.world !== world || !Game.inGame) return false;
+    const W = world.quest, N = world.ninja, hero = Ninja.hero(world);
+    if (!hero) return false;
+    const r = this.restSpot(world);
+    const atRest = hero.down > 0;
+    const data = {
+      v: 1, seed: world.setup.seed, hero: world.setup.hero, difficulty: world.setup.difficulty, name: N.name,
+      x: +(atRest ? r.x : hero.x).toFixed(2), y: +(atRest ? r.y : hero.y).toFixed(2), hp: Math.round(atRest ? hero.maxHp : hero.hp), ki: Math.round(N.ki),
+      known: N.known, slots: N.slots, time: +W.time.toFixed(1), day: W.day, played: Math.round(W.played),
+      lairs: W.lairs.map((S, n) => (S.cleared ? [n, S.cleared] : null)).filter(Boolean),
+      shrines: W.shrines.map((b, n) => (b ? n : -1)).filter((n) => n >= 0), villages: W.villages.map((b, n) => (b ? n : -1)).filter((n) => n >= 0),
+      rest: W.rest, landsSeen: W.landsSeen, explored: this.pack(W.explored), kills: N.kills, downs: N.downs, scrolls: W.scrolls, cleared: W.cleared,
+      blood: W.blood.on ? { kills: W.blood.kills, fell: W.blood.fell } : null, marker: W.marker || null, savedAt: Date.now(),
+    };
+    const ok = Store.set(this.key, data) === 'ok';
+    if (!ok && !this.warned) { this.warned = true; UI.msg('Your journey could not be saved: this browser is not keeping data for the game (private browsing?).', 6000); }
+    return ok;
+  },
+  info() { const d = Store.get(this.key, null); return d && d.v === 1 && d.seed !== undefined ? d : null; },
+  /** Puts a saved journey back into a freshly built world (built from the same seed). */
+  apply(world, d) {
+    const W = world.quest, N = world.ninja, hero = Ninja.hero(world), Q = world.map.quest;
+    const p = Ninja.spotNear(d.x, d.y, 8) || { x: d.x, y: d.y };
+    Object.assign(hero, { x: p.x, y: p.y, px: p.x, py: p.y });
+    hero.hp = clamp(d.hp | 0, 1, hero.maxHp);
+    N.ki = clamp(d.ki | 0, 0, CONFIG.ninja.kiMax);
+    const ids = new Set(NinjaSkills.list.map((s) => s.id));
+    N.known = (d.known || []).filter((id) => ids.has(id));
+    for (const id of QCFG.startArts) if (!N.known.includes(id)) N.known.push(id);
+    N.slots = (d.slots || []).filter((id) => N.known.includes(id)).slice(0, 5);
+    for (const id of N.known) if (N.slots.length < 5 && !N.slots.includes(id)) N.slots.push(id);
+    N.kills = d.kills | 0; N.downs = d.downs | 0;
+    W.time = +d.time || QCFG.startAt; W.day = d.day | 0 || 1; W.played = d.played | 0;
+    for (const [n, day] of d.lairs || []) if (W.lairs[n]) W.lairs[n].cleared = day;
+    for (const n of d.shrines || []) if (n in W.shrines) W.shrines[n] = true;
+    for (const n of d.villages || []) if (n in W.villages) W.villages[n] = true;
+    if (d.rest && (d.rest.kind === 'shrine' ? Q.shrines[d.rest.id] : Q.villages[d.rest.id])) W.rest = d.rest;
+    if (Array.isArray(d.landsSeen)) W.landsSeen = W.landsSeen.map((b, n) => b || !!d.landsSeen[n]);
+    W.explored = this.unpack(d.explored, W.exN * W.exN);
+    W.scrolls = d.scrolls | 0; W.cleared = d.cleared | 0; W.marker = d.marker || null;
+    if (d.blood && this.sky(world).night && this.nightNo(world) % QCFG.bloodEvery === 0) Object.assign(W.blood, { on: true, night: this.nightNo(world), kills: d.blood.kills | 0, fell: !!d.blood.fell, nextT: 3 });
+    W.land = Q.land[clamp(Math.floor(hero.y), 0, world.map.N - 1) * world.map.N + clamp(Math.floor(hero.x), 0, world.map.N - 1)];
+    W.landsSeen[W.land] = true;
+    W.village = -2; W.shrine = -2;   // worked out again on the first tick, without a welcome card for where you already are
+    this.explore(world, hero.x, hero.y);
+    this.doze(world, hero);
+  },
+};
+
+/* ---------------------------------------------------------------- hooks into Ninja Survival's rules */
+{
+  const pick = Ninja.pickTarget, think = Ninja.monsterThink, down = Ninja.heroDown, back = Ninja.respawn, killed = Ninja.killed;
+  Ninja.pickTarget = function (world, u) { return world.quest ? Quest.pickTarget(world, u) : pick.call(this, world, u); };
+  Ninja.monsterThink = function (world, u) {
+    if (!world.quest) return think.call(this, world, u);
+    if (u.st && NinjaSkills.status(world, u)) return true;
+    if ((u.retT -= DT) > 0) return false;
+    u.retT = 0.55 + hash2(u.id, world.tick, 7) * 0.5;
+    const t = NinjaSkills.forcedTarget(world, u) || Quest.pickTarget(world, u);
+    if (t) { const o = u.order; if (!o || o.type !== 'attack' || o.target !== t.id) this.attack(u, t); return false; }
+    // nobody to fight: stop chasing and drift back home
+    if (u.order && u.order.type === 'attack') { u.order = null; Paths.cancel(u); if (u.state !== 'strike') u.state = 'idle'; }
+    Quest.goHome(world, u);
+    return false;
+  };
+  Ninja.heroDown = function (world, u) { down.call(this, world, u); if (world.quest) Quest.heroDown(world, u); };
+  Ninja.respawn = function (world, u) { if (world.quest) Quest.respawn(world, u); else back.call(this, world, u); };
+  Ninja.killed = function (world, u) { killed.call(this, world, u); if (world.quest) Quest.killed(world, u); };
+  const aiInit = AI.init, aiThink = AI.think;
+  AI.init = function (world) { if (world.setup && world.setup.quest) { world.ai = world.players.map(() => null); world.aiWps = []; return; } aiInit.call(this, world); };
+  AI.think = function (world, st) { if (world.quest) return; aiThink.call(this, world, st); };
+}
 /* ========================== RENDERER · ART =========================== */
 /* Everything is drawn in code once, at start-up, onto offscreen canvases.
    Sprites are drawn at 2x so they stay sharp on Retina screens.
@@ -12238,6 +13351,52 @@ function buildTerrainTextures(seed) {
   // farmland: furrows running along the world x axis
   base([88, 60, 36], [140, 104, 64], (p) => { const x = p & 255, y = p >> 8; return 0.6 * (0.5 + 0.5 * Math.sin(((y - x / 2) * TAU) / 8)) + 0.4 * n2[p]; }, () => 0.4);
   put(T.FARM);
+  /* ---- the far lands of Ninja Quest ---- */
+  // bog: dark, wet grass with black pools of standing water
+  base([44, 58, 30], [82, 92, 44], (p) => 0.42 * n1[p] + 0.3 * n2[p] + 0.28 * n3[p], (p) => 0.4 + 0.45 * n3[p]);
+  for (let p = 0; p < AREA; p++) if (n2[p] < 0.3) { const w = clamp((0.3 - n2[p]) * 6, 0, 1); fr[p] = lerp(fr[p], 34, w * 0.7); fg[p] = lerp(fg[p], 42, w * 0.7); fb[p] = lerp(fb[p], 30, w * 0.7); fh[p] *= 1 - w * 0.6; }
+  strokes(4200, 2, 6, 1.12, 0.82, 1.1);
+  put(T.BOG);
+  // mud: brown sludge with a wet shine
+  base([58, 46, 32], [98, 80, 54], (p) => 0.5 * n1[p] + 0.3 * n2[p] + 0.2 * fine[p], (p) => 0.2 + 0.4 * n2[p]);
+  for (let p = 0; p < AREA; p++) { const w = Math.pow(1 - Math.abs(n3[p] * 2 - 1), 10); fr[p] += w * 34; fg[p] += w * 32; fb[p] += w * 26; }
+  put(T.MUD);
+  // red sand: rippled, sun-baked
+  base([170, 92, 56], [214, 138, 88], (p) => 0.5 * n1[p] + 0.3 * n2[p] + 0.2 * fine[p], (p) => 0.25 + 0.5 * n2[p]);
+  for (let p = 0; p < AREA; p++) {
+    const x = p & 255, y = p >> 8, rip = Math.sin((y + n4[p] * 60 - x * 0.5) * 0.9) * 0.5 + 0.5;
+    const f = 0.95 + rip * 0.08 - (fine[p] > 0.975 ? 0.14 : 0);
+    fr[p] *= f; fg[p] *= f; fb[p] *= f;
+  }
+  put(T.REDSAND);
+  // red rock: layered stone with cracks
+  base([116, 56, 38], [168, 88, 60], (p) => 0.45 * n1[p] + 0.35 * n2[p] + 0.2 * fine[p], (p) => 0.45 + 0.45 * n2[p]);
+  for (let p = 0; p < AREA; p++) {
+    const x = p & 255, y = p >> 8, band = Math.sin((y - x * 0.5 + n4[p] * 40) * 0.55);
+    const f = 0.9 + 0.12 * band;
+    fr[p] *= f; fg[p] *= f; fb[p] *= f;
+    if (Math.abs(n3[p] - 0.5) < 0.012) { fr[p] *= 0.55; fg[p] *= 0.55; fb[p] *= 0.55; }
+  }
+  put(T.REDROCK);
+  // snow: soft white with blue hollows and a few sparkles
+  base([196, 208, 224], [246, 249, 255], (p) => 0.55 * n1[p] + 0.3 * n2[p] + 0.15 * n3[p], (p) => 0.35 + 0.5 * n2[p]);
+  for (let p = 0; p < AREA; p++) { if (n2[p] < 0.38) { const w = (0.38 - n2[p]) * 2; fr[p] -= w * 30; fg[p] -= w * 18; } if (fine[p] > 0.992) { fr[p] = fg[p] = fb[p] = 255; } }
+  put(T.SNOW);
+  // ice: pale blue sheet with white cracks
+  base([128, 172, 200], [190, 222, 238], (p) => 0.6 * n1[p] + 0.4 * n2[p], () => 0.3);
+  for (let p = 0; p < AREA; p++) {
+    const c = Math.pow(1 - Math.abs(n3[p] * 2 - 1), 14) + 0.7 * Math.pow(1 - Math.abs(n5[p] * 2 - 1), 18);
+    fr[p] += c * 70; fg[p] += c * 50; fb[p] += c * 30;
+  }
+  put(T.ICE);
+  // ash: grey-violet dust with the odd glowing ember
+  base([40, 34, 46], [80, 70, 86], (p) => 0.5 * n1[p] + 0.3 * n2[p] + 0.2 * fine[p], (p) => 0.3 + 0.45 * n2[p]);
+  for (let p = 0; p < AREA; p++) if (fine[p] > 0.994) { fr[p] = 236; fg[p] = 110; fb[p] = 40; fh[p] = 0.9; }
+  put(T.ASH);
+  // dusk grass: dark purple blades of the shadow lands
+  base([50, 44, 62], [94, 80, 104], (p) => 0.42 * n1[p] + 0.3 * n2[p] + 0.28 * n3[p], (p) => 0.4 + 0.45 * n3[p]);
+  strokes(5000, 2, 6, 1.15, 0.82, 1.1);
+  put(T.DUSK);
 
   const NA = new Float32Array(AREA), NB = new Float32Array(AREA), FOAM = new Float32Array(AREA);
   const pa = periodicFbm(SZ, 8, 3, rng), pb = periodicFbm(SZ, 8, 3, rng);
@@ -12257,6 +13416,42 @@ function buildTerrainTextures(seed) {
 }
 
 /* ---------- trees ---------- */
+function swampLeaf(l, rnd) {
+  const pal = [[30, 38, 22], [48, 60, 32], [70, 82, 44], [100, 108, 62], [138, 140, 90]];
+  const v = clamp(l + (rnd - 0.5) * 0.35, 0, 0.999) * (pal.length - 1);
+  const a = pal[Math.floor(v)], b = pal[Math.ceil(v)], t = v - Math.floor(v);
+  return rgbS(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
+}
+/** A bare tree: the grey-brown dead wood of the canyon and the swamp, or the black, faintly glowing trees of the shadow lands. */
+function makeDeadTree(rng, sz, ashen) {
+  const W = 96, H = 120, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
+  const bx = (W / 2) * S, by = (H - 8) * S;
+  const th = (24 + rng.next() * 8) * sz * S, tw = 3.6 * sz * S;
+  const light = ashen ? '#4a4052' : '#9a8a74', dark = ashen ? '#0c0910' : '#3a2e24';
+  drawTrunk(g, bx, by, tw, th, light, dark);
+  g.lineCap = 'round';
+  const tips = [];
+  const branch = (x, y, ang, len, w, depth) => {
+    const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    g.strokeStyle = depth >= 2 ? mixHex(light, dark, 0.45) : light; g.lineWidth = Math.max(0.7 * S, w);
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + (rng.next() - 0.5) * len * 0.35, (y + y2) / 2, x2, y2); g.stroke();
+    if (depth <= 0 || len < 3 * S) { tips.push([x2, y2]); return; }
+    const n = 2 + (rng.next() < 0.3 ? 1 : 0);
+    for (let k = 0; k < n; k++) branch(x2, y2, ang + (k - (n - 1) / 2) * 0.6 + (rng.next() - 0.5) * 0.4, len * (0.6 + rng.next() * 0.15), w * 0.64, depth - 1);
+  };
+  for (let k = 0; k < 3; k++) branch(bx + (k - 1) * tw * 0.4, by - th + 2 * S, -Math.PI / 2 + (k - 1) * 0.62 + (rng.next() - 0.5) * 0.3, (13 + rng.next() * 6) * sz * S, tw * 0.95, 3);
+  // one low side branch
+  branch(bx + (rng.next() < 0.5 ? -1 : 1) * tw * 0.5, by - th * 0.55, rng.next() < 0.5 ? -2.4 : -0.7, 9 * sz * S, tw * 0.6, 1);
+  if (ashen) for (const [x, y] of tips) {
+    const gr = g.createRadialGradient(x, y, 0, x, y, 3.2 * S);
+    gr.addColorStop(0, 'rgba(210,130,255,0.6)'); gr.addColorStop(1, 'rgba(210,130,255,0)');
+    g.fillStyle = gr; circle(g, x, y, 3.2 * S); g.fill();
+  }
+  let minX = bx, maxX = bx, minY = by;
+  for (const [x, y] of tips) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); }
+  const R = Math.max(10 * S, (maxX - minX) / 2);
+  return sprite(c, bx, by, S, { canopy: { x: 0, y: ((minY + by - th) / 2 - by) / S, r: (R / S) * 0.6 }, hit: [(-R / S) * 0.6, (minY - by) / S, (R / S) * 0.6, 3] });
+}
 function leafColour(l, rnd) {
   const pal = [[34, 56, 24], [52, 86, 32], [76, 118, 42], [110, 150, 58], [160, 190, 86]];
   const v = clamp(l + (rnd - 0.5) * 0.35, 0, 0.999) * (pal.length - 1);
@@ -12274,7 +13469,8 @@ function drawTrunk(g, bx, by, tw, th, light, dark) {
   g.quadraticCurveTo(bx + tw * 0.7, by - tw * 0.8, bx + tw * 1.7, by);
   g.closePath(); g.fill();
 }
-function makeBroadleaf(rng, sz, birch) {
+function makeBroadleaf(rng, sz, birch, style) {
+  const willow = style === 'willow';
   const W = 84, H = 118, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
   const bx = (W / 2) * S, by = (H - 8) * S;
   const th = (birch ? 34 : 24 + rng.next() * 6) * sz * S, tw = (birch ? 2.6 : 4.4) * sz * S;
@@ -12283,7 +13479,7 @@ function makeBroadleaf(rng, sz, birch) {
     g.fillStyle = '#2a2622';
     for (let k = 0; k < 7; k++) { const y = by - rng.next() * (th + 10 * S); g.fillRect(bx - tw * 0.6 + rng.next() * tw * 0.4, y, tw * (0.5 + rng.next() * 0.5), 1.2 * S); }
   } else {
-    drawTrunk(g, bx, by, tw, th, '#8a6a44', '#33231a');
+    drawTrunk(g, bx, by, tw, th, willow ? '#6a5a46' : '#8a6a44', willow ? '#221a12' : '#33231a');
     g.strokeStyle = 'rgba(28,16,8,0.45)'; g.lineWidth = 0.8 * S;
     for (let k = 0; k < 4; k++) { const x = bx + (rng.next() - 0.5) * tw; line(g, x, by - 2 * S, x + (rng.next() - 0.5) * S, by - th * (0.5 + rng.next() * 0.4)); }
   }
@@ -12304,11 +13500,11 @@ function makeBroadleaf(rng, sz, birch) {
   }
   blobs.push({ x: ccx, y: ccy, r: R * 0.72 });
   const inside = (x, y) => blobs.some((b) => (x - b.x) ** 2 + (y - b.y) ** 2 < b.r * b.r);
-  cg.fillStyle = birch ? '#3b5420' : '#22381a';
+  cg.fillStyle = birch ? '#3b5420' : willow ? '#1a2414' : '#22381a';
   for (const b of blobs) { circle(cg, b.x, b.y, b.r + 1.3 * S); cg.fill(); }
   for (const b of blobs) {
     const gr = cg.createRadialGradient(b.x - b.r * 0.4, b.y - b.r * 0.45, b.r * 0.1, b.x, b.y, b.r * 1.05);
-    gr.addColorStop(0, birch ? '#b4d064' : '#86b04a'); gr.addColorStop(0.55, birch ? '#77a03c' : '#4f7c2c'); gr.addColorStop(1, birch ? '#4b6e28' : '#2d4e1c');
+    gr.addColorStop(0, birch ? '#b4d064' : willow ? '#7f8a4c' : '#86b04a'); gr.addColorStop(0.55, birch ? '#77a03c' : willow ? '#4b582c' : '#4f7c2c'); gr.addColorStop(1, birch ? '#4b6e28' : willow ? '#27301a' : '#2d4e1c');
     cg.fillStyle = gr; circle(cg, b.x, b.y, b.r); cg.fill();
   }
   const clumps = Math.floor((birch ? 380 : 560) * sz);
@@ -12317,7 +13513,7 @@ function makeBroadleaf(rng, sz, birch) {
     const x = ccx + Math.cos(a) * d * 1.15, y = ccy + Math.sin(a) * d;
     if (!inside(x, y)) continue;
     const l = 0.55 - ((x - ccx) * 0.6 + (y - ccy) * 0.8) / (2.2 * R);
-    cg.fillStyle = birch ? leafColour(clamp(l + 0.18, 0, 1), rng.next()) : leafColour(l, rng.next());
+    cg.fillStyle = birch ? leafColour(clamp(l + 0.18, 0, 1), rng.next()) : willow ? swampLeaf(l, rng.next()) : leafColour(l, rng.next());
     cg.beginPath(); cg.ellipse(x, y, (1.2 + rng.next() * 1.6) * S, (1 + rng.next() * 1.2) * S, rng.next() * 3, 0, TAU); cg.fill();
   }
   cg.globalCompositeOperation = 'source-atop';
@@ -12325,10 +13521,20 @@ function makeBroadleaf(rng, sz, birch) {
   sh.addColorStop(0, 'rgba(255,244,180,0.20)'); sh.addColorStop(0.45, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(8,22,4,0.5)');
   cg.fillStyle = sh; cg.fillRect(0, 0, cl.width, cl.height);
   cg.globalCompositeOperation = 'source-over';
+  if (willow) {
+    // grey-green moss hanging from the lower edge of the crown
+    cg.lineCap = 'round';
+    for (let n = 0; n < 34; n++) {
+      const x = ccx + (rng.next() - 0.5) * R * 2.0, y0 = ccy + R * (0.1 + rng.next() * 0.45), len = (6 + rng.next() * 12) * S;
+      if (!inside(x, y0 - 2 * S)) continue;
+      cg.strokeStyle = rng.next() < 0.5 ? 'rgba(120,132,92,0.9)' : 'rgba(78,90,58,0.9)'; cg.lineWidth = (0.8 + rng.next() * 0.8) * S;
+      cg.beginPath(); cg.moveTo(x, y0); cg.quadraticCurveTo(x + (rng.next() - 0.5) * 3 * S, y0 + len * 0.5, x + (rng.next() - 0.5) * 2 * S, y0 + len); cg.stroke();
+    }
+  }
   g.drawImage(cl, 0, 0);
   return sprite(c, bx, by, S, { canopy: { x: (ccx - bx) / S, y: (ccy - by) / S, r: R / S }, hit: [-R / S * 0.75, (ccy - by) / S - R / S * 0.7, R / S * 0.75, 3] });
 }
-function makePine(rng, sz) {
+function makePine(rng, sz, snow) {
   const W = 66, H = 126, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
   const bx = (W / 2) * S, by = (H - 8) * S;
   drawTrunk(g, bx, by, 3.1 * sz * S, 18 * S, '#7d5d3c', '#2f2014');
@@ -12342,7 +13548,8 @@ function makePine(rng, sz) {
     for (let q = 0; q <= teeth; q++) pts.push([bx + w - (2 * w * q) / teeth, ty + (q % 2 ? -1.5 : 2.5) * S * (0.7 + rng.next() * 0.6)]);
     pts.push([bx - w * 0.55, ty - th * 0.35]);
     const gr = g.createLinearGradient(bx - w, 0, bx + w, 0);
-    gr.addColorStop(0, '#5d8f4e'); gr.addColorStop(0.45, '#2e5636'); gr.addColorStop(1, '#152c1e');
+    if (snow) { gr.addColorStop(0, '#4f7a5a'); gr.addColorStop(0.45, '#244636'); gr.addColorStop(1, '#10241c'); }
+    else { gr.addColorStop(0, '#5d8f4e'); gr.addColorStop(0.45, '#2e5636'); gr.addColorStop(1, '#152c1e'); }
     g.fillStyle = '#10221a'; polyPath(g, pts.map((p) => [p[0] + 0.8 * S, p[1] + 0.8 * S])); g.fill();
     g.fillStyle = gr; polyPath(g, pts); g.fill();
     g.save(); polyPath(g, pts); g.clip();
@@ -12351,6 +13558,14 @@ function makePine(rng, sz) {
       const x = bx - w + rng.next() * 2 * w, y = ty - th + rng.next() * (th + 2 * S), side = (x - bx) / w;
       g.strokeStyle = side < -0.1 ? 'rgba(150,200,120,0.45)' : side > 0.3 ? 'rgba(5,20,10,0.4)' : 'rgba(70,120,70,0.35)';
       line(g, x, y, x + side * 3 * S, y + 3 * S);
+    }
+    if (snow) {
+      // snow lying on the upper side of each tier, thicker towards the light
+      const sg = g.createLinearGradient(bx - w, 0, bx + w, 0);
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.6, '#e2ecf6'); sg.addColorStop(1, '#9fb4cc');
+      g.fillStyle = sg; g.beginPath(); g.moveTo(bx - w * 1.1, ty - th * 0.28);
+      for (let q = 0; q <= 8; q++) { const x = bx - w * 1.1 + (2.2 * w * q) / 8; g.lineTo(x, ty - th * (0.32 + 0.12 * (q / 8)) + (q % 2 ? -1 : 1.5) * S); }
+      g.lineTo(bx + w * 1.1, ty - th - 4 * S); g.lineTo(bx - w * 1.1, ty - th - 4 * S); g.closePath(); g.fill();
     }
     g.restore();
   }
@@ -13255,6 +14470,12 @@ const Art = {
     for (let v = 0; v < 6; v++) this.trees[SPECIES.OAK].push(makeBroadleaf(rng, sizes[v], false));
     for (let v = 0; v < 6; v++) this.trees[SPECIES.PINE].push(makePine(rng, sizes[v + 1] || 1));
     for (let v = 0; v < 4; v++) this.trees[SPECIES.BIRCH].push(makeBroadleaf(rng, sizes[v + 2], true));
+    // the far lands: snowy pines, bare dead trees, mossy swamp willows and the black trees of the shadow lands
+    this.trees.push([], [], [], []);
+    for (let v = 0; v < 5; v++) this.trees[SPECIES.SNOWPINE].push(makePine(rng, sizes[v + 1] || 1, true));
+    for (let v = 0; v < 5; v++) this.trees[SPECIES.DEAD].push(makeDeadTree(rng, sizes[v + 1], false));
+    for (let v = 0; v < 5; v++) this.trees[SPECIES.WILLOW].push(makeBroadleaf(rng, sizes[v + 1], false, 'willow'));
+    for (let v = 0; v < 5; v++) this.trees[SPECIES.ASHEN].push(makeDeadTree(rng, sizes[v + 1], true));
     for (const list of this.trees) for (const t of list) {
       const r = t.canopy.r, hc = -t.canopy.y;
       t.shadow = makeShadowBlob(r * 1.05, r * 0.42, 0.34, 5);
@@ -13315,15 +14536,16 @@ const Art = {
   spriteFor(e, world) {
     switch (e.kind) {
       case KIND.TREE: {
-        const sp = (e.variant >> 3) % 3;
-        if (e.amount <= 0) return UnitArt.stumps[sp].bare;
-        if (e.felled) return UnitArt.stumps[sp].felled;
+        const sp = (e.variant >> 3) % this.trees.length, st = UnitArt.stumps[sp === SPECIES.SNOWPINE ? 1 : sp > 2 ? 0 : sp];
+        if (e.amount <= 0) return st.bare;
+        if (e.felled) return st.felled;
         const list = this.trees[sp]; return list[(e.variant & 7) % list.length];
       }
       case KIND.GOLD: return this.gold[e.variant % 3];
       case KIND.STONE: return this.stone[e.variant % 3];
       case KIND.BERRY: return this.bushes[e.variant % 3];
       case KIND.FISH: return this.fish;
+      case KIND.QUEST: return QuestDraw.shrineSprite(e);
       default: return BuildArt.spriteFor(e, world);
     }
   },
@@ -17253,9 +18475,18 @@ const N3 = (() => {
     J.body.rotation.set((p.rx || 0) * D, 0, 0);
     J.mouth.scale.set(1, p.mouth || 1, 1);
   }
-  function makeWolf(alpha) {
-    const fur = M.cloth(alpha ? '#2f2c33' : '#4b4a50', 0.95), dark = M.cloth(alpha ? '#17151a' : '#2b2a2f', 0.95), belly = M.cloth(alpha ? '#5a4f48' : '#8a8478', 0.95);
-    const thorn = std({ color: alpha ? '#7a2a16' : '#5a3b22', roughness: 0.8 }), moss = M.cloth('#4f7a2a', 1), eye = M.glow(alpha ? '#ff4020' : '#ffb020', 3);
+  /* the monsters of the far lands of Ninja Quest wear their land's colours */
+  const LAND_PAL = {
+    bog: { slime: ['#5f7030', '#1e2a0a'], big: ['#3f5a3a', '#0f200c'], wolf: ['#4a5038', '#262a1c', '#7a7a5a', '#3a4a22', '#6a8a2a', '#c8ff40'], golem: ['#6e6c4c', '#4c4a34', '#6f9a2c', '#7aff3a'] },
+    dust: { slime: ['#e0682e', '#5a1a06'], big: ['#b8401c', '#4a1004'], wolf: ['#9a6a44', '#5a3622', '#c8a078', '#7a3a1a', '#a08040', '#ffd040'], golem: ['#a65a3c', '#7a3c26', '#8a6a3a', '#ff8a2a'] },
+    frost: { slime: ['#8fd4f4', '#2a5a7a'], big: ['#5aa8e0', '#163a5a'], wolf: ['#d8dde6', '#8a96a8', '#f4f6fa', '#7fb4d8', '#bcd8ee', '#60d8ff'], golem: ['#b8d0e2', '#86a4bc', '#dfeaf4', '#5ae0ff'] },
+    ash: { slime: ['#46325a', '#7a2ac0'], big: ['#2a1a3a', '#a040ff'], wolf: ['#2a2430', '#110d14', '#4a3e52', '#5a2a7a', '#3a2a4a', '#c070ff'], golem: ['#34303a', '#1c1920', '#3a2a4a', '#b450ff'] },
+  };
+  const dk = (h, f) => '#' + hexRgb(h).map((v) => Math.round(v * f).toString(16).padStart(2, '0')).join('');
+  function makeWolf(alpha, land) {
+    const L = LAND_PAL[land] && LAND_PAL[land].wolf, a = alpha ? 0.68 : 1;
+    const fur = M.cloth(L ? dk(L[0], a) : alpha ? '#2f2c33' : '#4b4a50', 0.95), dark = M.cloth(L ? dk(L[1], a) : alpha ? '#17151a' : '#2b2a2f', 0.95), belly = M.cloth(L ? dk(L[2], a) : alpha ? '#5a4f48' : '#8a8478', 0.95);
+    const thorn = std({ color: L ? L[3] : alpha ? '#7a2a16' : '#5a3b22', roughness: 0.8 }), moss = M.cloth(L ? L[4] : '#4f7a2a', 1), eye = M.glow(L ? L[5] : alpha ? '#ff4020' : '#ffb020', 3);
     const root = grp(), all = grp(), J = { all }; root.add(all);
     const body = (J.body = grp(0, 0.4, 0)); all.add(body);
     const chest = mesh(new T.SphereGeometry(0.17, 16, 12), fur, 0, 0.02, 0.16); chest.scale.set(0.95, 1.08, 1.2); body.add(chest);
@@ -17306,10 +18537,11 @@ const N3 = (() => {
     J.tail.rotation.x = (p.tail ?? -34) * D;
     p.legs.forEach((l, i) => { J.legs[i].g.rotation.x = l[0] * D; J.legs[i].k.rotation.x = l[1] * D; });
   }
-  function makeGolem(ancient) {
-    const stone = std({ color: ancient ? '#6d6660' : '#8f877a', roughness: 0.92, flatShading: true }), stone2 = std({ color: ancient ? '#4f4a45' : '#6f685e', roughness: 0.95, flatShading: true });
-    const moss = std({ color: '#5d8a2c', roughness: 1, flatShading: true });
-    const rc = ancient ? '#ff7a2a' : '#1aa9d6', re = ancient ? '#ff6a10' : '#12c8ff';
+  function makeGolem(ancient, land) {
+    const L = LAND_PAL[land] && LAND_PAL[land].golem, a = ancient ? 0.8 : 1;
+    const stone = std({ color: L ? dk(L[0], a) : ancient ? '#6d6660' : '#8f877a', roughness: 0.92, flatShading: true }), stone2 = std({ color: L ? dk(L[1], a) : ancient ? '#4f4a45' : '#6f685e', roughness: 0.95, flatShading: true });
+    const moss = std({ color: L ? L[2] : '#5d8a2c', roughness: 1, flatShading: true });
+    const rc = L ? L[3] : ancient ? '#ff7a2a' : '#1aa9d6', re = L ? L[3] : ancient ? '#ff6a10' : '#12c8ff';
     const rune = std({ color: rc, emissive: re, emissiveIntensity: 1.1, roughness: 0.4 }), eye = std({ color: ancient ? '#ffb070' : '#3fd8ff', emissive: re, emissiveIntensity: 1.6, roughness: 0.3 });
     const root = grp(), all = grp(), J = { all }; root.add(all);
     const hips = (J.hips = grp(0, 0.95, 0)); all.add(hips);
@@ -17474,6 +18706,7 @@ const N3 = (() => {
         death: { n: 3, dirs: 8, pose: (f) => [{ sx: 1.25, sy: 0.7 }, { sx: 1.5, sy: 0.4 }, { sx: 1.8, sy: 0.16 }][f] },
       },
       variants: { '': () => makeSlime('#4f9e24'), big: () => makeSlime('#7d3fb0', '#2a0f40') },
+      variantOf: (v) => { const m = /^(big)?\.?(bog|dust|frost|ash)$/.exec(v); if (!m) return null; const P = LAND_PAL[m[2]][m[1] ? 'big' : 'slime']; return () => makeSlime(P[0], P[1]); },
       apply: (m, p) => poseSlime(m, p),
     },
     wolf: {
@@ -17485,6 +18718,7 @@ const N3 = (() => {
         death: { n: 2, dirs: 8, pose: (f) => W.death[f] },
       },
       variants: { '': () => makeWolf(false), alpha: () => makeWolf(true) },
+      variantOf: (v) => { const m = /^(alpha)?\.?(bog|dust|frost|ash)$/.exec(v); return m ? () => makeWolf(!!m[1], m[2]) : null; },
       apply: (m, p) => poseWolf(m, p),
     },
     golem: {
@@ -17496,6 +18730,7 @@ const N3 = (() => {
         death: { n: 3, dirs: 8, pose: (f) => [G.fall1, lerpG(G.fall1, G.fall2, 0.5), G.fall2][f] },
       },
       variants: { '': () => makeGolem(false), ancient: () => makeGolem(true) },
+      variantOf: (v) => { const m = /^(ancient)?\.?(bog|dust|frost|ash)$/.exec(v); return m ? () => makeGolem(!!m[1], m[2]) : null; },
       apply: (m, p) => poseGolem(m, p),
       big: true,
     },
@@ -17767,7 +19002,7 @@ class TerrainRenderer {
   constructor(map, world) {
     this.map = map; this.world = world;
     const N = map.N, R = CONFIG.render;
-    this.CS = R.chunkPx; this.PAD = R.chunkPad; this.SZ = this.CS + 2 * this.PAD; this.OV = R.overviewScale;
+    this.CS = R.chunkPx; this.PAD = R.chunkPad; this.SZ = this.CS + 2 * this.PAD; this.OV = N > 200 ? 20 : R.overviewScale;   // the big quest world keeps its blurry overview small enough for an iPad
     this.minX = -N * 32; this.minY = -CONFIG.map.maxElevation * 16 - 8;
     this.cols = Math.ceil((N * 64) / this.CS); this.rows = Math.ceil((N * 32 - this.minY + 8) / this.CS);
     this.chunks = new Array(this.cols * this.rows).fill(null);
@@ -18207,8 +19442,10 @@ const Renderer = {
     UnitArt.unlimited();
     this.drawShots(ctx, world, alpha, fogOn);
     this.drawParticles(ctx, world.particles, reduced);
+    if (world.quest) QuestDraw.night(ctx, world, alpha);
     if (world.ninja) NinjaDraw.over(ctx, world, alpha);
-    if (fogOn) (world.fogLayer || (world.fogLayer = new FogLayer(world))).draw(ctx);
+    if (fogOn && Fog.mode !== 'visible') (world.fogLayer || (world.fogLayer = new FogLayer(world))).draw(ctx);
+    if (world.quest) QuestDraw.over(ctx, world, alpha, x0, y0, x1, y1);
     this.drawMarkers(ctx, world, time, true);
     this.drawRally(ctx, world, time);
     if (Game.placing && Game.world === world) this.drawPlacement(ctx, world, time, true);
@@ -18517,6 +19754,7 @@ const Renderer = {
     ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = w; ctx.stroke();
   },
   drawEntity(ctx, e, world, time) {
+    if (e.kind === KIND.QUEST) { QuestDraw.entity(ctx, e, world, time); return; }
     const sp = Art.spriteFor(e, world), s = sp.s;
     if (this.sel.has(e.id)) {
       if (e.kind === KIND.BUILDING) {
@@ -19343,6 +20581,210 @@ const NinjaDraw = (() => {
   D.reset = function () { lairCache = new Map(); };
   return D;
 })();
+/* ============================== NINJA QUEST · DRAWING ============================== */
+/* Shrines, the dark of night with lights in it, the red of the Blood Moon, and the
+   weather of each land: mist in the swamp, snow on the peaks, embers in the shadow lands. */
+const QuestDraw = (() => {
+  const D = {};
+  let sprites = null, dark = null, flakes = null, motes = null;
+  const amb = [0, 0, 0, 0, 0];      // how strongly each land's weather shows now (fades in and out)
+
+  /* ---------------------------------------------------------------- shrines */
+  /** A stone lantern on a two-step plinth: dark until you light it, then a blue spirit flame burns in its window. */
+  function makeShrine(lit) {
+    const W = 64, H = 92, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d'), bx = (W / 2) * S, by = (H - 10) * S;
+    const stone = (x, y, w, h, top) => {
+      const gr = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+      gr.addColorStop(0, '#b9b2a4'); gr.addColorStop(0.55, '#8a8376'); gr.addColorStop(1, '#5a554c');
+      g.fillStyle = gr; g.fillRect(x - w / 2, y - h, w, h);
+      if (top) { g.fillStyle = '#cfc8ba'; g.beginPath(); g.ellipse(x, y - h, w / 2, w / 5, 0, 0, TAU); g.fill(); }
+    };
+    // plinth
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(bx + 3 * S, by + 2 * S, 26 * S, 10 * S, 0, 0, TAU); g.fill();
+    g.fillStyle = '#7d776b'; g.beginPath(); g.ellipse(bx, by, 24 * S, 9 * S, 0, 0, TAU); g.fill();
+    g.fillStyle = '#a49d90'; g.beginPath(); g.ellipse(bx, by - 3 * S, 22 * S, 8 * S, 0, 0, TAU); g.fill();
+    g.fillStyle = '#8e887b'; g.beginPath(); g.ellipse(bx, by - 6 * S, 15 * S, 5.5 * S, 0, 0, TAU); g.fill();
+    g.fillStyle = '#b3ac9f'; g.beginPath(); g.ellipse(bx, by - 8 * S, 13 * S, 4.6 * S, 0, 0, TAU); g.fill();
+    // post, fire box, roof and the knob on top
+    stone(bx, by - 8 * S, 7 * S, 22 * S, false);
+    stone(bx, by - 30 * S, 18 * S, 4 * S, true);
+    stone(bx, by - 34 * S, 15 * S, 15 * S, false);
+    // the window of the fire box
+    g.fillStyle = lit ? '#2a6f9a' : '#1d1a17'; g.fillRect(bx - 4.5 * S, by - 46 * S, 9 * S, 9 * S);
+    if (lit) {
+      const fg = g.createRadialGradient(bx, by - 41 * S, 0, bx, by - 41 * S, 7 * S);
+      fg.addColorStop(0, '#f4ffff'); fg.addColorStop(0.45, '#7fe6ff'); fg.addColorStop(1, 'rgba(60,170,255,0)');
+      g.fillStyle = fg; g.fillRect(bx - 4.5 * S, by - 46 * S, 9 * S, 9 * S);
+    }
+    g.fillStyle = '#4a453d'; g.beginPath(); g.moveTo(bx - 17 * S, by - 49 * S); g.lineTo(bx, by - 60 * S); g.lineTo(bx + 17 * S, by - 49 * S); g.lineTo(bx + 13 * S, by - 47 * S); g.lineTo(bx - 13 * S, by - 47 * S); g.closePath(); g.fill();
+    g.fillStyle = '#6e685c'; g.beginPath(); g.moveTo(bx - 17 * S, by - 49 * S); g.lineTo(bx, by - 60 * S); g.lineTo(bx, by - 48 * S); g.closePath(); g.fill();
+    g.fillStyle = '#8e887b'; g.beginPath(); g.arc(bx, by - 62 * S, 3 * S, 0, TAU); g.fill();
+    // moss
+    g.fillStyle = 'rgba(80,110,40,0.55)';
+    for (let k = 0; k < 14; k++) { const a = hash2(k, 1, 7) * TAU; g.beginPath(); g.arc(bx + Math.cos(a) * 20 * S, by - 2 * S + Math.sin(a) * 7 * S, (1 + hash2(k, 2, 7) * 1.6) * S, 0, TAU); g.fill(); }
+    return sprite(c, bx, by, S, { hit: [-18, -64, 18, 6] });
+  }
+  D.shrineSprite = function (e) {
+    if (!sprites) sprites = { lit: makeShrine(true), dark: makeShrine(false) };
+    const W = Game.world && Game.world.quest;
+    return W && W.shrines[e.shrine] ? sprites.lit : sprites.dark;
+  };
+  D.entity = function (ctx, e, world, time) {
+    const sp = D.shrineSprite(e), s = sp.s, lit = world.quest.shrines[e.shrine];
+    ctx.drawImage(sp.c, e.sx - sp.ax / s, e.sy - sp.ay / s, sp.w / s, sp.h / s);
+    const t = time || 0;
+    if (lit) {
+      const g = ctx.createRadialGradient(e.sx, e.sy - 41, 0, e.sx, e.sy - 41, 26);
+      g.addColorStop(0, `rgba(140,230,255,${0.5 + 0.15 * Math.sin(t * 3 + e.shrine)})`); g.addColorStop(1, 'rgba(60,170,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.sx, e.sy - 41, 26, 0, TAU); ctx.fill();
+    } else {
+      // a faint shimmer so an unlit shrine catches the eye
+      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 2 + e.shrine);
+      ctx.strokeStyle = '#bfefff'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(e.sx, e.sy, 26, 11, 0, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  };
+
+  /* ---------------------------------------------------------------- night */
+  const toScreen = (x, y) => [(x - Camera.x) * Camera.zoom + View.w / 2, (y - Camera.y) * Camera.zoom + View.h / 2];
+  /** Darkness over the land with holes of light: the ninja, the village windows, lit shrines and burning arts. */
+  D.night = function (ctx, world, alpha) {
+    const sky = Quest.sky(world), W = world.quest;
+    const cv = ctx.canvas, f = 4, w = Math.ceil(cv.width / f), h = Math.ceil(cv.height / f), k = View.dpr / f;
+    let tint = null, ta = 0;
+    if (sky.tint === 'dusk') { tint = '255,120,40'; ta = 0.16 * (1 - Math.abs(sky.dark - 0.5) * 1.2); }
+    else if (sky.tint === 'dawn') { tint = '255,170,140'; ta = 0.14 * (1 - Math.abs(sky.dark - 0.5) * 1.2); }
+    if (sky.blood) { tint = '200,20,20'; ta = 0.12; }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (tint && ta > 0.01) { ctx.fillStyle = `rgba(${tint},${ta.toFixed(3)})`; ctx.fillRect(0, 0, cv.width, cv.height); }
+    const d = sky.dark;
+    if (d > 0.01) {
+      if (!dark || dark.width !== w || dark.height !== h) dark = mkCanvas(w, h);
+      const g = dark.getContext('2d');
+      g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+      g.fillStyle = sky.blood ? `rgba(40,4,10,${(0.66 * d).toFixed(3)})` : `rgba(8,14,38,${(0.64 * d).toFixed(3)})`;
+      g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'destination-out';
+      const hole = (x, y, r, a) => {
+        const [sx, sy] = toScreen(x, y), X = sx * k, Y = sy * k, R = r * Camera.zoom * k;
+        if (X < -R || Y < -R || X > w + R || Y > h + R) return;
+        const gr = g.createRadialGradient(X, Y, 0, X, Y, R);
+        gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.55, `rgba(0,0,0,${a * 0.6})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.fill();
+      };
+      const hero = Ninja.hero(world);
+      if (hero) hole(hero.sx, hero.sy - 20, 190, 0.92);
+      const x0 = Camera.x - View.w / Camera.zoom, x1 = Camera.x + View.w / Camera.zoom, y0 = Camera.y - View.h / Camera.zoom, y1 = Camera.y + View.h / Camera.zoom;
+      for (const b of world.buildings) {
+        if (b.dead || b.sx < x0 || b.sx > x1 || b.sy < y0 || b.sy > y1 || b.type === 'farm') continue;
+        hole(b.sx, b.sy - 20, b.type === 'townHall' ? 170 : 110, 0.75);
+      }
+      for (const s of world.map.quest.shrines) if (W.shrines[s.id]) { const sx = (s.x - s.y) * 32, sy = (s.x + s.y) * 16 - world.map.heightAt(s.x, s.y) * 16; if (sx > x0 && sx < x1 && sy > y0 && sy < y1) hole(sx, sy - 40, 120, 0.8); }
+      for (const o of world.ninja.sk) {
+        if (o.kind !== 'fireball' && o.kind !== 'burn' && o.kind !== 'bolt' && o.kind !== 'chain') continue;
+        const sx = (o.x - o.y) * 32, sy = (o.x + o.y) * 16; hole(sx, sy - 10, 120, 0.7);
+      }
+      for (const L of world.ninja.lairs) { const sx = (L.x - L.y) * 32, sy = (L.x + L.y) * 16 - world.map.heightAt(L.x, L.y) * 16; hole(sx, sy, 70, 0.45); }
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(dark, 0, 0, w * f, h * f);
+      if (sky.blood) {
+        // the red moon itself, low over the top of the screen
+        const mx = cv.width * 0.71, my = cv.height * 0.2, mr = Math.min(cv.width, cv.height) * 0.06;
+        const gl = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 3.4);
+        gl.addColorStop(0, `rgba(255,70,40,${0.42 * d})`); gl.addColorStop(0.4, `rgba(200,30,20,${0.16 * d})`); gl.addColorStop(1, 'rgba(160,20,10,0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(mx, my, mr * 3.4, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.95 * d;
+        ctx.drawImage(D.moon || (D.moon = D.makeMoon()), mx - mr, my - mr, mr * 2, mr * 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+    ctx.restore();
+  };
+
+  /** The Blood Moon: a red disc lit from the upper left, with seas and craters. */
+  D.makeMoon = function () {
+    const S = 256, c = mkCanvas(S, S), g = c.getContext('2d'), r = S / 2 - 2, rng = mulberry32(77);
+    g.save(); g.beginPath(); g.arc(S / 2, S / 2, r, 0, TAU); g.clip();
+    let gr = g.createRadialGradient(S * 0.38, S * 0.34, 4, S / 2, S / 2, r);
+    gr.addColorStop(0, '#ff9a70'); gr.addColorStop(0.45, '#e0402a'); gr.addColorStop(0.85, '#9a1410'); gr.addColorStop(1, '#4a0404');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    // dark seas
+    for (const [x, y, rr] of [[0.36, 0.42, 0.2], [0.6, 0.3, 0.14], [0.58, 0.62, 0.17], [0.3, 0.7, 0.1]]) {
+      const sg = g.createRadialGradient(S * x, S * y, 0, S * x, S * y, S * rr);
+      sg.addColorStop(0, 'rgba(70,0,0,0.42)'); sg.addColorStop(1, 'rgba(70,0,0,0)');
+      g.fillStyle = sg; g.beginPath(); g.arc(S * x, S * y, S * rr, 0, TAU); g.fill();
+    }
+    // craters: a dark bowl with a bright rim on the far side
+    for (let k = 0; k < 26; k++) {
+      const a = rng() * TAU, dd = Math.sqrt(rng()) * r * 0.86, x = S / 2 + Math.cos(a) * dd, y = S / 2 + Math.sin(a) * dd, cr = 3 + rng() * rng() * 16;
+      g.fillStyle = 'rgba(60,0,0,0.35)'; g.beginPath(); g.arc(x, y, cr, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,170,130,0.35)'; g.lineWidth = Math.max(1, cr * 0.18); g.beginPath(); g.arc(x, y, cr, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
+    }
+    // the edge falls into shadow
+    gr = g.createRadialGradient(S / 2, S / 2, r * 0.7, S / 2, S / 2, r);
+    gr.addColorStop(0, 'rgba(30,0,0,0)'); gr.addColorStop(1, 'rgba(30,0,0,0.55)');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    g.restore();
+    return c;
+  };
+
+  /* ---------------------------------------------------------------- the weather of the lands */
+  D.over = function (ctx, world) {
+    const W = world.quest, sky = Quest.sky(world), t = Game.visTime, dt = Math.min(0.1, t - (D.lastT || t));
+    D.lastT = t;
+    for (let L = 0; L < 5; L++) {
+      const want = W.land === L ? 1 : 0;
+      amb[L] += (want - amb[L]) * Math.min(1, dt * 0.8);
+    }
+    const cv = ctx.canvas, cw = cv.width, ch = cv.height, s = View.dpr;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // the swamp: banks of mist drifting by
+    if (amb[1] > 0.02) {
+      for (let q = 0; q < 7; q++) {
+        const x = ((q * 0.37 + t * 0.012 * (1 + q * 0.13)) % 1.4 - 0.2) * cw, y = (0.15 + 0.75 * hash2(q, 3, 5)) * ch, r = (0.22 + 0.12 * hash2(q, 4, 5)) * Math.max(cw, ch);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(214,226,206,${0.22 * amb[1]})`); g.addColorStop(1, 'rgba(214,226,206,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    }
+    // the peaks: snow falling
+    if (amb[3] > 0.02) {
+      if (!flakes) flakes = Array.from({ length: 90 }, (_, q) => ({ x: hash2(q, 1, 9), y: hash2(q, 2, 9), z: 0.4 + hash2(q, 3, 9) * 0.8, ph: hash2(q, 4, 9) * TAU }));
+      ctx.fillStyle = '#ffffff';
+      for (const f of flakes) {
+        f.y += dt * 0.07 * f.z; f.x += dt * 0.01 * Math.sin(t + f.ph);
+        if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+        ctx.globalAlpha = (0.5 + 0.5 * f.z) * 0.8 * amb[3];
+        ctx.beginPath(); ctx.arc(((f.x % 1) + 1) % 1 * cw, f.y * ch, (1.2 + f.z * 1.8) * s, 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    // the canyon: dust drifting in the heat; the shadow lands: embers rising; the valley at night: fireflies
+    const emb = amb[4], dust = amb[2], fly = amb[0] * (sky.night ? 1 : 0);
+    if (emb > 0.02 || dust > 0.02 || fly > 0.02) {
+      if (!motes) motes = Array.from({ length: 40 }, (_, q) => ({ x: hash2(q, 5, 9), y: hash2(q, 6, 9), z: 0.5 + hash2(q, 7, 9), ph: hash2(q, 8, 9) * TAU }));
+      for (const m of motes) {
+        m.y -= dt * 0.03 * m.z * (emb > dust ? 1 : -0.3); m.x += dt * 0.02 * (dust > emb ? 1 : Math.sin(t * 0.7 + m.ph) * 0.4);
+        if (m.y < -0.02) m.y = 1.02; if (m.y > 1.02) m.y = -0.02; m.x = ((m.x % 1) + 1) % 1;
+        const X = m.x * cw, Y = m.y * ch, r = (1.4 + m.z) * s;
+        if (emb > 0.02) { ctx.globalAlpha = emb * (0.5 + 0.5 * Math.sin(t * 3 + m.ph)); ctx.fillStyle = m.z > 1.1 ? '#ff8a3a' : '#c46cff'; ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); ctx.fill(); }
+        if (dust > 0.02) { ctx.globalAlpha = dust * 0.35; ctx.fillStyle = '#f0c49a'; ctx.beginPath(); ctx.arc(X, Y, r * 1.3, 0, TAU); ctx.fill(); }
+        if (fly > 0.02 && m.z > 0.9) { ctx.globalAlpha = fly * Math.max(0, Math.sin(t * 2.2 + m.ph * 3)); ctx.fillStyle = '#e8ff8a'; ctx.beginPath(); ctx.arc(X, Y, r * 0.9, 0, TAU); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+    // the shadow lands are always a little dim at the edges
+    if (emb > 0.02) {
+      const g = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.3, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+      g.addColorStop(0, 'rgba(30,10,50,0)'); g.addColorStop(1, `rgba(30,10,50,${0.45 * emb})`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+    }
+    ctx.restore();
+  };
+  D.reset = function () { amb.fill(0); D.lastT = 0; };
+  return D;
+})();
 /* ================================ INPUT ================================ */
 /* Fingers only. One finger: tap to select or command, drag to pan (with a little glide).
    Two fingers: pinch to zoom around the pinch centre, move together to pan.
@@ -20088,8 +21530,8 @@ const UI = {
       }
     } else {
       const res = RES_OF[e.type];
-      const species = ['Oak Tree', 'Pine Tree', 'Birch Tree'];
-      name = e.type === 'tree' ? (e.felled ? `Felled ${species[(e.variant >> 3) % 3].split(' ')[0].toLowerCase()}` : species[(e.variant >> 3) % 3]) : CONFIG.resources[e.type].name;
+      const species = ['Oak Tree', 'Pine Tree', 'Birch Tree', 'Snowy Pine', 'Dead Tree', 'Swamp Willow', 'Ashen Tree'];
+      name = e.type === 'tree' ? (e.felled ? `Felled ${species[(e.variant >> 3) % 7].split(' ')[0].toLowerCase()}` : species[(e.variant >> 3) % 7]) : CONFIG.resources[e.type].name;
       sub = {
         tree: 'Villagers chop wood here. A Lumber Camp nearby saves walking.',
         gold: 'Villagers mine gold here. A Mining Camp nearby saves walking.',
@@ -21048,9 +22490,12 @@ const NinjaUI = {
     onTap($('nEndAgain'), () => { this.hideEnd(); Game.startNinja(Object.assign({}, Game.world.setup, { seed: (Math.random() * 1e6) | 0 })); });
     onTap($('nEndMenu'), () => { this.hideEnd(); Game.quitToMenu(); });
     // the start screen
-    onTap($('mNinja'), () => this.openSetup());
+    onTap($('mNinja'), () => { this.mode = 'survival'; this.openSetup(); });
     onTap($('nsBack'), () => UI.closeScreen());
-    onTap($('nsStart'), () => { NinjaVoice.unlock(); UI.closeAll(); Game.startNinja(this.readSetup()); });
+    onTap($('nsStart'), () => {
+      if (this.mode === 'quest') { QuestUI.start(QuestUI.readSetup(CONFIG.ninja.heroes[this.setup.hero] || 0, this.setup.difficulty)); return; }
+      NinjaVoice.unlock(); UI.closeAll(); Game.startNinja(this.readSetup());
+    });
     // an optional keyboard: WASD or arrows to run, Space or J to strike, 1 to 5 for the arts
     const keys = new Set();
     const keyVec = () => {
@@ -21136,6 +22581,7 @@ const NinjaUI = {
     const d = CONFIG.ninja.diff[s.difficulty];
     $('nsDiffNote').textContent = s.difficulty === 'easy' ? 'Fewer, weaker monsters, and your ninja is tougher.' : s.difficulty === 'hard' ? 'More monsters that hit harder, and your ninja falls sooner.' : 'A fair fight.';
     this.heroCards();
+    QuestUI.setupScreen(this.mode === 'quest');
     if (!UI.screenStack.includes('nSetup')) UI.openScreen('nSetup');
     void d;
   },
@@ -21170,6 +22616,7 @@ const NinjaUI = {
     const r = $('nJoy').getBoundingClientRect();
     $('nJoyBase').style.transform = `translate(${110 - 70}px,${r.height - 120 - 70}px)`;
     Music.want('peace');
+    if (N.quest) { QuestUI.enter(world); return; }
     const help = () => UI.msg('Protect the villagers! Run with the left thumb, tap Strike to cut, and tap an art button to use it. Hold an art button to swap it for any of the 26 arts.', 9000);
     if (!NinjaTalk.seen && !NinjaTalk.off) {
       // the teacher speaks once the village has come to life for a moment
@@ -21180,6 +22627,7 @@ const NinjaUI = {
   },
   leave() {
     $('hud').classList.remove('ninja');
+    QuestUI.leave();
     $('nHud').hidden = true; $('nPicker').hidden = true; $('nEnd').hidden = true;
     NinjaCall.endCut(); NinjaTalk.done = null; NinjaTalk.end(); NinjaVoice.stop();
     Ninja.input.mx = Ninja.input.my = 0; Ninja.input.strike = false; Ninja.input.taps = 0; Ninja.input.cast = -1;
@@ -21212,6 +22660,12 @@ const NinjaUI = {
     Camera.vx = Camera.vy = 0; Camera.clamp();
     if (nowMs - (this.uiAt || 0) > 66) { this.uiAt = nowMs; this.update(w, h); }
   },
+  /** The camera jumps straight to the ninja (after he travels or gets up again). */
+  snap(world) {
+    const h = Ninja.hero(world); if (!h) return;
+    this.cx = (h.x - h.y) * 32; this.cy = (h.x + h.y) * 16 - world.map.heightAt(h.x, h.y) * 16 - 18;
+    Camera.x = this.cx; Camera.y = this.cy; Camera.clamp(); Game.drawGen++;
+  },
   set(id, prop, v) { const key = id + prop; if (this.last[key] === v) return; this.last[key] = v; const el = $(id); if (prop === 'text') el.textContent = v; else if (prop === 'hidden') el.hidden = v; else el.style.setProperty(prop, v); },
   update(w, h) {
     const N = w.ninja, C = CONFIG.ninja;
@@ -21219,18 +22673,21 @@ const NinjaUI = {
     this.set('nHpTxt', 'text', `${Math.ceil(Math.max(0, h.hp))} / ${h.maxHp}`);
     this.set('nKiFill', '--f', (N.ki / C.kiMax).toFixed(3));
     this.set('nKiTxt', 'text', `${Math.floor(N.ki)} Ki`);
-    this.set('nVill', 'text', String(N.people ?? 0));
-    const waveTxt = N.wave ? `Wave ${N.wave} / ${C.waves}` : 'Get ready';
-    this.set('nWaveNo', 'text', waveTxt);
-    let sub = '';
-    if (N.phase === 'prep' || N.phase === 'gap') sub = `${N.wave ? 'Next wave' : 'First wave'} in ${Math.ceil(N.t)} s`;
-    else if (N.phase === 'fight') sub = `Monsters left: ${N.alive + N.queue.length}`;
-    else if (N.phase === 'won') sub = 'The village is safe!';
-    else sub = 'The village has fallen';
-    this.set('nWaveSub', 'text', sub);
-    this.set('nStartNow', 'hidden', !(N.phase === 'prep' || N.phase === 'gap'));
+    if (N.quest) QuestUI.update(w, h);
+    else {
+      this.set('nVill', 'text', String(N.people ?? 0));
+      const waveTxt = N.wave ? `Wave ${N.wave} / ${C.waves}` : 'Get ready';
+      this.set('nWaveNo', 'text', waveTxt);
+      let sub = '';
+      if (N.phase === 'prep' || N.phase === 'gap') sub = `${N.wave ? 'Next wave' : 'First wave'} in ${Math.ceil(N.t)} s`;
+      else if (N.phase === 'fight') sub = `Monsters left: ${N.alive + N.queue.length}`;
+      else if (N.phase === 'won') sub = 'The village is safe!';
+      else sub = 'The village has fallen';
+      this.set('nWaveSub', 'text', sub);
+      this.set('nStartNow', 'hidden', !(N.phase === 'prep' || N.phase === 'gap'));
+    }
     // the boss's health
-    const boss = N.bosses[0];
+    const boss = N.quest ? QuestUI.boss(w, h) : N.bosses[0];
     this.set('nBoss', 'hidden', !boss);
     if (boss) { this.set('nBossName', 'text', CONFIG.units[boss.type].name); this.set('nBossFill', '--f', (boss.hp / boss.maxHp).toFixed(3)); }
     // the art buttons: Ki and the time left before each can be used again
@@ -21293,13 +22750,16 @@ const NinjaUI = {
     Ninja.input.mx = Ninja.input.my = 0; Ninja.input.strike = false;
     Sound.play('open');
     const cur = N.slots[slot];
+    // in Ninja Quest only the arts learned from scrolls can be chosen; the rest wait at the bottom of the list
+    const known = N.known ? new Set(N.known) : null;
     $('nPickTitle').textContent = `Choose an art for button ${slot + 1}`;
-    $('nPickSub').textContent = `Now on this button: ${NinjaSkills.byId[cur].name}. The game is paused.`;
+    $('nPickSub').textContent = `Now on this button: ${NinjaSkills.byId[cur].name}. ${known ? `You know ${known.size} of ${NinjaSkills.list.length} arts. ` : ''}The game is paused.`;
     const box = $('nPickList'); box.innerHTML = '';
-    for (const def of NinjaSkills.list) {
-      const on = N.slots.indexOf(def.id);
+    const list = known ? [...NinjaSkills.list.filter((d) => known.has(d.id)), ...NinjaSkills.list.filter((d) => !known.has(d.id))] : NinjaSkills.list;
+    for (const def of list) {
+      const on = N.slots.indexOf(def.id), locked = known && !known.has(def.id);
       const card = document.createElement('button');
-      card.className = `nCard${on === slot ? ' cur' : on >= 0 ? ' used' : ''}${def.ult ? ' ult' : ''}`;
+      card.className = `nCard${on === slot ? ' cur' : on >= 0 ? ' used' : ''}${def.ult ? ' ult' : ''}${locked ? ' locked' : ''}`;
       const ic = document.createElement('div'); ic.className = 'ic'; ic.appendChild(skillIcon(def.id, 96));
       const tx = document.createElement('div'); tx.className = 'tx';
       tx.innerHTML = `<b></b><span class="meta"></span><span class="desc"></span>`;
@@ -21307,7 +22767,7 @@ const NinjaUI = {
       tx.querySelector('.meta').textContent = `${def.group} \u00b7 ${def.ki} Ki \u00b7 ready again after ${def.cd} s${def.need ? ' \u00b7 needs a monster close by' : ''}${on >= 0 ? ` \u00b7 on button ${on + 1}` : ''}`;
       tx.querySelector('.desc').textContent = def.desc;
       card.append(ic, tx);
-      onTap(card, () => this.choose(def.id));
+      onTap(card, () => { if (locked) { Sound.play('denied'); this.tip(`${def.name}: not learned yet. Light shrines, clear lairs and outlast a Blood Moon to find scrolls.`, 3600); } else this.choose(def.id); });
       box.appendChild(card);
     }
     $('nPicker').hidden = false;
@@ -21585,6 +23045,452 @@ const NinjaTalk = {
     if (this.done) { const d = this.done; this.done = null; d(); }
   },
   open() { return !$('nTalk').hidden; },
+};
+/* ============================== NINJA QUEST · SCREENS ============================== */
+/* The journey screen (continue or start anew), the clock and the land's name at the
+   top, the round map of the land around you, the world map with its pin and travel,
+   the cards that name a new land, and the scroll that teaches a new art. */
+NinjaTalk.scenes.questOpen = (N) => [
+  ['elder', `${N.name}, listen well. The Hollow Mask has woken the monster lairs in all five lands, and the roads are no longer safe.`],
+  ['elder', 'Hearthvale is safe for now, but the other villages need you. The Misty Swamp lies to the left, the Red Canyon below, the Snowy Peaks above\u2026'],
+  ['elder', '\u2026and to the right, the Shadow Lands, where the Mask waits. Do not go there until you are strong.'],
+  ['hero', 'But I know only five arts, Master.'],
+  ['elder', 'Then light the old shrines: they keep scrolls of forgotten arts. And if you outlast a Blood Moon, a great art will be yours.'],
+  ['elder', 'Rest in any village to heal. Your journey is kept safe there. Now go, and call every art by its name!'],
+];
+
+const QuestUI = {
+  built: false, img: null, imgVer: -1, base: null, mv: { x: 800, y: 400, z: 1.5 }, ptrs: new Map(), pinch: null, drag: null, pop: null, miniAt: 0,
+
+  init() {
+    if (this.built) return;
+    this.built = true;
+    onTap($('mQuest'), () => this.openSetup());
+    onTap($('nsContinue'), () => this.continueJourney());
+    onTap($('qMapBtn'), () => this.openMap());
+    onTap($('qMini'), () => this.openMap());
+    onTap($('qMapClose'), () => this.closeMap());
+    onTap($('qMapIn'), () => this.zoom(1.5));
+    onTap($('qMapOut'), () => this.zoom(1 / 1.5));
+    onTap($('qMapMe'), () => { this.centre(); this.drawMap(); });
+    onTap($('qMapClear'), () => { const W = this.W(); if (W) { W.marker = null; this.drawMap(); } });
+    onTap($('qMapNo'), () => { $('qMapPop').hidden = true; this.pop = null; });
+    onTap($('qMapGo'), () => this.travel());
+    onTap($('qScrollOk'), () => this.closeScroll());
+    onTap($('qScrollUse'), () => this.closeScroll());
+    const cv = $('qMapCv');
+    cv.addEventListener('pointerdown', (e) => this.mapDown(e));
+    cv.addEventListener('pointermove', (e) => this.mapMove(e));
+    cv.addEventListener('pointerup', (e) => this.mapUp(e, true));
+    cv.addEventListener('pointercancel', (e) => this.mapUp(e, false));
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
+    // the journey is kept whenever the iPad switches away from the game
+    const keep = () => { const w = Game.world; if (w && w.quest && Game.inGame) Quest.save(w); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+    window.addEventListener('pagehide', keep);
+  },
+  W() { const w = Game.world; return w && w.quest ? w.quest : null; },
+
+  /* ---------------------------------------------------------------- the journey screen */
+  openSetup() {
+    NinjaUI.mode = 'quest';
+    NinjaUI.openSetup();
+  },
+  /** Fills in the parts of the shared setup screen that differ between the two ninja games. */
+  setupScreen(quest) {
+    $('nsTitle').textContent = quest ? 'Ninja Quest' : 'Ninja Survival';
+    $('nsIntro').textContent = quest
+      ? 'A huge world of five lands: the Green Valley, the Misty Swamp, the Red Canyon, the Snowy Peaks and the Shadow Lands. Find the villages, light the old shrines, clear monster lairs, learn new arts from scrolls, and stay standing through the Blood Moon. Day turns to night as you travel, and your journey saves itself.'
+      : 'Choose your ninja. The villagers farm, chop and build on their own, and monsters come for them in waves from three dark lairs. Keep the villagers alive for 20 waves. Run with the left thumb, cut with Strike, and use your ninja arts. Five arts are on your buttons; hold any button to swap it for one of all 26.';
+    $('nsTypeBox').hidden = quest;
+    const d = quest ? Quest.info() : null;
+    $('nsCont').hidden = !d;
+    if (d) {
+      $('nsContName').textContent = `${d.name || 'Your ninja'} \u00b7 Day ${d.day || 1}`;
+      const land = QUEST.lands[(d.landsSeen || []).lastIndexOf(true)] || QUEST.lands[0];
+      const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      $('nsContInfo').textContent = `${pl((d.known || []).length, 'art', 'arts')} \u00b7 ${pl((d.shrines || []).length, 'shrine', 'shrines')} lit \u00b7 ${pl(d.cleared || 0, 'lair', 'lairs')} cleared \u00b7 furthest land: ${land.name} \u00b7 played ${fmtTime(d.played || 0)}`;
+    }
+    $('nsStart').textContent = quest ? (d ? 'New journey' : 'Start the journey') : 'Start';
+    $('nsDiffNote').textContent = $('nsDiffNote').textContent.replace('Fewer, weaker monsters', quest ? 'Weaker monsters' : 'Fewer, weaker monsters');
+  },
+  readSetup(hero, difficulty) {
+    return Object.assign(defaultSetup(), { mode: 'ninja', quest: true, hero, difficulty, size: 'quest', mapType: 'quest', opponents: 1, reveal: 'visible', victory: 'conquest', seed: (Math.random() * 2147483646) | 0 });
+  },
+  start(setup) {
+    const go = () => { NinjaVoice.unlock(); UI.closeAll(); Game.questSave = null; Game.questNew = true; Game.startNinja(setup); };
+    if (Quest.info()) UI.confirm('Start a new journey?', 'Your saved journey will be replaced by a new one in a new world.', 'Start anew', go);
+    else go();
+  },
+  continueJourney() {
+    const d = Quest.info();
+    if (!d) return;
+    NinjaVoice.unlock(); UI.closeAll();
+    const setup = Object.assign(this.readSetup(d.hero | 0, d.difficulty || 'normal'), { seed: d.seed });
+    Game.questSave = d; Game.questNew = false;
+    Game.startNinja(setup);
+  },
+
+  /* ---------------------------------------------------------------- playing */
+  enter(world) {
+    const N = world.ninja, W = world.quest;
+    $('hud').classList.add('quest');
+    $('qMapBtn').hidden = false; $('qMini').hidden = false; $('qMap').hidden = true; $('qScroll').hidden = true; $('qArrow').hidden = true;
+    this.img = null; this.imgVer = -1; this.base = null;
+    this.buildBase(world);
+    this.centre();
+    const help = () => UI.msg('Run with the left thumb, tap Strike to cut, and tap an art button to use it. The round map shows the land around you: tap it for the world map. Find villages and shrines!', 9000);
+    const card = () => this.landCard(W.land, !Game.questNew ? false : true);
+    if (Game.questNew && !NinjaTalk.off) {
+      setTimeout(() => {
+        if (Game.world !== world || Game.state !== 'play') return;
+        if (NinjaTalk.play(world, 'questOpen')) NinjaTalk.done = () => { help(); card(); };
+        else { help(); card(); }
+      }, 600);
+    } else {
+      UI.msg(Game.questNew ? 'Your journey begins.' : `Welcome back, ${N.name}. Day ${W.day}, ${Quest.dayPart(world).toLowerCase()}.`, 4000);
+      setTimeout(card, 400);
+    }
+    Game.questNew = false;
+  },
+  leave() {
+    $('hud').classList.remove('quest');
+    $('qMapBtn').hidden = true; $('qMini').hidden = true; $('qMap').hidden = true; $('qScroll').hidden = true; $('qArrow').hidden = true;
+    $('qCard').classList.remove('show');
+    Game.resume('map'); Game.resume('scroll');
+    this.img = null; this.base = null;
+  },
+  update(w, h) {
+    const W = w.quest, sky = Quest.sky(w);
+    NinjaUI.set('nWaveNo', 'text', QUEST.lands[W.land].name);
+    let sub = `Day ${W.day} \u00b7 ${Quest.dayPart(w)}`;
+    if (W.blood.on) sub = `Blood Moon! \u00b7 ${W.blood.kills} slain`;
+    else if (sky.t >= QCFG.dusk && sky.t < QCFG.night && (Quest.nightNo(w) + 1) % QCFG.bloodEvery === 0) sub = `Day ${W.day} \u00b7 A red moon is rising`;
+    NinjaUI.set('nWaveSub', 'text', sub);
+    $('nWave').classList.toggle('blood', !!W.blood.on);
+    this.arrow(w, h);
+    const now = performance.now();
+    if (now - this.miniAt > 200) { this.miniAt = now; this.drawMini(w, h); }
+  },
+  /** The big monster whose health bar shows: only one that is awake and close by. */
+  boss(w, h) {
+    if (!h) return null;
+    let best = null, bd = 15;
+    for (const u of w.ninja.bosses) { if (u.zz || !u.alive) continue; const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < bd) { bd = d; best = u; } }
+    return best;
+  },
+  /** A gold arrow at the edge of the screen pointing to your pin. */
+  arrow(w, h) {
+    const el = $('qArrow'), M = w.quest.marker;
+    if (!M || !h) { if (!el.hidden) el.hidden = true; return; }
+    const d = Math.hypot(M.x - h.x, M.y - h.y);
+    if (d < 3) { w.quest.marker = null; el.hidden = true; NinjaUI.tip('You reached your pin.', 2000); return; }
+    const gx = (M.x - M.y) * 32, gy = (M.x + M.y) * 16, sx = (gx - Camera.x) * Camera.zoom + View.w / 2, sy = (gy - Camera.y) * Camera.zoom + View.h / 2;
+    const m = 80;
+    if (sx > m && sx < View.w - m && sy > m && sy < View.h - m) { if (!el.hidden) el.hidden = true; return; }
+    const cx = View.w / 2, cy = View.h / 2, a = Math.atan2(sy - cy, sx - cx);
+    const k = Math.min((View.w / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (View.h / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+    el.hidden = false;
+    el.style.transform = `translate(${cx + Math.cos(a) * k - 32}px,${cy + Math.sin(a) * k - 32}px)`;
+    el.querySelector('i').style.transform = `rotate(${a}rad)`;
+    $('qArrowD').textContent = `${Math.round(d)} steps`;
+  },
+
+  /* ---------------------------------------------------------------- cards */
+  landCard(L, first) {
+    const land = QUEST.lands[L]; if (!land) return;
+    const c = $('qCard');
+    $('qCardBig').textContent = land.name;
+    $('qCardSmall').textContent = first ? land.sub : '';
+    $('qCardStars').textContent = `Danger ${'\u2605'.repeat(land.lvl)}${'\u2606'.repeat(5 - land.lvl)}`;
+    c.classList.remove('show', 'blood'); void c.offsetWidth; c.classList.add('show');
+    if (first) Sound.play('horn');
+  },
+  placeCard(big, small, blood) {
+    if (blood) {
+      const c = $('qCard');
+      $('qCardBig').textContent = big; $('qCardSmall').textContent = small; $('qCardStars').textContent = '';
+      c.classList.remove('show'); c.classList.add('blood'); void c.offsetWidth; c.classList.add('show');
+      return;
+    }
+    NinjaUI.banner(big, small);
+  },
+  /** A new art: its picture, its name and call, and the buttons to put it on. */
+  scroll(id, why) {
+    const def = NinjaSkills.byId[id], call = ART_CALLS[id], w = Game.world;
+    if (!def || !w) return;
+    $('qScrollIc').replaceChildren(skillIcon(id, 96));
+    $('qScrollName').textContent = def.name;
+    $('qScrollCall').textContent = call ? `${call[0]} \u00b7 ${call[2]}` : '';
+    $('qScrollWhy').textContent = why || '';
+    $('qScrollDesc').textContent = `${def.desc} (${def.ki} Ki)`;
+    // tap one of your five buttons to put the new art there
+    const foot = $('qScroll').querySelector('.foot');
+    foot.innerHTML = '';
+    const lab = document.createElement('p'); lab.className = 'qsPut'; lab.textContent = 'Tap a button to put it there, or keep your buttons as they are:';
+    const row = document.createElement('div'); row.className = 'qsSlots';
+    w.ninja.slots.forEach((sid, k) => {
+      const b = document.createElement('button'); b.className = 'btn qsSlot';
+      b.append(skillIcon(sid, 56)); const n = document.createElement('small'); n.textContent = `${k + 1}`; b.append(n);
+      b.setAttribute('aria-label', `Button ${k + 1}: ${NinjaSkills.byId[sid].name}`);
+      onTap(b, () => {
+        const N = w.ninja, other = N.slots.indexOf(id);
+        if (other >= 0) N.slots[other] = N.slots[k];
+        N.slots[k] = id;
+        NinjaUI.renderSlots(w); NinjaUI.last = {};
+        this.closeScroll();
+        NinjaUI.tip(`${def.name} is on button ${k + 1}.`, 2600);
+        Quest.save(w);
+      });
+      row.appendChild(b);
+    });
+    const ok = document.createElement('button'); ok.className = 'btn big'; ok.textContent = 'Keep my buttons';
+    onTap(ok, () => { this.closeScroll(); NinjaUI.tip('Hold any art button to swap in a new art later.', 2800); });
+    foot.append(lab, row, ok);
+    Game.pause('scroll');
+    NinjaUI.closePicker();
+    $('qScroll').hidden = false;
+  },
+  closeScroll() { $('qScroll').hidden = true; Game.resume('scroll'); },
+
+  /* ---------------------------------------------------------------- the picture of the world */
+  /** The whole world drawn small, in the same slanted view as the game: 2 pixels per tile across, 1 down. */
+  buildBase(world) {
+    const map = world.map, N = map.N, V = N + 1, Wd = 2 * N, H = N, ents = world.entities, avg = Art.tex.avg, road = map.quest.road;
+    const px = new Uint8ClampedArray(Wd * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) {
+      const i = Math.floor((2 * y + x - N) / 2), j = Math.floor((2 * y - x + N) / 2), o = (y * Wd + x) * 4;
+      if (i < 0 || j < 0 || i >= N || j >= N) { px[o + 3] = 0; continue; }
+      const k = j * N + i, t = map.terrain[k], l = t <= T.SHALLOW ? 1 : map.light[j * V + i];
+      let c = road && road[k] && t > T.SHALLOW ? (t === T.ASH ? [128, 104, 122] : [206, 172, 112]) : avg[t];
+      const b = map.blocker[k];
+      if (b >= 0) {
+        const e = ents[b];
+        if (e.kind === KIND.TREE) { const sp = (e.variant >> 3) % 7; c = sp === SPECIES.SNOWPINE ? [70, 96, 86] : sp === SPECIES.DEAD ? [96, 80, 62] : sp === SPECIES.ASHEN ? [34, 26, 40] : sp === SPECIES.WILLOW ? [52, 62, 36] : [42, 70, 30]; }
+        else if (e.kind === KIND.BUILDING) c = [150, 62, 34];
+        else if (e.kind === KIND.STONE || e.kind === KIND.GOLD) c = [130, 124, 116];
+      }
+      px[o] = c[0] * l; px[o + 1] = c[1] * l; px[o + 2] = c[2] * l; px[o + 3] = 255;
+    }
+    // where each land's name goes: the middle of its tiles
+    const sum = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], land = map.quest.land;
+    for (let j = 0; j < N; j += 4) for (let i = 0; i < N; i += 4) { const s = sum[land[j * N + i]]; s[0] += i; s[1] += j; s[2]++; }
+    this.landAt = sum.map((s) => (s[2] ? { x: s[0] / s[2], y: s[1] / s[2] } : { x: N / 2, y: N / 2 }));
+    this.landAt[0] = { x: this.landAt[0].x - 24, y: this.landAt[0].y - 24 };   // the valley's name sits just above Hearthvale, not on it
+    this.base = { px, Wd, H, N };
+  },
+  /** The world picture with unexplored ground covered by blank parchment. */
+  picture(world) {
+    const W = world.quest;
+    if (this.img && this.imgVer === W.exVer) return this.img;
+    if (!this.base) this.buildBase(world);
+    const { px, Wd, H, N } = this.base, C = QCFG.exploreCell, n = W.exN, E = W.explored;
+    if (!this.img) { this.img = mkCanvas(Wd, H); this.imgData = this.img.getContext('2d').createImageData(Wd, H); }
+    const d = this.imgData.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) {
+      const o = (y * Wd + x) * 4;
+      if (!px[o + 3]) { d[o + 3] = 0; continue; }
+      const i = (2 * y + x - N) >> 1, j = (2 * y - x + N) >> 1, c = Math.floor(i / C), r = Math.floor(j / C);
+      if (c >= 0 && r >= 0 && c < n && r < n && E[r * n + c]) { d[o] = px[o]; d[o + 1] = px[o + 1]; d[o + 2] = px[o + 2]; d[o + 3] = 255; }
+      else { const f = 0.94 + 0.06 * hash2(x >> 2, y >> 2, 5); d[o] = 214 * f; d[o + 1] = 192 * f; d[o + 2] = 146 * f; d[o + 3] = 255; }
+    }
+    this.img.getContext('2d').putImageData(this.imgData, 0, 0);
+    this.imgVer = W.exVer;
+    return this.img;
+  },
+  /** From tile to the world picture and back. */
+  toPic(x, y) { const N = this.base ? this.base.N : 800; return [x - y + N, (x + y) / 2]; },
+  fromPic(X, Y) { const N = this.base ? this.base.N : 800; return [(2 * Y + X - N) / 2, (2 * Y - X + N) / 2]; },
+
+  /* ---------------------------------------------------------------- the round map */
+  drawMini(w, h) {
+    const cv = $('qMini'); if (cv.hidden || !h) return;
+    const g = cv.getContext('2d'), S = cv.width, img = this.picture(w), W = w.quest, Q = w.map.quest;
+    const [hx, hy] = this.toPic(h.x, h.y), span = 130, k = S / span;
+    g.save();
+    g.clearRect(0, 0, S, S);
+    g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, TAU); g.clip();
+    g.fillStyle = '#d6c092'; g.fillRect(0, 0, S, S);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(img, hx - span / 2, hy - span / 2, span, span, 0, 0, S, S);
+    const at = (x, y) => { const [X, Y] = this.toPic(x, y); return [(X - hx) * k + S / 2, (Y - hy) * k + S / 2]; };
+    const inside = (p) => Math.hypot(p[0] - S / 2, p[1] - S / 2) < S / 2 - 6;
+    for (const L of Q.lairs) { if (W.lairs[L.id].cleared || !Quest.explored(w, L.x, L.y)) continue; const p = at(L.x, L.y); if (inside(p)) { g.fillStyle = '#8a3ad0'; g.beginPath(); g.arc(p[0], p[1], 5, 0, TAU); g.fill(); g.strokeStyle = '#1a0628'; g.lineWidth = 1.5; g.stroke(); } }
+    for (const s of Q.shrines) { if (!Quest.explored(w, s.x, s.y)) continue; const p = at(s.x, s.y); if (inside(p)) this.lantern(g, p[0], p[1], 0.7, W.shrines[s.id]); }
+    Q.villages.forEach((v) => { if (!Quest.explored(w, v.x, v.y)) return; const p = at(v.x, v.y); if (inside(p)) this.house(g, p[0], p[1], 0.8); });
+    for (const u of w.units) { if (u.owner !== 1 || !u.alive || !CONFIG.units[u.type] || !CONFIG.units[u.type].monster) continue; const p = at(u.x, u.y); if (inside(p)) { g.fillStyle = '#e02a1a'; g.beginPath(); g.arc(p[0], p[1], 3.2, 0, TAU); g.fill(); } }
+    if (W.marker) { const p = at(W.marker.x, W.marker.y); if (inside(p)) this.pin(g, p[0], p[1], 0.8); }
+    // you, in the middle, facing where you run
+    g.translate(S / 2, S / 2); g.rotate(Math.atan2((h.ang !== undefined ? Math.sin(h.ang) + Math.cos(h.ang) : 1) / 2, Math.cos(h.ang ?? 0) - Math.sin(h.ang ?? 0)));
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#1a1208'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(10, 0); g.lineTo(-7, -7); g.lineTo(-3, 0); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    // night darkens the little map too
+    const sky = Quest.sky(w);
+    if (sky.dark > 0.02) { g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, TAU); g.clip(); g.fillStyle = sky.blood ? `rgba(70,0,0,${0.35 * sky.dark})` : `rgba(10,16,48,${0.35 * sky.dark})`; g.fillRect(0, 0, S, S); g.restore(); }
+  },
+  house(g, x, y, s) {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    g.fillStyle = '#f2e2b8'; g.strokeStyle = '#2a1a0a'; g.lineWidth = 2;
+    g.beginPath(); g.rect(-8, -4, 16, 11); g.fill(); g.stroke();
+    g.fillStyle = '#b4381e'; g.beginPath(); g.moveTo(-11, -3); g.lineTo(0, -13); g.lineTo(11, -3); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  },
+  lantern(g, x, y, s, lit) {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    if (lit) { const gl = g.createRadialGradient(0, -4, 0, 0, -4, 16); gl.addColorStop(0, 'rgba(120,230,255,0.9)'); gl.addColorStop(1, 'rgba(120,230,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, -4, 16, 0, TAU); g.fill(); }
+    g.fillStyle = lit ? '#e8faff' : '#8a8478'; g.strokeStyle = '#1a1208'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(-8, -6); g.lineTo(0, -13); g.lineTo(8, -6); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.rect(-5, -6, 10, 8); g.fill(); g.stroke();
+    g.fillStyle = lit ? '#2ab4ff' : '#3a342c'; g.fillRect(-2.5, -4, 5, 4);
+    g.fillStyle = lit ? '#e8faff' : '#8a8478'; g.beginPath(); g.rect(-2, 2, 4, 6); g.fill(); g.stroke();
+    g.restore();
+  },
+  pin(g, x, y, s) {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    g.fillStyle = '#ffcf4a'; g.strokeStyle = '#3a2208'; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-4, -8, -10, -12, -10, -19); g.arc(0, -19, 10, Math.PI, 0); g.bezierCurveTo(10, -12, 4, -8, 0, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#b4281e'; g.beginPath(); g.arc(0, -19, 4, 0, TAU); g.fill();
+    g.restore();
+  },
+
+  /* ---------------------------------------------------------------- the world map */
+  openMap() {
+    const w = Game.world; if (!w || !w.quest || Game.state !== 'play') return;
+    Game.pause('map');
+    Ninja.input.mx = Ninja.input.my = 0; Ninja.input.strike = false;
+    for (const r of NinjaUI.slotReset) r();
+    $('qMap').hidden = false; $('qMapPop').hidden = true; this.pop = null;
+    const W = w.quest, lit = W.shrines.filter(Boolean).length, vis = W.villages.filter(Boolean).length, cleared = W.lairs.filter((S) => S.cleared).length;
+    $('qMapSub').textContent = `Day ${W.day} \u00b7 ${vis} of ${W.villages.length} villages \u00b7 ${lit} of ${W.shrines.length} shrines lit \u00b7 ${cleared} lairs cleared \u00b7 ${w.ninja.known.length} of ${NinjaSkills.list.length} arts`;
+    this.centre();
+    Sound.play('open');
+    requestAnimationFrame(() => this.drawMap());
+  },
+  closeMap() { $('qMap').hidden = true; $('qMapPop').hidden = true; this.pop = null; Game.resume('map'); },
+  centre() {
+    const w = Game.world, h = w && Ninja.hero(w);
+    if (!h) return;
+    const [X, Y] = this.toPic(h.x, h.y);
+    this.mv.x = X; this.mv.y = Y;
+  },
+  zoom(f) { this.mv.z = clamp(this.mv.z * f, 0.4, 8); this.drawMap(); },
+  mapSize() {
+    const cv = $('qMapCv'), r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    return { cv, r, dpr, W, H };
+  },
+  /** Screen position (CSS pixels in the canvas) of a tile, and back. */
+  mapAt(x, y, S) { const [X, Y] = this.toPic(x, y), z = this.mv.z; return [(X - this.mv.x) * z + S.r.width / 2, (Y - this.mv.y) * z + S.r.height / 2]; },
+  mapFrom(sx, sy, S) { const z = this.mv.z; return this.fromPic((sx - S.r.width / 2) / z + this.mv.x, (sy - S.r.height / 2) / z + this.mv.y); },
+  drawMap() {
+    const w = Game.world; if (!w || !w.quest || $('qMap').hidden) return;
+    const S = this.mapSize(), g = S.cv.getContext('2d'), W = w.quest, Q = w.map.quest, z = this.mv.z;
+    g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    g.fillStyle = '#120c06'; g.fillRect(0, 0, S.r.width, S.r.height);
+    const img = this.picture(w);
+    g.imageSmoothingEnabled = z < 3;
+    g.drawImage(img, S.r.width / 2 - this.mv.x * z, S.r.height / 2 - this.mv.y * z, img.width * z, img.height * z);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const s = clamp(0.6 + z * 0.25, 0.7, 1.4);
+    for (const L of Q.lairs) {
+      if (!Quest.explored(w, L.x, L.y)) continue;
+      const p = this.mapAt(L.x, L.y, S), done = W.lairs[L.id].cleared;
+      g.fillStyle = done ? '#8a8478' : '#8a3ad0'; g.strokeStyle = '#1a0628'; g.lineWidth = 2;
+      g.beginPath(); g.arc(p[0], p[1], 6 * s, 0, TAU); g.fill(); g.stroke();
+      if (done) { g.strokeStyle = '#2a2018'; g.beginPath(); g.moveTo(p[0] - 4 * s, p[1] - 4 * s); g.lineTo(p[0] + 4 * s, p[1] + 4 * s); g.moveTo(p[0] + 4 * s, p[1] - 4 * s); g.lineTo(p[0] - 4 * s, p[1] + 4 * s); g.stroke(); }
+    }
+    g.font = `bold ${Math.round(13 * s)}px Georgia, serif`;
+    for (const sh of Q.shrines) {
+      if (!Quest.explored(w, sh.x, sh.y)) continue;
+      const p = this.mapAt(sh.x, sh.y, S);
+      this.lantern(g, p[0], p[1], s * 1.1, W.shrines[sh.id]);
+    }
+    Q.villages.forEach((v, n) => {
+      if (!Quest.explored(w, v.x, v.y)) return;
+      const p = this.mapAt(v.x, v.y, S);
+      this.house(g, p[0], p[1], s * 1.15);
+      g.lineWidth = 3; g.strokeStyle = 'rgba(20,12,4,0.85)'; g.strokeText(v.name, p[0], p[1] + 20 * s);
+      g.fillStyle = W.villages[n] ? '#fff2c8' : '#d8c8a0'; g.fillText(v.name, p[0], p[1] + 20 * s);
+    });
+    // the names of the lands you have seen, over everything else
+    QUEST.lands.forEach((land, L) => {
+      if (!W.landsSeen[L]) return;
+      const p = this.mapAt(this.landAt[L].x, this.landAt[L].y, S);
+      g.font = `bold ${Math.round(clamp(16 * z, 16, 40))}px Georgia, serif`;
+      g.lineWidth = 5; g.strokeStyle = 'rgba(30,18,6,0.85)'; g.strokeText(land.name, p[0], p[1]);
+      g.fillStyle = 'rgba(255,240,200,0.9)'; g.fillText(land.name, p[0], p[1]);
+    });
+    if (W.marker) { const p = this.mapAt(W.marker.x, W.marker.y, S); this.pin(g, p[0], p[1], s * 1.2); }
+    // you
+    const h = Ninja.hero(w);
+    if (h) {
+      const p = this.mapAt(h.x, h.y, S), pr = NinjaUI.portrait;
+      g.save(); g.beginPath(); g.arc(p[0], p[1], 17, 0, TAU); g.fillStyle = '#fff6dc'; g.fill();
+      g.lineWidth = 3; g.strokeStyle = '#b4281e'; g.stroke(); g.clip();
+      if (pr) g.drawImage(pr, p[0] - 17, p[1] - 17, 34, 34);
+      g.restore();
+    }
+  },
+  mapDown(e) {
+    e.preventDefault();
+    const cv = $('qMapCv');
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
+    this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    if (this.ptrs.size === 2) { const [a, b] = [...this.ptrs.values()]; this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: this.mv.z }; this.drag = null; }
+    else if (this.ptrs.size === 1) this.drag = { x: e.clientX, y: e.clientY, mx: this.mv.x, my: this.mv.y, moved: false };
+  },
+  mapMove(e) {
+    const p = this.ptrs.get(e.pointerId); if (!p) return;
+    p.x = e.clientX; p.y = e.clientY;
+    if (this.pinch && this.ptrs.size >= 2) {
+      const [a, b] = [...this.ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      this.mv.z = clamp(this.pinch.z * (d / (this.pinch.d || 1)), 0.4, 8); this.drawMap(); return;
+    }
+    const D = this.drag; if (!D) return;
+    const dx = e.clientX - D.x, dy = e.clientY - D.y;
+    if (Math.hypot(dx, dy) > 8) D.moved = true;
+    if (D.moved) { this.mv.x = D.mx - dx / this.mv.z; this.mv.y = D.my - dy / this.mv.z; this.drawMap(); }
+  },
+  mapUp(e, ok) {
+    const p = this.ptrs.get(e.pointerId); if (!p) return;
+    this.ptrs.delete(e.pointerId);
+    if (this.pinch) { if (this.ptrs.size < 2) this.pinch = null; this.drag = null; return; }
+    const D = this.drag; this.drag = null;
+    if (!ok || !D || D.moved) return;
+    this.mapTap(e.clientX, e.clientY);
+  },
+  mapTap(cx, cy) {
+    const w = Game.world; if (!w) return;
+    const S = this.mapSize(), sx = cx - S.r.left, sy = cy - S.r.top, W = w.quest, Q = w.map.quest;
+    // a place you can travel to?
+    let best = null, bd = 30;
+    Q.shrines.forEach((s, n) => { if (!W.shrines[n]) return; const p = this.mapAt(s.x, s.y, S), d = Math.hypot(p[0] - sx, p[1] - 6 - sy); if (d < bd) { bd = d; best = { kind: 'shrine', id: n, name: s.name }; } });
+    Q.villages.forEach((v, n) => { if (!W.villages[n]) return; const p = this.mapAt(v.x, v.y, S), d = Math.hypot(p[0] - sx, p[1] - 4 - sy); if (d < bd) { bd = d; best = { kind: 'village', id: n, name: v.name }; } });
+    if (best) {
+      this.pop = best;
+      $('qMapPopName').textContent = best.name;
+      $('qMapPopSub').textContent = best.kind === 'shrine' ? 'Travel to this shrine? Your Ki will be filled.' : 'Travel to this village? You can rest and heal there.';
+      $('qMapPop').hidden = false;
+      Sound.play('select');
+      return;
+    }
+    // the pin: tap it again to take it away
+    if (W.marker) { const p = this.mapAt(W.marker.x, W.marker.y, S); if (Math.hypot(p[0] - sx, p[1] - 12 - sy) < 24) { W.marker = null; this.drawMap(); return; } }
+    const [x, y] = this.mapFrom(sx, sy, S);
+    if (x < 1 || y < 1 || x > w.map.N - 1 || y > w.map.N - 1) return;
+    W.marker = { x: +x.toFixed(1), y: +y.toFixed(1) };
+    Sound.play('select');
+    this.drawMap();
+  },
+  travel() {
+    const w = Game.world, P = this.pop; if (!w || !P) return;
+    const r = Quest.travel(w, P.kind, P.id);
+    $('qMapPop').hidden = true; this.pop = null;
+    if (r !== true) { NinjaUI.tip(r, 3000); UI.msg(r, 3000); return; }
+    this.closeMap();
+  },
 };
 /* ================================= AUDIO ================================= */
 /* All sounds are made with Web Audio when they play. iPad Safari only allows sound
@@ -21998,6 +23904,13 @@ const Sound = {
         break;
       case 'rumble': // the ground shakes
         this.tone('sine', 55, 32, t, 0.9, 0.3); this.hiss(t, 0.9, 0.22, 'lowpass', 320, 90);
+        break;
+      case 'chime': // a shrine's bell
+        for (let q = 0; q < 3; q++) this.tone('sine', [1320, 1760, 2640][q], [1320, 1760, 2640][q], t + q * 0.09, 0.9, 0.05);
+        break;
+      case 'scroll': // a scroll unrolls: paper, then a bright rising call
+        this.hiss(t, 0.3, 0.08, 'bandpass', 2600, 1200, 1.2);
+        for (let q = 0; q < 4; q++) this.tone('triangle', [523, 659, 784, 1047][q], [523, 659, 784, 1047][q], t + 0.2 + q * 0.1, 0.5, 0.07);
         break;
       case 'poof': // a puff of smoke
         this.hiss(t, 0.28, 0.2, 'lowpass', 2400, 400); this.tone('sine', 420, 160, t, 0.12, 0.08);
@@ -23002,7 +24915,7 @@ const Game = {
     Music.setVolume(this.settings.music / 100);
     Ambience.setVolume(this.settings.nature / 100);
     UI.init();
-    NinjaUI.init(); NinjaVoice.init(); NinjaTalk.init();
+    NinjaUI.init(); NinjaVoice.init(); NinjaTalk.init(); QuestUI.init();
     Input.init(this.canvas, $('minimap'));
     this.listen();
     $('loadTitle').textContent = 'Preparing the land…';
@@ -23099,7 +25012,7 @@ const Game = {
     this.refreshPause();
   },
   async buildWorld(setup, progress) {
-    const { map, objects } = await generateMap(setup, progress);
+    const { map, objects } = await (setup.quest ? generateQuestMap : generateMap)(setup, progress);
     Paths.reset();
     const world = new World(setup, map, objects);
     this.terr = new TerrainRenderer(map, world);
@@ -23166,8 +25079,10 @@ const Game = {
       Camera.x = saved.cam.x; Camera.y = saved.cam.y; Camera.vx = Camera.vy = 0;
       this.speedIdx = clamp(saved.speedIdx | 0, 0, CONFIG.sim.speeds.length - 1);
     } else {
-      const th = w.entities[w.players[0].townHall];
-      Camera.zoom = CONFIG.camera.zoomStart;
+      // Ninja Quest: a saved journey is put back into the freshly built world
+      if (w.quest && this.questSave) { Quest.apply(w, this.questSave); this.questSave = null; }
+      const th = w.ninja ? Ninja.hero(w) : w.entities[w.players[0].townHall];
+      Camera.zoom = w.ninja ? 1.25 : CONFIG.camera.zoomStart;
       Camera.centerOn(th.x, th.y, map.heightAt(th.x, th.y) + 3);
       this.speedIdx = 0;
     }
@@ -23176,7 +25091,7 @@ const Game = {
     $('messages').textContent = '';          // nothing said in an earlier game carries over
     if (!$('endScreen').hidden) { UI.screenStack = UI.screenStack.filter((s) => s !== 'endScreen'); $('endScreen').hidden = true; }
     Fog.on = true; Fog.update(w);
-    if (!w.fogLayer) w.fogLayer = new FogLayer(w);
+    if (!w.fogLayer && Fog.mode !== 'visible') w.fogLayer = new FogLayer(w);
     ArtPrep.clear();
     w.players.forEach((pl, p) => { for (const id in pl.researching) { const r = Research.def(id); if (r && r.ageUp) ArtPrep.age(w, p, r.ageUp); } });
     UI.loadProgress(0.95);
@@ -23227,6 +25142,7 @@ const Game = {
   },
   quitToMenu() {
     Save.write();
+    if (this.world && this.world.quest) Quest.save(this.world);
     if (this.world && this.world.ninja) NinjaUI.leave();
     this.inGame = false; this.bgIsSave = true;
     if (this.world) { this.world.selection.length = 0; this.world.aiOn = false; }
@@ -23248,8 +25164,10 @@ const Game = {
     const nin = !!(this.world && this.world.ninja);
     $('gmSave').hidden = $('gmLoad').hidden = nin;
     $('gmVoice').hidden = !nin; $('gmVoice').textContent = `Ninja voice: ${NinjaVoice.on ? 'On' : 'Off'}`;
-    $('gmQuit').textContent = nin ? 'Quit to menu' : 'Save and quit';
+    const quest = !!(this.world && this.world.quest);
+    $('gmQuit').textContent = nin && !quest ? 'Quit to menu' : 'Save and quit';
     $('gmRestart').textContent = nin ? 'Start again' : 'Restart this map';
+    $('gmRestart').hidden = quest;
     this.pause('menu'); Input.reset(); UI.openScreen('gameMenu'); Sound.play('open'); },
   closeGameMenu() { UI.closeScreen(); },
   /** Called when the last open menu screen closes. */

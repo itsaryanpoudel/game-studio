@@ -19,7 +19,7 @@ const CONFIG = {
   },
   autosaveSeconds: 60,
   map: {
-    sizes: { small: 80, medium: 120, large: 160 },
+    sizes: { small: 80, medium: 120, large: 160, quest: 800 },
     sizeNames: { small: 'Small', medium: 'Medium', large: 'Large' },
     typeNames: { river: 'River', plains: 'Plains', lakes: 'Lakes', forest: 'Forest' },
     maxElevation: 3,

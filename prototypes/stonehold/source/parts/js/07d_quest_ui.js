@@ -1,0 +1,446 @@
+/* ============================== NINJA QUEST · SCREENS ============================== */
+/* The journey screen (continue or start anew), the clock and the land's name at the
+   top, the round map of the land around you, the world map with its pin and travel,
+   the cards that name a new land, and the scroll that teaches a new art. */
+NinjaTalk.scenes.questOpen = (N) => [
+  ['elder', `${N.name}, listen well. The Hollow Mask has woken the monster lairs in all five lands, and the roads are no longer safe.`],
+  ['elder', 'Hearthvale is safe for now, but the other villages need you. The Misty Swamp lies to the left, the Red Canyon below, the Snowy Peaks above\u2026'],
+  ['elder', '\u2026and to the right, the Shadow Lands, where the Mask waits. Do not go there until you are strong.'],
+  ['hero', 'But I know only five arts, Master.'],
+  ['elder', 'Then light the old shrines: they keep scrolls of forgotten arts. And if you outlast a Blood Moon, a great art will be yours.'],
+  ['elder', 'Rest in any village to heal. Your journey is kept safe there. Now go, and call every art by its name!'],
+];
+
+const QuestUI = {
+  built: false, img: null, imgVer: -1, base: null, mv: { x: 800, y: 400, z: 1.5 }, ptrs: new Map(), pinch: null, drag: null, pop: null, miniAt: 0,
+
+  init() {
+    if (this.built) return;
+    this.built = true;
+    onTap($('mQuest'), () => this.openSetup());
+    onTap($('nsContinue'), () => this.continueJourney());
+    onTap($('qMapBtn'), () => this.openMap());
+    onTap($('qMini'), () => this.openMap());
+    onTap($('qMapClose'), () => this.closeMap());
+    onTap($('qMapIn'), () => this.zoom(1.5));
+    onTap($('qMapOut'), () => this.zoom(1 / 1.5));
+    onTap($('qMapMe'), () => { this.centre(); this.drawMap(); });
+    onTap($('qMapClear'), () => { const W = this.W(); if (W) { W.marker = null; this.drawMap(); } });
+    onTap($('qMapNo'), () => { $('qMapPop').hidden = true; this.pop = null; });
+    onTap($('qMapGo'), () => this.travel());
+    onTap($('qScrollOk'), () => this.closeScroll());
+    onTap($('qScrollUse'), () => this.closeScroll());
+    const cv = $('qMapCv');
+    cv.addEventListener('pointerdown', (e) => this.mapDown(e));
+    cv.addEventListener('pointermove', (e) => this.mapMove(e));
+    cv.addEventListener('pointerup', (e) => this.mapUp(e, true));
+    cv.addEventListener('pointercancel', (e) => this.mapUp(e, false));
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
+    // the journey is kept whenever the iPad switches away from the game
+    const keep = () => { const w = Game.world; if (w && w.quest && Game.inGame) Quest.save(w); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+    window.addEventListener('pagehide', keep);
+  },
+  W() { const w = Game.world; return w && w.quest ? w.quest : null; },
+
+  /* ---------------------------------------------------------------- the journey screen */
+  openSetup() {
+    NinjaUI.mode = 'quest';
+    NinjaUI.openSetup();
+  },
+  /** Fills in the parts of the shared setup screen that differ between the two ninja games. */
+  setupScreen(quest) {
+    $('nsTitle').textContent = quest ? 'Ninja Quest' : 'Ninja Survival';
+    $('nsIntro').textContent = quest
+      ? 'A huge world of five lands: the Green Valley, the Misty Swamp, the Red Canyon, the Snowy Peaks and the Shadow Lands. Find the villages, light the old shrines, clear monster lairs, learn new arts from scrolls, and stay standing through the Blood Moon. Day turns to night as you travel, and your journey saves itself.'
+      : 'Choose your ninja. The villagers farm, chop and build on their own, and monsters come for them in waves from three dark lairs. Keep the villagers alive for 20 waves. Run with the left thumb, cut with Strike, and use your ninja arts. Five arts are on your buttons; hold any button to swap it for one of all 26.';
+    $('nsTypeBox').hidden = quest;
+    const d = quest ? Quest.info() : null;
+    $('nsCont').hidden = !d;
+    if (d) {
+      $('nsContName').textContent = `${d.name || 'Your ninja'} \u00b7 Day ${d.day || 1}`;
+      const land = QUEST.lands[(d.landsSeen || []).lastIndexOf(true)] || QUEST.lands[0];
+      const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      $('nsContInfo').textContent = `${pl((d.known || []).length, 'art', 'arts')} \u00b7 ${pl((d.shrines || []).length, 'shrine', 'shrines')} lit \u00b7 ${pl(d.cleared || 0, 'lair', 'lairs')} cleared \u00b7 furthest land: ${land.name} \u00b7 played ${fmtTime(d.played || 0)}`;
+    }
+    $('nsStart').textContent = quest ? (d ? 'New journey' : 'Start the journey') : 'Start';
+    $('nsDiffNote').textContent = $('nsDiffNote').textContent.replace('Fewer, weaker monsters', quest ? 'Weaker monsters' : 'Fewer, weaker monsters');
+  },
+  readSetup(hero, difficulty) {
+    return Object.assign(defaultSetup(), { mode: 'ninja', quest: true, hero, difficulty, size: 'quest', mapType: 'quest', opponents: 1, reveal: 'visible', victory: 'conquest', seed: (Math.random() * 2147483646) | 0 });
+  },
+  start(setup) {
+    const go = () => { NinjaVoice.unlock(); UI.closeAll(); Game.questSave = null; Game.questNew = true; Game.startNinja(setup); };
+    if (Quest.info()) UI.confirm('Start a new journey?', 'Your saved journey will be replaced by a new one in a new world.', 'Start anew', go);
+    else go();
+  },
+  continueJourney() {
+    const d = Quest.info();
+    if (!d) return;
+    NinjaVoice.unlock(); UI.closeAll();
+    const setup = Object.assign(this.readSetup(d.hero | 0, d.difficulty || 'normal'), { seed: d.seed });
+    Game.questSave = d; Game.questNew = false;
+    Game.startNinja(setup);
+  },
+
+  /* ---------------------------------------------------------------- playing */
+  enter(world) {
+    const N = world.ninja, W = world.quest;
+    $('hud').classList.add('quest');
+    $('qMapBtn').hidden = false; $('qMini').hidden = false; $('qMap').hidden = true; $('qScroll').hidden = true; $('qArrow').hidden = true;
+    this.img = null; this.imgVer = -1; this.base = null;
+    this.buildBase(world);
+    this.centre();
+    const help = () => UI.msg('Run with the left thumb, tap Strike to cut, and tap an art button to use it. The round map shows the land around you: tap it for the world map. Find villages and shrines!', 9000);
+    const card = () => this.landCard(W.land, !Game.questNew ? false : true);
+    if (Game.questNew && !NinjaTalk.off) {
+      setTimeout(() => {
+        if (Game.world !== world || Game.state !== 'play') return;
+        if (NinjaTalk.play(world, 'questOpen')) NinjaTalk.done = () => { help(); card(); };
+        else { help(); card(); }
+      }, 600);
+    } else {
+      UI.msg(Game.questNew ? 'Your journey begins.' : `Welcome back, ${N.name}. Day ${W.day}, ${Quest.dayPart(world).toLowerCase()}.`, 4000);
+      setTimeout(card, 400);
+    }
+    Game.questNew = false;
+  },
+  leave() {
+    $('hud').classList.remove('quest');
+    $('qMapBtn').hidden = true; $('qMini').hidden = true; $('qMap').hidden = true; $('qScroll').hidden = true; $('qArrow').hidden = true;
+    $('qCard').classList.remove('show');
+    Game.resume('map'); Game.resume('scroll');
+    this.img = null; this.base = null;
+  },
+  update(w, h) {
+    const W = w.quest, sky = Quest.sky(w);
+    NinjaUI.set('nWaveNo', 'text', QUEST.lands[W.land].name);
+    let sub = `Day ${W.day} \u00b7 ${Quest.dayPart(w)}`;
+    if (W.blood.on) sub = `Blood Moon! \u00b7 ${W.blood.kills} slain`;
+    else if (sky.t >= QCFG.dusk && sky.t < QCFG.night && (Quest.nightNo(w) + 1) % QCFG.bloodEvery === 0) sub = `Day ${W.day} \u00b7 A red moon is rising`;
+    NinjaUI.set('nWaveSub', 'text', sub);
+    $('nWave').classList.toggle('blood', !!W.blood.on);
+    this.arrow(w, h);
+    const now = performance.now();
+    if (now - this.miniAt > 200) { this.miniAt = now; this.drawMini(w, h); }
+  },
+  /** The big monster whose health bar shows: only one that is awake and close by. */
+  boss(w, h) {
+    if (!h) return null;
+    let best = null, bd = 15;
+    for (const u of w.ninja.bosses) { if (u.zz || !u.alive) continue; const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < bd) { bd = d; best = u; } }
+    return best;
+  },
+  /** A gold arrow at the edge of the screen pointing to your pin. */
+  arrow(w, h) {
+    const el = $('qArrow'), M = w.quest.marker;
+    if (!M || !h) { if (!el.hidden) el.hidden = true; return; }
+    const d = Math.hypot(M.x - h.x, M.y - h.y);
+    if (d < 3) { w.quest.marker = null; el.hidden = true; NinjaUI.tip('You reached your pin.', 2000); return; }
+    const gx = (M.x - M.y) * 32, gy = (M.x + M.y) * 16, sx = (gx - Camera.x) * Camera.zoom + View.w / 2, sy = (gy - Camera.y) * Camera.zoom + View.h / 2;
+    const m = 80;
+    if (sx > m && sx < View.w - m && sy > m && sy < View.h - m) { if (!el.hidden) el.hidden = true; return; }
+    const cx = View.w / 2, cy = View.h / 2, a = Math.atan2(sy - cy, sx - cx);
+    const k = Math.min((View.w / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (View.h / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+    el.hidden = false;
+    el.style.transform = `translate(${cx + Math.cos(a) * k - 32}px,${cy + Math.sin(a) * k - 32}px)`;
+    el.querySelector('i').style.transform = `rotate(${a}rad)`;
+    $('qArrowD').textContent = `${Math.round(d)} steps`;
+  },
+
+  /* ---------------------------------------------------------------- cards */
+  landCard(L, first) {
+    const land = QUEST.lands[L]; if (!land) return;
+    const c = $('qCard');
+    $('qCardBig').textContent = land.name;
+    $('qCardSmall').textContent = first ? land.sub : '';
+    $('qCardStars').textContent = `Danger ${'\u2605'.repeat(land.lvl)}${'\u2606'.repeat(5 - land.lvl)}`;
+    c.classList.remove('show', 'blood'); void c.offsetWidth; c.classList.add('show');
+    if (first) Sound.play('horn');
+  },
+  placeCard(big, small, blood) {
+    if (blood) {
+      const c = $('qCard');
+      $('qCardBig').textContent = big; $('qCardSmall').textContent = small; $('qCardStars').textContent = '';
+      c.classList.remove('show'); c.classList.add('blood'); void c.offsetWidth; c.classList.add('show');
+      return;
+    }
+    NinjaUI.banner(big, small);
+  },
+  /** A new art: its picture, its name and call, and the buttons to put it on. */
+  scroll(id, why) {
+    const def = NinjaSkills.byId[id], call = ART_CALLS[id], w = Game.world;
+    if (!def || !w) return;
+    $('qScrollIc').replaceChildren(skillIcon(id, 96));
+    $('qScrollName').textContent = def.name;
+    $('qScrollCall').textContent = call ? `${call[0]} \u00b7 ${call[2]}` : '';
+    $('qScrollWhy').textContent = why || '';
+    $('qScrollDesc').textContent = `${def.desc} (${def.ki} Ki)`;
+    // tap one of your five buttons to put the new art there
+    const foot = $('qScroll').querySelector('.foot');
+    foot.innerHTML = '';
+    const lab = document.createElement('p'); lab.className = 'qsPut'; lab.textContent = 'Tap a button to put it there, or keep your buttons as they are:';
+    const row = document.createElement('div'); row.className = 'qsSlots';
+    w.ninja.slots.forEach((sid, k) => {
+      const b = document.createElement('button'); b.className = 'btn qsSlot';
+      b.append(skillIcon(sid, 56)); const n = document.createElement('small'); n.textContent = `${k + 1}`; b.append(n);
+      b.setAttribute('aria-label', `Button ${k + 1}: ${NinjaSkills.byId[sid].name}`);
+      onTap(b, () => {
+        const N = w.ninja, other = N.slots.indexOf(id);
+        if (other >= 0) N.slots[other] = N.slots[k];
+        N.slots[k] = id;
+        NinjaUI.renderSlots(w); NinjaUI.last = {};
+        this.closeScroll();
+        NinjaUI.tip(`${def.name} is on button ${k + 1}.`, 2600);
+        Quest.save(w);
+      });
+      row.appendChild(b);
+    });
+    const ok = document.createElement('button'); ok.className = 'btn big'; ok.textContent = 'Keep my buttons';
+    onTap(ok, () => { this.closeScroll(); NinjaUI.tip('Hold any art button to swap in a new art later.', 2800); });
+    foot.append(lab, row, ok);
+    Game.pause('scroll');
+    NinjaUI.closePicker();
+    $('qScroll').hidden = false;
+  },
+  closeScroll() { $('qScroll').hidden = true; Game.resume('scroll'); },
+
+  /* ---------------------------------------------------------------- the picture of the world */
+  /** The whole world drawn small, in the same slanted view as the game: 2 pixels per tile across, 1 down. */
+  buildBase(world) {
+    const map = world.map, N = map.N, V = N + 1, Wd = 2 * N, H = N, ents = world.entities, avg = Art.tex.avg, road = map.quest.road;
+    const px = new Uint8ClampedArray(Wd * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) {
+      const i = Math.floor((2 * y + x - N) / 2), j = Math.floor((2 * y - x + N) / 2), o = (y * Wd + x) * 4;
+      if (i < 0 || j < 0 || i >= N || j >= N) { px[o + 3] = 0; continue; }
+      const k = j * N + i, t = map.terrain[k], l = t <= T.SHALLOW ? 1 : map.light[j * V + i];
+      let c = road && road[k] && t > T.SHALLOW ? (t === T.ASH ? [128, 104, 122] : [206, 172, 112]) : avg[t];
+      const b = map.blocker[k];
+      if (b >= 0) {
+        const e = ents[b];
+        if (e.kind === KIND.TREE) { const sp = (e.variant >> 3) % 7; c = sp === SPECIES.SNOWPINE ? [70, 96, 86] : sp === SPECIES.DEAD ? [96, 80, 62] : sp === SPECIES.ASHEN ? [34, 26, 40] : sp === SPECIES.WILLOW ? [52, 62, 36] : [42, 70, 30]; }
+        else if (e.kind === KIND.BUILDING) c = [150, 62, 34];
+        else if (e.kind === KIND.STONE || e.kind === KIND.GOLD) c = [130, 124, 116];
+      }
+      px[o] = c[0] * l; px[o + 1] = c[1] * l; px[o + 2] = c[2] * l; px[o + 3] = 255;
+    }
+    // where each land's name goes: the middle of its tiles
+    const sum = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], land = map.quest.land;
+    for (let j = 0; j < N; j += 4) for (let i = 0; i < N; i += 4) { const s = sum[land[j * N + i]]; s[0] += i; s[1] += j; s[2]++; }
+    this.landAt = sum.map((s) => (s[2] ? { x: s[0] / s[2], y: s[1] / s[2] } : { x: N / 2, y: N / 2 }));
+    this.landAt[0] = { x: this.landAt[0].x - 24, y: this.landAt[0].y - 24 };   // the valley's name sits just above Hearthvale, not on it
+    this.base = { px, Wd, H, N };
+  },
+  /** The world picture with unexplored ground covered by blank parchment. */
+  picture(world) {
+    const W = world.quest;
+    if (this.img && this.imgVer === W.exVer) return this.img;
+    if (!this.base) this.buildBase(world);
+    const { px, Wd, H, N } = this.base, C = QCFG.exploreCell, n = W.exN, E = W.explored;
+    if (!this.img) { this.img = mkCanvas(Wd, H); this.imgData = this.img.getContext('2d').createImageData(Wd, H); }
+    const d = this.imgData.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) {
+      const o = (y * Wd + x) * 4;
+      if (!px[o + 3]) { d[o + 3] = 0; continue; }
+      const i = (2 * y + x - N) >> 1, j = (2 * y - x + N) >> 1, c = Math.floor(i / C), r = Math.floor(j / C);
+      if (c >= 0 && r >= 0 && c < n && r < n && E[r * n + c]) { d[o] = px[o]; d[o + 1] = px[o + 1]; d[o + 2] = px[o + 2]; d[o + 3] = 255; }
+      else { const f = 0.94 + 0.06 * hash2(x >> 2, y >> 2, 5); d[o] = 214 * f; d[o + 1] = 192 * f; d[o + 2] = 146 * f; d[o + 3] = 255; }
+    }
+    this.img.getContext('2d').putImageData(this.imgData, 0, 0);
+    this.imgVer = W.exVer;
+    return this.img;
+  },
+  /** From tile to the world picture and back. */
+  toPic(x, y) { const N = this.base ? this.base.N : 800; return [x - y + N, (x + y) / 2]; },
+  fromPic(X, Y) { const N = this.base ? this.base.N : 800; return [(2 * Y + X - N) / 2, (2 * Y - X + N) / 2]; },
+
+  /* ---------------------------------------------------------------- the round map */
+  drawMini(w, h) {
+    const cv = $('qMini'); if (cv.hidden || !h) return;
+    const g = cv.getContext('2d'), S = cv.width, img = this.picture(w), W = w.quest, Q = w.map.quest;
+    const [hx, hy] = this.toPic(h.x, h.y), span = 130, k = S / span;
+    g.save();
+    g.clearRect(0, 0, S, S);
+    g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, TAU); g.clip();
+    g.fillStyle = '#d6c092'; g.fillRect(0, 0, S, S);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(img, hx - span / 2, hy - span / 2, span, span, 0, 0, S, S);
+    const at = (x, y) => { const [X, Y] = this.toPic(x, y); return [(X - hx) * k + S / 2, (Y - hy) * k + S / 2]; };
+    const inside = (p) => Math.hypot(p[0] - S / 2, p[1] - S / 2) < S / 2 - 6;
+    for (const L of Q.lairs) { if (W.lairs[L.id].cleared || !Quest.explored(w, L.x, L.y)) continue; const p = at(L.x, L.y); if (inside(p)) { g.fillStyle = '#8a3ad0'; g.beginPath(); g.arc(p[0], p[1], 5, 0, TAU); g.fill(); g.strokeStyle = '#1a0628'; g.lineWidth = 1.5; g.stroke(); } }
+    for (const s of Q.shrines) { if (!Quest.explored(w, s.x, s.y)) continue; const p = at(s.x, s.y); if (inside(p)) this.lantern(g, p[0], p[1], 0.7, W.shrines[s.id]); }
+    Q.villages.forEach((v) => { if (!Quest.explored(w, v.x, v.y)) return; const p = at(v.x, v.y); if (inside(p)) this.house(g, p[0], p[1], 0.8); });
+    for (const u of w.units) { if (u.owner !== 1 || !u.alive || !CONFIG.units[u.type] || !CONFIG.units[u.type].monster) continue; const p = at(u.x, u.y); if (inside(p)) { g.fillStyle = '#e02a1a'; g.beginPath(); g.arc(p[0], p[1], 3.2, 0, TAU); g.fill(); } }
+    if (W.marker) { const p = at(W.marker.x, W.marker.y); if (inside(p)) this.pin(g, p[0], p[1], 0.8); }
+    // you, in the middle, facing where you run
+    g.translate(S / 2, S / 2); g.rotate(Math.atan2((h.ang !== undefined ? Math.sin(h.ang) + Math.cos(h.ang) : 1) / 2, Math.cos(h.ang ?? 0) - Math.sin(h.ang ?? 0)));
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#1a1208'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(10, 0); g.lineTo(-7, -7); g.lineTo(-3, 0); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    // night darkens the little map too
+    const sky = Quest.sky(w);
+    if (sky.dark > 0.02) { g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, TAU); g.clip(); g.fillStyle = sky.blood ? `rgba(70,0,0,${0.35 * sky.dark})` : `rgba(10,16,48,${0.35 * sky.dark})`; g.fillRect(0, 0, S, S); g.restore(); }
+  },
+  house(g, x, y, s) {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    g.fillStyle = '#f2e2b8'; g.strokeStyle = '#2a1a0a'; g.lineWidth = 2;
+    g.beginPath(); g.rect(-8, -4, 16, 11); g.fill(); g.stroke();
+    g.fillStyle = '#b4381e'; g.beginPath(); g.moveTo(-11, -3); g.lineTo(0, -13); g.lineTo(11, -3); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  },
+  lantern(g, x, y, s, lit) {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    if (lit) { const gl = g.createRadialGradient(0, -4, 0, 0, -4, 16); gl.addColorStop(0, 'rgba(120,230,255,0.9)'); gl.addColorStop(1, 'rgba(120,230,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, -4, 16, 0, TAU); g.fill(); }
+    g.fillStyle = lit ? '#e8faff' : '#8a8478'; g.strokeStyle = '#1a1208'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(-8, -6); g.lineTo(0, -13); g.lineTo(8, -6); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.rect(-5, -6, 10, 8); g.fill(); g.stroke();
+    g.fillStyle = lit ? '#2ab4ff' : '#3a342c'; g.fillRect(-2.5, -4, 5, 4);
+    g.fillStyle = lit ? '#e8faff' : '#8a8478'; g.beginPath(); g.rect(-2, 2, 4, 6); g.fill(); g.stroke();
+    g.restore();
+  },
+  pin(g, x, y, s) {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    g.fillStyle = '#ffcf4a'; g.strokeStyle = '#3a2208'; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-4, -8, -10, -12, -10, -19); g.arc(0, -19, 10, Math.PI, 0); g.bezierCurveTo(10, -12, 4, -8, 0, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#b4281e'; g.beginPath(); g.arc(0, -19, 4, 0, TAU); g.fill();
+    g.restore();
+  },
+
+  /* ---------------------------------------------------------------- the world map */
+  openMap() {
+    const w = Game.world; if (!w || !w.quest || Game.state !== 'play') return;
+    Game.pause('map');
+    Ninja.input.mx = Ninja.input.my = 0; Ninja.input.strike = false;
+    for (const r of NinjaUI.slotReset) r();
+    $('qMap').hidden = false; $('qMapPop').hidden = true; this.pop = null;
+    const W = w.quest, lit = W.shrines.filter(Boolean).length, vis = W.villages.filter(Boolean).length, cleared = W.lairs.filter((S) => S.cleared).length;
+    $('qMapSub').textContent = `Day ${W.day} \u00b7 ${vis} of ${W.villages.length} villages \u00b7 ${lit} of ${W.shrines.length} shrines lit \u00b7 ${cleared} lairs cleared \u00b7 ${w.ninja.known.length} of ${NinjaSkills.list.length} arts`;
+    this.centre();
+    Sound.play('open');
+    requestAnimationFrame(() => this.drawMap());
+  },
+  closeMap() { $('qMap').hidden = true; $('qMapPop').hidden = true; this.pop = null; Game.resume('map'); },
+  centre() {
+    const w = Game.world, h = w && Ninja.hero(w);
+    if (!h) return;
+    const [X, Y] = this.toPic(h.x, h.y);
+    this.mv.x = X; this.mv.y = Y;
+  },
+  zoom(f) { this.mv.z = clamp(this.mv.z * f, 0.4, 8); this.drawMap(); },
+  mapSize() {
+    const cv = $('qMapCv'), r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    return { cv, r, dpr, W, H };
+  },
+  /** Screen position (CSS pixels in the canvas) of a tile, and back. */
+  mapAt(x, y, S) { const [X, Y] = this.toPic(x, y), z = this.mv.z; return [(X - this.mv.x) * z + S.r.width / 2, (Y - this.mv.y) * z + S.r.height / 2]; },
+  mapFrom(sx, sy, S) { const z = this.mv.z; return this.fromPic((sx - S.r.width / 2) / z + this.mv.x, (sy - S.r.height / 2) / z + this.mv.y); },
+  drawMap() {
+    const w = Game.world; if (!w || !w.quest || $('qMap').hidden) return;
+    const S = this.mapSize(), g = S.cv.getContext('2d'), W = w.quest, Q = w.map.quest, z = this.mv.z;
+    g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    g.fillStyle = '#120c06'; g.fillRect(0, 0, S.r.width, S.r.height);
+    const img = this.picture(w);
+    g.imageSmoothingEnabled = z < 3;
+    g.drawImage(img, S.r.width / 2 - this.mv.x * z, S.r.height / 2 - this.mv.y * z, img.width * z, img.height * z);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const s = clamp(0.6 + z * 0.25, 0.7, 1.4);
+    for (const L of Q.lairs) {
+      if (!Quest.explored(w, L.x, L.y)) continue;
+      const p = this.mapAt(L.x, L.y, S), done = W.lairs[L.id].cleared;
+      g.fillStyle = done ? '#8a8478' : '#8a3ad0'; g.strokeStyle = '#1a0628'; g.lineWidth = 2;
+      g.beginPath(); g.arc(p[0], p[1], 6 * s, 0, TAU); g.fill(); g.stroke();
+      if (done) { g.strokeStyle = '#2a2018'; g.beginPath(); g.moveTo(p[0] - 4 * s, p[1] - 4 * s); g.lineTo(p[0] + 4 * s, p[1] + 4 * s); g.moveTo(p[0] + 4 * s, p[1] - 4 * s); g.lineTo(p[0] - 4 * s, p[1] + 4 * s); g.stroke(); }
+    }
+    g.font = `bold ${Math.round(13 * s)}px Georgia, serif`;
+    for (const sh of Q.shrines) {
+      if (!Quest.explored(w, sh.x, sh.y)) continue;
+      const p = this.mapAt(sh.x, sh.y, S);
+      this.lantern(g, p[0], p[1], s * 1.1, W.shrines[sh.id]);
+    }
+    Q.villages.forEach((v, n) => {
+      if (!Quest.explored(w, v.x, v.y)) return;
+      const p = this.mapAt(v.x, v.y, S);
+      this.house(g, p[0], p[1], s * 1.15);
+      g.lineWidth = 3; g.strokeStyle = 'rgba(20,12,4,0.85)'; g.strokeText(v.name, p[0], p[1] + 20 * s);
+      g.fillStyle = W.villages[n] ? '#fff2c8' : '#d8c8a0'; g.fillText(v.name, p[0], p[1] + 20 * s);
+    });
+    // the names of the lands you have seen, over everything else
+    QUEST.lands.forEach((land, L) => {
+      if (!W.landsSeen[L]) return;
+      const p = this.mapAt(this.landAt[L].x, this.landAt[L].y, S);
+      g.font = `bold ${Math.round(clamp(16 * z, 16, 40))}px Georgia, serif`;
+      g.lineWidth = 5; g.strokeStyle = 'rgba(30,18,6,0.85)'; g.strokeText(land.name, p[0], p[1]);
+      g.fillStyle = 'rgba(255,240,200,0.9)'; g.fillText(land.name, p[0], p[1]);
+    });
+    if (W.marker) { const p = this.mapAt(W.marker.x, W.marker.y, S); this.pin(g, p[0], p[1], s * 1.2); }
+    // you
+    const h = Ninja.hero(w);
+    if (h) {
+      const p = this.mapAt(h.x, h.y, S), pr = NinjaUI.portrait;
+      g.save(); g.beginPath(); g.arc(p[0], p[1], 17, 0, TAU); g.fillStyle = '#fff6dc'; g.fill();
+      g.lineWidth = 3; g.strokeStyle = '#b4281e'; g.stroke(); g.clip();
+      if (pr) g.drawImage(pr, p[0] - 17, p[1] - 17, 34, 34);
+      g.restore();
+    }
+  },
+  mapDown(e) {
+    e.preventDefault();
+    const cv = $('qMapCv');
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
+    this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    if (this.ptrs.size === 2) { const [a, b] = [...this.ptrs.values()]; this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: this.mv.z }; this.drag = null; }
+    else if (this.ptrs.size === 1) this.drag = { x: e.clientX, y: e.clientY, mx: this.mv.x, my: this.mv.y, moved: false };
+  },
+  mapMove(e) {
+    const p = this.ptrs.get(e.pointerId); if (!p) return;
+    p.x = e.clientX; p.y = e.clientY;
+    if (this.pinch && this.ptrs.size >= 2) {
+      const [a, b] = [...this.ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      this.mv.z = clamp(this.pinch.z * (d / (this.pinch.d || 1)), 0.4, 8); this.drawMap(); return;
+    }
+    const D = this.drag; if (!D) return;
+    const dx = e.clientX - D.x, dy = e.clientY - D.y;
+    if (Math.hypot(dx, dy) > 8) D.moved = true;
+    if (D.moved) { this.mv.x = D.mx - dx / this.mv.z; this.mv.y = D.my - dy / this.mv.z; this.drawMap(); }
+  },
+  mapUp(e, ok) {
+    const p = this.ptrs.get(e.pointerId); if (!p) return;
+    this.ptrs.delete(e.pointerId);
+    if (this.pinch) { if (this.ptrs.size < 2) this.pinch = null; this.drag = null; return; }
+    const D = this.drag; this.drag = null;
+    if (!ok || !D || D.moved) return;
+    this.mapTap(e.clientX, e.clientY);
+  },
+  mapTap(cx, cy) {
+    const w = Game.world; if (!w) return;
+    const S = this.mapSize(), sx = cx - S.r.left, sy = cy - S.r.top, W = w.quest, Q = w.map.quest;
+    // a place you can travel to?
+    let best = null, bd = 30;
+    Q.shrines.forEach((s, n) => { if (!W.shrines[n]) return; const p = this.mapAt(s.x, s.y, S), d = Math.hypot(p[0] - sx, p[1] - 6 - sy); if (d < bd) { bd = d; best = { kind: 'shrine', id: n, name: s.name }; } });
+    Q.villages.forEach((v, n) => { if (!W.villages[n]) return; const p = this.mapAt(v.x, v.y, S), d = Math.hypot(p[0] - sx, p[1] - 4 - sy); if (d < bd) { bd = d; best = { kind: 'village', id: n, name: v.name }; } });
+    if (best) {
+      this.pop = best;
+      $('qMapPopName').textContent = best.name;
+      $('qMapPopSub').textContent = best.kind === 'shrine' ? 'Travel to this shrine? Your Ki will be filled.' : 'Travel to this village? You can rest and heal there.';
+      $('qMapPop').hidden = false;
+      Sound.play('select');
+      return;
+    }
+    // the pin: tap it again to take it away
+    if (W.marker) { const p = this.mapAt(W.marker.x, W.marker.y, S); if (Math.hypot(p[0] - sx, p[1] - 12 - sy) < 24) { W.marker = null; this.drawMap(); return; } }
+    const [x, y] = this.mapFrom(sx, sy, S);
+    if (x < 1 || y < 1 || x > w.map.N - 1 || y > w.map.N - 1) return;
+    W.marker = { x: +x.toFixed(1), y: +y.toFixed(1) };
+    Sound.play('select');
+    this.drawMap();
+  },
+  travel() {
+    const w = Game.world, P = this.pop; if (!w || !P) return;
+    const r = Quest.travel(w, P.kind, P.id);
+    $('qMapPop').hidden = true; this.pop = null;
+    if (r !== true) { NinjaUI.tip(r, 3000); UI.msg(r, 3000); return; }
+    this.closeMap();
+  },
+};

@@ -109,6 +109,52 @@ function buildTerrainTextures(seed) {
   // farmland: furrows running along the world x axis
   base([88, 60, 36], [140, 104, 64], (p) => { const x = p & 255, y = p >> 8; return 0.6 * (0.5 + 0.5 * Math.sin(((y - x / 2) * TAU) / 8)) + 0.4 * n2[p]; }, () => 0.4);
   put(T.FARM);
+  /* ---- the far lands of Ninja Quest ---- */
+  // bog: dark, wet grass with black pools of standing water
+  base([44, 58, 30], [82, 92, 44], (p) => 0.42 * n1[p] + 0.3 * n2[p] + 0.28 * n3[p], (p) => 0.4 + 0.45 * n3[p]);
+  for (let p = 0; p < AREA; p++) if (n2[p] < 0.3) { const w = clamp((0.3 - n2[p]) * 6, 0, 1); fr[p] = lerp(fr[p], 34, w * 0.7); fg[p] = lerp(fg[p], 42, w * 0.7); fb[p] = lerp(fb[p], 30, w * 0.7); fh[p] *= 1 - w * 0.6; }
+  strokes(4200, 2, 6, 1.12, 0.82, 1.1);
+  put(T.BOG);
+  // mud: brown sludge with a wet shine
+  base([58, 46, 32], [98, 80, 54], (p) => 0.5 * n1[p] + 0.3 * n2[p] + 0.2 * fine[p], (p) => 0.2 + 0.4 * n2[p]);
+  for (let p = 0; p < AREA; p++) { const w = Math.pow(1 - Math.abs(n3[p] * 2 - 1), 10); fr[p] += w * 34; fg[p] += w * 32; fb[p] += w * 26; }
+  put(T.MUD);
+  // red sand: rippled, sun-baked
+  base([170, 92, 56], [214, 138, 88], (p) => 0.5 * n1[p] + 0.3 * n2[p] + 0.2 * fine[p], (p) => 0.25 + 0.5 * n2[p]);
+  for (let p = 0; p < AREA; p++) {
+    const x = p & 255, y = p >> 8, rip = Math.sin((y + n4[p] * 60 - x * 0.5) * 0.9) * 0.5 + 0.5;
+    const f = 0.95 + rip * 0.08 - (fine[p] > 0.975 ? 0.14 : 0);
+    fr[p] *= f; fg[p] *= f; fb[p] *= f;
+  }
+  put(T.REDSAND);
+  // red rock: layered stone with cracks
+  base([116, 56, 38], [168, 88, 60], (p) => 0.45 * n1[p] + 0.35 * n2[p] + 0.2 * fine[p], (p) => 0.45 + 0.45 * n2[p]);
+  for (let p = 0; p < AREA; p++) {
+    const x = p & 255, y = p >> 8, band = Math.sin((y - x * 0.5 + n4[p] * 40) * 0.55);
+    const f = 0.9 + 0.12 * band;
+    fr[p] *= f; fg[p] *= f; fb[p] *= f;
+    if (Math.abs(n3[p] - 0.5) < 0.012) { fr[p] *= 0.55; fg[p] *= 0.55; fb[p] *= 0.55; }
+  }
+  put(T.REDROCK);
+  // snow: soft white with blue hollows and a few sparkles
+  base([196, 208, 224], [246, 249, 255], (p) => 0.55 * n1[p] + 0.3 * n2[p] + 0.15 * n3[p], (p) => 0.35 + 0.5 * n2[p]);
+  for (let p = 0; p < AREA; p++) { if (n2[p] < 0.38) { const w = (0.38 - n2[p]) * 2; fr[p] -= w * 30; fg[p] -= w * 18; } if (fine[p] > 0.992) { fr[p] = fg[p] = fb[p] = 255; } }
+  put(T.SNOW);
+  // ice: pale blue sheet with white cracks
+  base([128, 172, 200], [190, 222, 238], (p) => 0.6 * n1[p] + 0.4 * n2[p], () => 0.3);
+  for (let p = 0; p < AREA; p++) {
+    const c = Math.pow(1 - Math.abs(n3[p] * 2 - 1), 14) + 0.7 * Math.pow(1 - Math.abs(n5[p] * 2 - 1), 18);
+    fr[p] += c * 70; fg[p] += c * 50; fb[p] += c * 30;
+  }
+  put(T.ICE);
+  // ash: grey-violet dust with the odd glowing ember
+  base([40, 34, 46], [80, 70, 86], (p) => 0.5 * n1[p] + 0.3 * n2[p] + 0.2 * fine[p], (p) => 0.3 + 0.45 * n2[p]);
+  for (let p = 0; p < AREA; p++) if (fine[p] > 0.994) { fr[p] = 236; fg[p] = 110; fb[p] = 40; fh[p] = 0.9; }
+  put(T.ASH);
+  // dusk grass: dark purple blades of the shadow lands
+  base([50, 44, 62], [94, 80, 104], (p) => 0.42 * n1[p] + 0.3 * n2[p] + 0.28 * n3[p], (p) => 0.4 + 0.45 * n3[p]);
+  strokes(5000, 2, 6, 1.15, 0.82, 1.1);
+  put(T.DUSK);
 
   const NA = new Float32Array(AREA), NB = new Float32Array(AREA), FOAM = new Float32Array(AREA);
   const pa = periodicFbm(SZ, 8, 3, rng), pb = periodicFbm(SZ, 8, 3, rng);
@@ -128,6 +174,42 @@ function buildTerrainTextures(seed) {
 }
 
 /* ---------- trees ---------- */
+function swampLeaf(l, rnd) {
+  const pal = [[30, 38, 22], [48, 60, 32], [70, 82, 44], [100, 108, 62], [138, 140, 90]];
+  const v = clamp(l + (rnd - 0.5) * 0.35, 0, 0.999) * (pal.length - 1);
+  const a = pal[Math.floor(v)], b = pal[Math.ceil(v)], t = v - Math.floor(v);
+  return rgbS(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
+}
+/** A bare tree: the grey-brown dead wood of the canyon and the swamp, or the black, faintly glowing trees of the shadow lands. */
+function makeDeadTree(rng, sz, ashen) {
+  const W = 96, H = 120, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
+  const bx = (W / 2) * S, by = (H - 8) * S;
+  const th = (24 + rng.next() * 8) * sz * S, tw = 3.6 * sz * S;
+  const light = ashen ? '#4a4052' : '#9a8a74', dark = ashen ? '#0c0910' : '#3a2e24';
+  drawTrunk(g, bx, by, tw, th, light, dark);
+  g.lineCap = 'round';
+  const tips = [];
+  const branch = (x, y, ang, len, w, depth) => {
+    const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    g.strokeStyle = depth >= 2 ? mixHex(light, dark, 0.45) : light; g.lineWidth = Math.max(0.7 * S, w);
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + (rng.next() - 0.5) * len * 0.35, (y + y2) / 2, x2, y2); g.stroke();
+    if (depth <= 0 || len < 3 * S) { tips.push([x2, y2]); return; }
+    const n = 2 + (rng.next() < 0.3 ? 1 : 0);
+    for (let k = 0; k < n; k++) branch(x2, y2, ang + (k - (n - 1) / 2) * 0.6 + (rng.next() - 0.5) * 0.4, len * (0.6 + rng.next() * 0.15), w * 0.64, depth - 1);
+  };
+  for (let k = 0; k < 3; k++) branch(bx + (k - 1) * tw * 0.4, by - th + 2 * S, -Math.PI / 2 + (k - 1) * 0.62 + (rng.next() - 0.5) * 0.3, (13 + rng.next() * 6) * sz * S, tw * 0.95, 3);
+  // one low side branch
+  branch(bx + (rng.next() < 0.5 ? -1 : 1) * tw * 0.5, by - th * 0.55, rng.next() < 0.5 ? -2.4 : -0.7, 9 * sz * S, tw * 0.6, 1);
+  if (ashen) for (const [x, y] of tips) {
+    const gr = g.createRadialGradient(x, y, 0, x, y, 3.2 * S);
+    gr.addColorStop(0, 'rgba(210,130,255,0.6)'); gr.addColorStop(1, 'rgba(210,130,255,0)');
+    g.fillStyle = gr; circle(g, x, y, 3.2 * S); g.fill();
+  }
+  let minX = bx, maxX = bx, minY = by;
+  for (const [x, y] of tips) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); }
+  const R = Math.max(10 * S, (maxX - minX) / 2);
+  return sprite(c, bx, by, S, { canopy: { x: 0, y: ((minY + by - th) / 2 - by) / S, r: (R / S) * 0.6 }, hit: [(-R / S) * 0.6, (minY - by) / S, (R / S) * 0.6, 3] });
+}
 function leafColour(l, rnd) {
   const pal = [[34, 56, 24], [52, 86, 32], [76, 118, 42], [110, 150, 58], [160, 190, 86]];
   const v = clamp(l + (rnd - 0.5) * 0.35, 0, 0.999) * (pal.length - 1);
@@ -145,7 +227,8 @@ function drawTrunk(g, bx, by, tw, th, light, dark) {
   g.quadraticCurveTo(bx + tw * 0.7, by - tw * 0.8, bx + tw * 1.7, by);
   g.closePath(); g.fill();
 }
-function makeBroadleaf(rng, sz, birch) {
+function makeBroadleaf(rng, sz, birch, style) {
+  const willow = style === 'willow';
   const W = 84, H = 118, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
   const bx = (W / 2) * S, by = (H - 8) * S;
   const th = (birch ? 34 : 24 + rng.next() * 6) * sz * S, tw = (birch ? 2.6 : 4.4) * sz * S;
@@ -154,7 +237,7 @@ function makeBroadleaf(rng, sz, birch) {
     g.fillStyle = '#2a2622';
     for (let k = 0; k < 7; k++) { const y = by - rng.next() * (th + 10 * S); g.fillRect(bx - tw * 0.6 + rng.next() * tw * 0.4, y, tw * (0.5 + rng.next() * 0.5), 1.2 * S); }
   } else {
-    drawTrunk(g, bx, by, tw, th, '#8a6a44', '#33231a');
+    drawTrunk(g, bx, by, tw, th, willow ? '#6a5a46' : '#8a6a44', willow ? '#221a12' : '#33231a');
     g.strokeStyle = 'rgba(28,16,8,0.45)'; g.lineWidth = 0.8 * S;
     for (let k = 0; k < 4; k++) { const x = bx + (rng.next() - 0.5) * tw; line(g, x, by - 2 * S, x + (rng.next() - 0.5) * S, by - th * (0.5 + rng.next() * 0.4)); }
   }
@@ -175,11 +258,11 @@ function makeBroadleaf(rng, sz, birch) {
   }
   blobs.push({ x: ccx, y: ccy, r: R * 0.72 });
   const inside = (x, y) => blobs.some((b) => (x - b.x) ** 2 + (y - b.y) ** 2 < b.r * b.r);
-  cg.fillStyle = birch ? '#3b5420' : '#22381a';
+  cg.fillStyle = birch ? '#3b5420' : willow ? '#1a2414' : '#22381a';
   for (const b of blobs) { circle(cg, b.x, b.y, b.r + 1.3 * S); cg.fill(); }
   for (const b of blobs) {
     const gr = cg.createRadialGradient(b.x - b.r * 0.4, b.y - b.r * 0.45, b.r * 0.1, b.x, b.y, b.r * 1.05);
-    gr.addColorStop(0, birch ? '#b4d064' : '#86b04a'); gr.addColorStop(0.55, birch ? '#77a03c' : '#4f7c2c'); gr.addColorStop(1, birch ? '#4b6e28' : '#2d4e1c');
+    gr.addColorStop(0, birch ? '#b4d064' : willow ? '#7f8a4c' : '#86b04a'); gr.addColorStop(0.55, birch ? '#77a03c' : willow ? '#4b582c' : '#4f7c2c'); gr.addColorStop(1, birch ? '#4b6e28' : willow ? '#27301a' : '#2d4e1c');
     cg.fillStyle = gr; circle(cg, b.x, b.y, b.r); cg.fill();
   }
   const clumps = Math.floor((birch ? 380 : 560) * sz);
@@ -188,7 +271,7 @@ function makeBroadleaf(rng, sz, birch) {
     const x = ccx + Math.cos(a) * d * 1.15, y = ccy + Math.sin(a) * d;
     if (!inside(x, y)) continue;
     const l = 0.55 - ((x - ccx) * 0.6 + (y - ccy) * 0.8) / (2.2 * R);
-    cg.fillStyle = birch ? leafColour(clamp(l + 0.18, 0, 1), rng.next()) : leafColour(l, rng.next());
+    cg.fillStyle = birch ? leafColour(clamp(l + 0.18, 0, 1), rng.next()) : willow ? swampLeaf(l, rng.next()) : leafColour(l, rng.next());
     cg.beginPath(); cg.ellipse(x, y, (1.2 + rng.next() * 1.6) * S, (1 + rng.next() * 1.2) * S, rng.next() * 3, 0, TAU); cg.fill();
   }
   cg.globalCompositeOperation = 'source-atop';
@@ -196,10 +279,20 @@ function makeBroadleaf(rng, sz, birch) {
   sh.addColorStop(0, 'rgba(255,244,180,0.20)'); sh.addColorStop(0.45, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(8,22,4,0.5)');
   cg.fillStyle = sh; cg.fillRect(0, 0, cl.width, cl.height);
   cg.globalCompositeOperation = 'source-over';
+  if (willow) {
+    // grey-green moss hanging from the lower edge of the crown
+    cg.lineCap = 'round';
+    for (let n = 0; n < 34; n++) {
+      const x = ccx + (rng.next() - 0.5) * R * 2.0, y0 = ccy + R * (0.1 + rng.next() * 0.45), len = (6 + rng.next() * 12) * S;
+      if (!inside(x, y0 - 2 * S)) continue;
+      cg.strokeStyle = rng.next() < 0.5 ? 'rgba(120,132,92,0.9)' : 'rgba(78,90,58,0.9)'; cg.lineWidth = (0.8 + rng.next() * 0.8) * S;
+      cg.beginPath(); cg.moveTo(x, y0); cg.quadraticCurveTo(x + (rng.next() - 0.5) * 3 * S, y0 + len * 0.5, x + (rng.next() - 0.5) * 2 * S, y0 + len); cg.stroke();
+    }
+  }
   g.drawImage(cl, 0, 0);
   return sprite(c, bx, by, S, { canopy: { x: (ccx - bx) / S, y: (ccy - by) / S, r: R / S }, hit: [-R / S * 0.75, (ccy - by) / S - R / S * 0.7, R / S * 0.75, 3] });
 }
-function makePine(rng, sz) {
+function makePine(rng, sz, snow) {
   const W = 66, H = 126, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
   const bx = (W / 2) * S, by = (H - 8) * S;
   drawTrunk(g, bx, by, 3.1 * sz * S, 18 * S, '#7d5d3c', '#2f2014');
@@ -213,7 +306,8 @@ function makePine(rng, sz) {
     for (let q = 0; q <= teeth; q++) pts.push([bx + w - (2 * w * q) / teeth, ty + (q % 2 ? -1.5 : 2.5) * S * (0.7 + rng.next() * 0.6)]);
     pts.push([bx - w * 0.55, ty - th * 0.35]);
     const gr = g.createLinearGradient(bx - w, 0, bx + w, 0);
-    gr.addColorStop(0, '#5d8f4e'); gr.addColorStop(0.45, '#2e5636'); gr.addColorStop(1, '#152c1e');
+    if (snow) { gr.addColorStop(0, '#4f7a5a'); gr.addColorStop(0.45, '#244636'); gr.addColorStop(1, '#10241c'); }
+    else { gr.addColorStop(0, '#5d8f4e'); gr.addColorStop(0.45, '#2e5636'); gr.addColorStop(1, '#152c1e'); }
     g.fillStyle = '#10221a'; polyPath(g, pts.map((p) => [p[0] + 0.8 * S, p[1] + 0.8 * S])); g.fill();
     g.fillStyle = gr; polyPath(g, pts); g.fill();
     g.save(); polyPath(g, pts); g.clip();
@@ -222,6 +316,14 @@ function makePine(rng, sz) {
       const x = bx - w + rng.next() * 2 * w, y = ty - th + rng.next() * (th + 2 * S), side = (x - bx) / w;
       g.strokeStyle = side < -0.1 ? 'rgba(150,200,120,0.45)' : side > 0.3 ? 'rgba(5,20,10,0.4)' : 'rgba(70,120,70,0.35)';
       line(g, x, y, x + side * 3 * S, y + 3 * S);
+    }
+    if (snow) {
+      // snow lying on the upper side of each tier, thicker towards the light
+      const sg = g.createLinearGradient(bx - w, 0, bx + w, 0);
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.6, '#e2ecf6'); sg.addColorStop(1, '#9fb4cc');
+      g.fillStyle = sg; g.beginPath(); g.moveTo(bx - w * 1.1, ty - th * 0.28);
+      for (let q = 0; q <= 8; q++) { const x = bx - w * 1.1 + (2.2 * w * q) / 8; g.lineTo(x, ty - th * (0.32 + 0.12 * (q / 8)) + (q % 2 ? -1 : 1.5) * S); }
+      g.lineTo(bx + w * 1.1, ty - th - 4 * S); g.lineTo(bx - w * 1.1, ty - th - 4 * S); g.closePath(); g.fill();
     }
     g.restore();
   }
@@ -1126,6 +1228,12 @@ const Art = {
     for (let v = 0; v < 6; v++) this.trees[SPECIES.OAK].push(makeBroadleaf(rng, sizes[v], false));
     for (let v = 0; v < 6; v++) this.trees[SPECIES.PINE].push(makePine(rng, sizes[v + 1] || 1));
     for (let v = 0; v < 4; v++) this.trees[SPECIES.BIRCH].push(makeBroadleaf(rng, sizes[v + 2], true));
+    // the far lands: snowy pines, bare dead trees, mossy swamp willows and the black trees of the shadow lands
+    this.trees.push([], [], [], []);
+    for (let v = 0; v < 5; v++) this.trees[SPECIES.SNOWPINE].push(makePine(rng, sizes[v + 1] || 1, true));
+    for (let v = 0; v < 5; v++) this.trees[SPECIES.DEAD].push(makeDeadTree(rng, sizes[v + 1], false));
+    for (let v = 0; v < 5; v++) this.trees[SPECIES.WILLOW].push(makeBroadleaf(rng, sizes[v + 1], false, 'willow'));
+    for (let v = 0; v < 5; v++) this.trees[SPECIES.ASHEN].push(makeDeadTree(rng, sizes[v + 1], true));
     for (const list of this.trees) for (const t of list) {
       const r = t.canopy.r, hc = -t.canopy.y;
       t.shadow = makeShadowBlob(r * 1.05, r * 0.42, 0.34, 5);
@@ -1186,15 +1294,16 @@ const Art = {
   spriteFor(e, world) {
     switch (e.kind) {
       case KIND.TREE: {
-        const sp = (e.variant >> 3) % 3;
-        if (e.amount <= 0) return UnitArt.stumps[sp].bare;
-        if (e.felled) return UnitArt.stumps[sp].felled;
+        const sp = (e.variant >> 3) % this.trees.length, st = UnitArt.stumps[sp === SPECIES.SNOWPINE ? 1 : sp > 2 ? 0 : sp];
+        if (e.amount <= 0) return st.bare;
+        if (e.felled) return st.felled;
         const list = this.trees[sp]; return list[(e.variant & 7) % list.length];
       }
       case KIND.GOLD: return this.gold[e.variant % 3];
       case KIND.STONE: return this.stone[e.variant % 3];
       case KIND.BERRY: return this.bushes[e.variant % 3];
       case KIND.FISH: return this.fish;
+      case KIND.QUEST: return QuestDraw.shrineSprite(e);
       default: return BuildArt.spriteFor(e, world);
     }
   },

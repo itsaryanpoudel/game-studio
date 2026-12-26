@@ -148,6 +148,7 @@ const Ninja = {
     if (N.shake > 0) N.shake = Math.max(0, N.shake - DT * 14);
     NinjaSkills.step(world);
     if (N.over || Game.state !== 'play' || world !== Game.world) return;
+    if (N.quest) { Quest.step(world); return; }        // Ninja Quest: the big world has its own rules
     if (N.phase === 'prep' || N.phase === 'gap') {
       N.t -= DT;
       if (N.t <= 0) this.startWave(world);
@@ -350,8 +351,9 @@ const Ninja = {
       N.kills++;
       N.ki = Math.min(CONFIG.ninja.kiMax, N.ki + CONFIG.ninja.kiPerKill * (def.boss ? 10 : 1));
       if (def.splits && !N.over) for (let k = 0; k < def.splits; k++) {
-        const c = this.spawn(world, 'slime', { x: u.x + (k ? 0.3 : -0.3), y: u.y + (k ? -0.2 : 0.2) });
-        c.hp = c.maxHp = Math.round(c.maxHp * 0.7);
+        const at = { x: u.x + (k ? 0.3 : -0.3), y: u.y + (k ? -0.2 : 0.2) };
+        const c = world.quest ? Quest.spawn(world, 'slime', Object.assign(at, { lvl: u.qlvl || 1 }), { hunt: u.hunt, blood: u.blood, lair: u.lair }) : this.spawn(world, 'slime', at);
+        if (c) c.hp = c.maxHp = Math.round(c.maxHp * 0.7);
       }
       if (def.boss) {
         N.fx.push({ kind: 'bossDown', x: u.x, y: u.y, t: 0, life: 1.4 });
@@ -506,7 +508,7 @@ const Ninja = {
     N.downs++;
     NinjaSkills.heroDown(world, u);
     Sound.play('dieSoldier');
-    UI.msg(`${N.name} is down! Back at the Town Hall in ${C.respawnSeconds} seconds.`, 3600);
+    if (!N.quest) UI.msg(`${N.name} is down! Back at the Town Hall in ${C.respawnSeconds} seconds.`, 3600);
   },
   respawn(world, u) {
     const pl = world.players[0], th = pl.townHall >= 0 ? world.entities[pl.townHall] : null;

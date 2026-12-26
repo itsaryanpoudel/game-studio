@@ -350,12 +350,13 @@ const Sim = {
     for (let q = 0; q < units.length; q++) { const u = units[q]; u.px = u.x; u.py = u.y; u.vx = u.vy = 0; u.ox = u.oy = 0; }
     this.buildGrid(world);
     if (world.ninja) Ninja.step(world);
-    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.think(world, u); }
+    // on the big quest world, people and animals far from the ninja doze until he comes near
+    for (let q = 0; q < units.length; q++) { const u = units[q]; if (u.zz) continue; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.think(world, u); }
     Nav.who = -1; Nav.L = Nav.land;
     Build.step(world);
     AI.step(world);
     this.separate(world);
-    for (let q = 0; q < units.length; q++) { const u = units[q]; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.integrate(world, u); }
+    for (let q = 0; q < units.length; q++) { const u = units[q]; if (u.zz) continue; Nav.who = u.owner >= 0 ? u.owner : -2; Nav.L = u.naval ? Nav.sea : Nav.land; this.integrate(world, u); }
     Nav.who = -1; Nav.L = Nav.land;
     Ships.step(world);
     this.updateShots(world);

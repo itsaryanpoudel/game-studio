@@ -372,9 +372,18 @@ const N3 = (() => {
     J.body.rotation.set((p.rx || 0) * D, 0, 0);
     J.mouth.scale.set(1, p.mouth || 1, 1);
   }
-  function makeWolf(alpha) {
-    const fur = M.cloth(alpha ? '#2f2c33' : '#4b4a50', 0.95), dark = M.cloth(alpha ? '#17151a' : '#2b2a2f', 0.95), belly = M.cloth(alpha ? '#5a4f48' : '#8a8478', 0.95);
-    const thorn = std({ color: alpha ? '#7a2a16' : '#5a3b22', roughness: 0.8 }), moss = M.cloth('#4f7a2a', 1), eye = M.glow(alpha ? '#ff4020' : '#ffb020', 3);
+  /* the monsters of the far lands of Ninja Quest wear their land's colours */
+  const LAND_PAL = {
+    bog: { slime: ['#5f7030', '#1e2a0a'], big: ['#3f5a3a', '#0f200c'], wolf: ['#4a5038', '#262a1c', '#7a7a5a', '#3a4a22', '#6a8a2a', '#c8ff40'], golem: ['#6e6c4c', '#4c4a34', '#6f9a2c', '#7aff3a'] },
+    dust: { slime: ['#e0682e', '#5a1a06'], big: ['#b8401c', '#4a1004'], wolf: ['#9a6a44', '#5a3622', '#c8a078', '#7a3a1a', '#a08040', '#ffd040'], golem: ['#a65a3c', '#7a3c26', '#8a6a3a', '#ff8a2a'] },
+    frost: { slime: ['#8fd4f4', '#2a5a7a'], big: ['#5aa8e0', '#163a5a'], wolf: ['#d8dde6', '#8a96a8', '#f4f6fa', '#7fb4d8', '#bcd8ee', '#60d8ff'], golem: ['#b8d0e2', '#86a4bc', '#dfeaf4', '#5ae0ff'] },
+    ash: { slime: ['#46325a', '#7a2ac0'], big: ['#2a1a3a', '#a040ff'], wolf: ['#2a2430', '#110d14', '#4a3e52', '#5a2a7a', '#3a2a4a', '#c070ff'], golem: ['#34303a', '#1c1920', '#3a2a4a', '#b450ff'] },
+  };
+  const dk = (h, f) => '#' + hexRgb(h).map((v) => Math.round(v * f).toString(16).padStart(2, '0')).join('');
+  function makeWolf(alpha, land) {
+    const L = LAND_PAL[land] && LAND_PAL[land].wolf, a = alpha ? 0.68 : 1;
+    const fur = M.cloth(L ? dk(L[0], a) : alpha ? '#2f2c33' : '#4b4a50', 0.95), dark = M.cloth(L ? dk(L[1], a) : alpha ? '#17151a' : '#2b2a2f', 0.95), belly = M.cloth(L ? dk(L[2], a) : alpha ? '#5a4f48' : '#8a8478', 0.95);
+    const thorn = std({ color: L ? L[3] : alpha ? '#7a2a16' : '#5a3b22', roughness: 0.8 }), moss = M.cloth(L ? L[4] : '#4f7a2a', 1), eye = M.glow(L ? L[5] : alpha ? '#ff4020' : '#ffb020', 3);
     const root = grp(), all = grp(), J = { all }; root.add(all);
     const body = (J.body = grp(0, 0.4, 0)); all.add(body);
     const chest = mesh(new T.SphereGeometry(0.17, 16, 12), fur, 0, 0.02, 0.16); chest.scale.set(0.95, 1.08, 1.2); body.add(chest);
@@ -425,10 +434,11 @@ const N3 = (() => {
     J.tail.rotation.x = (p.tail ?? -34) * D;
     p.legs.forEach((l, i) => { J.legs[i].g.rotation.x = l[0] * D; J.legs[i].k.rotation.x = l[1] * D; });
   }
-  function makeGolem(ancient) {
-    const stone = std({ color: ancient ? '#6d6660' : '#8f877a', roughness: 0.92, flatShading: true }), stone2 = std({ color: ancient ? '#4f4a45' : '#6f685e', roughness: 0.95, flatShading: true });
-    const moss = std({ color: '#5d8a2c', roughness: 1, flatShading: true });
-    const rc = ancient ? '#ff7a2a' : '#1aa9d6', re = ancient ? '#ff6a10' : '#12c8ff';
+  function makeGolem(ancient, land) {
+    const L = LAND_PAL[land] && LAND_PAL[land].golem, a = ancient ? 0.8 : 1;
+    const stone = std({ color: L ? dk(L[0], a) : ancient ? '#6d6660' : '#8f877a', roughness: 0.92, flatShading: true }), stone2 = std({ color: L ? dk(L[1], a) : ancient ? '#4f4a45' : '#6f685e', roughness: 0.95, flatShading: true });
+    const moss = std({ color: L ? L[2] : '#5d8a2c', roughness: 1, flatShading: true });
+    const rc = L ? L[3] : ancient ? '#ff7a2a' : '#1aa9d6', re = L ? L[3] : ancient ? '#ff6a10' : '#12c8ff';
     const rune = std({ color: rc, emissive: re, emissiveIntensity: 1.1, roughness: 0.4 }), eye = std({ color: ancient ? '#ffb070' : '#3fd8ff', emissive: re, emissiveIntensity: 1.6, roughness: 0.3 });
     const root = grp(), all = grp(), J = { all }; root.add(all);
     const hips = (J.hips = grp(0, 0.95, 0)); all.add(hips);
@@ -593,6 +603,7 @@ const N3 = (() => {
         death: { n: 3, dirs: 8, pose: (f) => [{ sx: 1.25, sy: 0.7 }, { sx: 1.5, sy: 0.4 }, { sx: 1.8, sy: 0.16 }][f] },
       },
       variants: { '': () => makeSlime('#4f9e24'), big: () => makeSlime('#7d3fb0', '#2a0f40') },
+      variantOf: (v) => { const m = /^(big)?\.?(bog|dust|frost|ash)$/.exec(v); if (!m) return null; const P = LAND_PAL[m[2]][m[1] ? 'big' : 'slime']; return () => makeSlime(P[0], P[1]); },
       apply: (m, p) => poseSlime(m, p),
     },
     wolf: {
@@ -604,6 +615,7 @@ const N3 = (() => {
         death: { n: 2, dirs: 8, pose: (f) => W.death[f] },
       },
       variants: { '': () => makeWolf(false), alpha: () => makeWolf(true) },
+      variantOf: (v) => { const m = /^(alpha)?\.?(bog|dust|frost|ash)$/.exec(v); return m ? () => makeWolf(!!m[1], m[2]) : null; },
       apply: (m, p) => poseWolf(m, p),
     },
     golem: {
@@ -615,6 +627,7 @@ const N3 = (() => {
         death: { n: 3, dirs: 8, pose: (f) => [G.fall1, lerpG(G.fall1, G.fall2, 0.5), G.fall2][f] },
       },
       variants: { '': () => makeGolem(false), ancient: () => makeGolem(true) },
+      variantOf: (v) => { const m = /^(ancient)?\.?(bog|dust|frost|ash)$/.exec(v); return m ? () => makeGolem(!!m[1], m[2]) : null; },
       apply: (m, p) => poseGolem(m, p),
       big: true,
     },

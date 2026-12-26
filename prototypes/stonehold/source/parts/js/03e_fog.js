@@ -51,6 +51,9 @@ const Fog = {
     if (world !== this.w) return;
     const N = this.N, P = this.vis.length;
     const all = this.mode === 'visible';
+    // with everything in view nothing changes after the first time, which matters on the big quest world
+    if (all && this.allDone === world) { for (const b of world.buildings) if (!b.dead) b.seen = (1 << P) - 1; return; }
+    if (all) this.allDone = world;
     for (let p = 0; p < P; p++) this.vis[p].fill(all ? 1 : 0);
     if (!all) for (const u of world.units) {
       if (u.gone || u.dead || u.owner < 0 || u.inside >= 0 || u.state === 'dying' || u.carcass) continue;

@@ -411,6 +411,13 @@ const Sound = {
       case 'rumble': // the ground shakes
         this.tone('sine', 55, 32, t, 0.9, 0.3); this.hiss(t, 0.9, 0.22, 'lowpass', 320, 90);
         break;
+      case 'chime': // a shrine's bell
+        for (let q = 0; q < 3; q++) this.tone('sine', [1320, 1760, 2640][q], [1320, 1760, 2640][q], t + q * 0.09, 0.9, 0.05);
+        break;
+      case 'scroll': // a scroll unrolls: paper, then a bright rising call
+        this.hiss(t, 0.3, 0.08, 'bandpass', 2600, 1200, 1.2);
+        for (let q = 0; q < 4; q++) this.tone('triangle', [523, 659, 784, 1047][q], [523, 659, 784, 1047][q], t + 0.2 + q * 0.1, 0.5, 0.07);
+        break;
       case 'poof': // a puff of smoke
         this.hiss(t, 0.28, 0.2, 'lowpass', 2400, 400); this.tone('sine', 420, 160, t, 0.12, 0.08);
         break;

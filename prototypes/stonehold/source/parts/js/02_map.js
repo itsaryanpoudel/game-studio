@@ -1,6 +1,8 @@
 /* ================================ MAP ================================ */
-const T = { DEEP: 0, SHALLOW: 1, SAND: 2, DIRT: 3, GRASS: 4, MEADOW: 5, DRYGRASS: 6, FOREST: 7, FARM: 8 };
-const T_COUNT = 9;
+const T = { DEEP: 0, SHALLOW: 1, SAND: 2, DIRT: 3, GRASS: 4, MEADOW: 5, DRYGRASS: 6, FOREST: 7, FARM: 8,
+  // the far lands of Ninja Quest
+  BOG: 9, MUD: 10, REDSAND: 11, REDROCK: 12, SNOW: 13, ICE: 14, ASH: 15, DUSK: 16 };
+const T_COUNT = 17;
 const TERRAIN = [
   { name: 'Deep water', water: true, walk: false },
   { name: 'Shallow water', water: true, walk: true },
@@ -14,7 +16,7 @@ const TERRAIN = [
 ];
 const DECOR = { FLOWER_Y: 0, FLOWER_W: 1, FLOWER_P: 2, TUFT: 3, ROCK: 4, MUSHROOM: 5, FERN: 6, REEDS: 7, LILY: 8, PEBBLES: 9, LOG: 10 };
 const DECOR_COUNT = 11;
-const SPECIES = { OAK: 0, PINE: 1, BIRCH: 2 };
+const SPECIES = { OAK: 0, PINE: 1, BIRCH: 2, SNOWPINE: 3, DEAD: 4, WILLOW: 5, ASHEN: 6 };
 
 class GameMap {
   constructor(N) {

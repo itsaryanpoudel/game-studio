@@ -119,7 +119,7 @@ class TerrainRenderer {
   constructor(map, world) {
     this.map = map; this.world = world;
     const N = map.N, R = CONFIG.render;
-    this.CS = R.chunkPx; this.PAD = R.chunkPad; this.SZ = this.CS + 2 * this.PAD; this.OV = R.overviewScale;
+    this.CS = R.chunkPx; this.PAD = R.chunkPad; this.SZ = this.CS + 2 * this.PAD; this.OV = N > 200 ? 20 : R.overviewScale;   // the big quest world keeps its blurry overview small enough for an iPad
     this.minX = -N * 32; this.minY = -CONFIG.map.maxElevation * 16 - 8;
     this.cols = Math.ceil((N * 64) / this.CS); this.rows = Math.ceil((N * 32 - this.minY + 8) / this.CS);
     this.chunks = new Array(this.cols * this.rows).fill(null);
@@ -559,8 +559,10 @@ const Renderer = {
     UnitArt.unlimited();
     this.drawShots(ctx, world, alpha, fogOn);
     this.drawParticles(ctx, world.particles, reduced);
+    if (world.quest) QuestDraw.night(ctx, world, alpha);
     if (world.ninja) NinjaDraw.over(ctx, world, alpha);
-    if (fogOn) (world.fogLayer || (world.fogLayer = new FogLayer(world))).draw(ctx);
+    if (fogOn && Fog.mode !== 'visible') (world.fogLayer || (world.fogLayer = new FogLayer(world))).draw(ctx);
+    if (world.quest) QuestDraw.over(ctx, world, alpha, x0, y0, x1, y1);
     this.drawMarkers(ctx, world, time, true);
     this.drawRally(ctx, world, time);
     if (Game.placing && Game.world === world) this.drawPlacement(ctx, world, time, true);
@@ -869,6 +871,7 @@ const Renderer = {
     ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = w; ctx.stroke();
   },
   drawEntity(ctx, e, world, time) {
+    if (e.kind === KIND.QUEST) { QuestDraw.entity(ctx, e, world, time); return; }
     const sp = Art.spriteFor(e, world), s = sp.s;
     if (this.sel.has(e.id)) {
       if (e.kind === KIND.BUILDING) {

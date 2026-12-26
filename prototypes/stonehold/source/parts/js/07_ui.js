@@ -549,8 +549,8 @@ const UI = {
       }
     } else {
       const res = RES_OF[e.type];
-      const species = ['Oak Tree', 'Pine Tree', 'Birch Tree'];
-      name = e.type === 'tree' ? (e.felled ? `Felled ${species[(e.variant >> 3) % 3].split(' ')[0].toLowerCase()}` : species[(e.variant >> 3) % 3]) : CONFIG.resources[e.type].name;
+      const species = ['Oak Tree', 'Pine Tree', 'Birch Tree', 'Snowy Pine', 'Dead Tree', 'Swamp Willow', 'Ashen Tree'];
+      name = e.type === 'tree' ? (e.felled ? `Felled ${species[(e.variant >> 3) % 7].split(' ')[0].toLowerCase()}` : species[(e.variant >> 3) % 7]) : CONFIG.resources[e.type].name;
       sub = {
         tree: 'Villagers chop wood here. A Lumber Camp nearby saves walking.',
         gold: 'Villagers mine gold here. A Mining Camp nearby saves walking.',
