@@ -7,9 +7,10 @@
 
 Object.assign(CONFIG.units, {
   shade: { name: 'Shadow twin', hp: 160, attack: 16, range: 0, speed: 6.0, armor: { melee: 1, pierce: 1 }, radius: 0.22, reload: 0.5, sight: 7, cls: ['infantry'], noPop: true, d3: 'ninja' },
+  kitsune: { name: 'Spirit Fox', hp: 1300, attack: 0, range: 0, speed: 7, armor: { melee: 3, pierce: 4 }, radius: 0.55, reload: 1, sight: 8, cls: [], noPop: true, d3: 'kitsune' },
   decoy: { name: 'Scarecrow', hp: 450, attack: 0, range: 0, speed: 0, armor: { melee: 2, pierce: 4 }, radius: 0.3, reload: 1, sight: 4, cls: [], noPop: true, d3: 'decoy' },
 });
-Object.assign(UNIT_HIT, { shade: [-12, -50, 12, 4], decoy: [-14, -48, 14, 4] });
+Object.assign(UNIT_HIT, { kitsune: [-40, -84, 40, 6], shade: [-12, -50, 12, 4], decoy: [-14, -48, 14, 4] });
 
 const NinjaSkills = (() => {
   const S = {};
@@ -237,6 +238,18 @@ const NinjaSkills = (() => {
         fx(w, { kind: 'ring', x: u.x, y: u.y, life: 0.45, r: 2.2, color: '#7ff5e8' });
         sfx('mind');
       } },
+    { id: 'foxSummon', name: 'Spirit Fox Summoning', group: 'Beast', ki: 45, cd: 20, dur: 0.6, at: 0.36, color: '#ffb84a',
+      desc: 'Calls the great nine-tailed spirit fox out of a ring of foxfire. It fights beside you for 45 seconds: it bites, sweeps monsters away with its tails and draws them away from the villagers. Use the art again to send it away in a puff of smoke.',
+      cost(w) { return S.fox(w) ? { ki: 0, cd: 0 } : this; },
+      fire(w, u) {
+        const f = S.fox(w);
+        if (f) { S.foxGone(w, f, true); return; }
+        let p = null;
+        for (const turn of [0, 0.7, -0.7, 1.5, -1.5, Math.PI]) { const x = u.x + Math.cos(u.ang + turn) * 2.2, y = u.y + Math.sin(u.ang + turn) * 2.2; if (Nav.okAt(x, y)) { p = { x, y }; break; } }
+        p = p || { x: u.x, y: u.y };
+        add(w, { kind: 'foxCircle', x: p.x, y: p.y, life: 1.7, made: false, ang: u.ang });
+        sfx('mind');
+      } },
   ];
   const LIFT = { hold: 0.85, fly: 0.5, height: 2.3, far: 5.5, dmg: 70, splash: 30 };
   S.list = L;
@@ -250,11 +263,12 @@ const NinjaSkills = (() => {
     const no = (why) => { if (typeof NinjaUI !== 'undefined') NinjaUI.deny(slot, why); sfx('denied'); return false; };
     if (!def || u.down > 0) return false;
     if (u.act && u.act.kind !== 'strike') return 'busy';      // still finishing another art or a dash: the tap waits a moment
-    if ((N.cd[id] || 0) > 0) return no('cool');
-    if (N.ki < def.ki) return no('ki');
+    const c = def.cost ? def.cost(w, u) : def;
+    if ((N.cd[id] || 0) > 0 && c.cd !== 0) return no('cool');
+    if (N.ki < c.ki) return no('ki');
     // arts that only work on a monster: nothing happens and no Ki is spent when none is in reach
     if (def.need && !Ninja.nearestFoe(w, u, def.need)) return no('far');
-    N.ki -= def.ki; N.cd[id] = def.cd; N.used = (N.used || 0) + 1;
+    N.ki -= c.ki; N.cd[id] = c.cd; N.used = (N.used || 0) + 1;
     const a = { kind: 'cast', id, t: 0, dur: def.dur, at: def.at, fired: false, lock: def.lock !== false, move: def.move ?? 0, anim: def.anim || 'cast' };
     u.act = a;
     Sim.setAnim(u, a.anim); u.at = 0;
@@ -372,6 +386,7 @@ const NinjaSkills = (() => {
     }
     for (const u of w.units) {
       if (u.owner !== 0 || !u.alive) continue;
+      if (u.type === 'kitsune') { N.shades.push(u); if ((u.life -= DT) <= 0) S.foxGone(w, u, false); continue; }
       if (u.type === 'shade' || u.type === 'decoy') {
         if (u.type === 'shade') N.shades.push(u);
         if ((u.life -= DT) <= 0) S.expire(w, u);
@@ -394,6 +409,53 @@ const NinjaSkills = (() => {
     fx(w, { kind: 'smoke', x: u.x, y: u.y, life: 0.5, r: 0.8 });
     u.dead = true; u.state = 'corpse'; u.timer = 0; u.gone = true;
     Game.dropFromSelection(u.id);
+  };
+  /** The spirit fox, if it is out. */
+  S.fox = function (w) { const f = w.entities[w.ninja.foxId]; return f && f.type === 'kitsune' && f.alive && !f.gone ? f : null; };
+  /** The fox goes back where it came from: smoke, foxfire and falling leaves. */
+  S.foxGone = function (w, f, chosen) {
+    fx(w, { kind: 'smoke', x: f.x, y: f.y, life: 0.9, r: 1.8 });
+    fx(w, { kind: 'ring', x: f.x, y: f.y, life: 0.6, r: 2.4, color: '#ffd27a' });
+    fx(w, { kind: 'foxVanish', x: f.x, y: f.y, life: 1.2 });
+    f.dead = true; f.state = 'corpse'; f.timer = 0; f.gone = true;
+    Game.dropFromSelection(f.id);
+    w.ninja.foxId = -1;
+    w.ninja.cd.foxSummon = chosen ? 3 : 15;
+    sfx('poof');
+  };
+  /** The spirit fox: bites the monsters nearest Ren, sweeps crowds away with its tails, and follows him. */
+  S.foxThink = function (w, u) {
+    const h = hero(w);
+    if (u.rise > 0) { u.rise -= DT; u.vx = u.vy = 0; return true; }
+    if (u.sweepT > 0) u.sweepT -= DT;
+    const a = u.act;
+    if (a) {
+      a.t += DT;
+      if (!a.hit && a.t >= 0.26) {
+        a.hit = true;
+        const ca = Math.cos(u.ang), sa = Math.sin(u.ang);
+        foes(w, u.x + ca * 0.9, u.y + sa * 0.9, 1.2, (v) => { hit(w, v, 60, 'melee'); const d = Math.hypot(v.x - u.x, v.y - u.y) || 1; push(v, (v.x - u.x) / d, (v.y - u.y) / d, 0.45); });
+        shake(w, 2); Game.sfx('sword', u);
+      }
+      if (a.t >= 0.55) u.act = null;
+      return true;
+    }
+    const cx = h && h.alive ? h.x : u.x, cy = h && h.alive ? h.y : u.y;
+    let t = null, bd = 1e9, near = 0;
+    foes(w, cx, cy, 8, (v) => { const d = Math.hypot(v.x - u.x, v.y - u.y); if (d < 2.4) near++; if (d < bd) { bd = d; t = v; } });
+    if (near >= 3 && !(u.sweepT > 0)) {
+      u.sweepT = 7;
+      foes(w, u.x, u.y, 2.6, (v) => { hit(w, v, 45); const d = Math.hypot(v.x - u.x, v.y - u.y) || 1; push(v, (v.x - u.x) / d, (v.y - u.y) / d, 1.1); give(v, 'stun', 0.8); });
+      fx(w, { kind: 'ring', x: u.x, y: u.y, life: 0.45, r: 2.6, color: '#ffe0a0' }); shake(w, 4); sfx('rumble');
+    }
+    const run = (x, y, sp) => { Sim.steer(u, x, y, sp, false); u.ang = Math.atan2(y - u.y, x - u.x); u.runPh = (u.runPh + (sp * DT) / 3.2) % 1; Sim.setAnim(u, 'run'); };
+    if (t) {
+      if (bd <= u.radius + t.radius + 0.9) { u.ang = Math.atan2(t.y - u.y, t.x - u.x); u.act = { kind: 'bite', t: 0, hit: false }; Sim.setAnim(u, 'attack'); }
+      else run(t.x, t.y, 5);
+    } else if (h && h.alive && Math.hypot(h.x - u.x, h.y - u.y) > 2.6) run(h.x, h.y, Math.hypot(h.x - u.x, h.y - u.y) > 6 ? 7.5 : 4.5);
+    else Sim.setAnim(u, 'idle');
+    u.dir = ((Math.round(u.ang / (Math.PI / 4)) % 8) + 8) % 8;
+    return true;
   };
   /** A shadow twin: runs to the nearest monster near Ren and cuts at it. */
   S.shadeThink = function (w, u) {
@@ -435,6 +497,16 @@ const NinjaSkills = (() => {
 
   /* ---------------------------------------------------------------- arts that last a while */
   const UPD = {
+    foxCircle(w, o) {
+      if (o.made || o.t < 0.8) return;
+      o.made = true;
+      const f = w.addUnit('kitsune', 0, o.x, o.y, { d3: 'kitsune', variant: 'white', ang: o.ang, act: null, runPh: 0, life: 45, rise: 0.9, stance: 'passive' });
+      f.dir = ((Math.round(o.ang / (Math.PI / 4)) % 8) + 8) % 8;
+      w.ninja.foxId = f.id;
+      fx(w, { kind: 'smoke', x: o.x, y: o.y, life: 0.8, r: 1.9 });
+      fx(w, { kind: 'ring', x: o.x, y: o.y, life: 0.5, r: 2.8, color: '#ffcf6a' });
+      shake(w, 6); sfx('rumble'); sfx('poof');
+    },
     fireball(w, o) {
       const s = o.sp * DT; o.x += o.dx * s; o.y += o.dy * s;
       let boom = !Nav.okAt(o.x, o.y) && w.map.heightAt(o.x, o.y) > 3;

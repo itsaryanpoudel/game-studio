@@ -13,7 +13,7 @@ const QCFG = {
   refillDays: 3,                     // a cleared lair fills up again after this many days
   heroHp: { easy: 900, normal: 760, hard: 620 },
   startArts: ['blazingSun', 'shurikenFan', 'shadowStep', 'healingLotus', 'thunderPalm'],
-  rareArts: ['shadowTwins', 'dreamMist', 'spiritColossus', 'thousandArm', 'waterDragon', 'fallingStar', 'guardianDome', 'mindLift'],
+  rareArts: ['shadowTwins', 'dreamMist', 'spiritColossus', 'thousandArm', 'waterDragon', 'fallingStar', 'guardianDome', 'mindLift', 'foxSummon'],
   autosave: 60,                      // seconds between saves while playing
   villageR: 11, shrineR: 2.4,
   exploreCell: 4, exploreR: 30,

@@ -285,6 +285,7 @@ const Ninja = {
     if (!world.ninja) return false;
     if (u.type === 'ninja') return world.ninja.hero === u.id ? this.heroThink(world, u) : Party.think(world, u);   // partners (Ninja Quest) think for themselves
     if (u.type === 'shade') return NinjaSkills.shadeThink(world, u);
+    if (u.type === 'kitsune') return NinjaSkills.foxThink(world, u);
     if (u.type === 'decoy') { u.vx = u.vy = 0; return true; }
     return this.monsterThink(world, u);
   },

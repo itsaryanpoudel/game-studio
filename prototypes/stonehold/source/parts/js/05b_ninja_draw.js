@@ -10,7 +10,26 @@ const NinjaDraw = (() => {
   let lairCache = new Map();
 
   /* ---------------------------------------------------------------- which picture */
+  /** A ninja on a giant beast: the beast and its rider are one picture. */
+  D.ridePose = function (u, w) {
+    const a = u.act, ang = u.ang ?? Math.PI / 4;
+    const P = { kind: 'beast', variant: `${u.ride}.${u.variant || 'L0'}`, scale: 1, anim: 'idle', frame: 0, dir: idx(ang, 16) };
+    if (a && (a.kind === 'bite' || a.kind === 'strike')) { P.anim = 'attack'; P.frame = a.t < a.dur * 0.4 ? 0 : 1; }
+    else if (u.anim === 'run') { P.anim = 'walk'; P.frame = Math.floor(u.runPh * 4) % 4; }
+    else P.frame = Math.floor((now() + u.id * 0.31) * 1.2) % 2;
+    return P;
+  };
+  /** A beast on its own (following its ninja, or asleep). */
+  D.beastPose = function (u, w) {
+    const P = { kind: 'beast', variant: u.variant || 'lion', scale: 1, anim: 'idle', frame: 0, dir: idx(u.ang ?? Math.PI / 4, 16) };
+    if (u.sleep || u.state === 'dying' || u.state === 'corpse') P.anim = 'sleep';
+    else if (u.anim === 'attack') { P.anim = 'attack'; P.frame = u.at < 0.25 ? 0 : 1; }
+    else if (u.anim === 'run' || u.anim === 'walk') { P.anim = 'walk'; P.frame = Math.floor((u.runPh || 0) * 4) % 4; }
+    else P.frame = Math.floor((now() + u.id * 0.37) * 1.2) % 2;
+    return P;
+  };
   D.heroPose = function (u, w) {
+    if (u.ride && !(u.down > 0)) return this.ridePose(u, w);
     const a = u.act, ang = u.ang ?? Math.PI / 4, variant = u.variant || '';
     const P = { kind: 'ninja', variant, scale: 1, anim: 'idle', frame: 0, dir: idx(ang, 16) };
     const set = (anim, frame, dirs) => { P.anim = anim; P.frame = frame; P.dir = idx(ang, dirs); };
@@ -32,8 +51,20 @@ const NinjaDraw = (() => {
     set('idle', Math.floor((now() + u.id * 0.31) * 1.3) % 2, 16);
     return P;
   };
+  /** The spirit fox: howls as it rises out of the foxfire, runs, bites. */
+  D.foxPose = function (u, w) {
+    const a = u.act, P = { kind: 'kitsune', variant: u.variant || 'white', scale: 1, anim: 'idle', frame: 0, dir: idx(u.ang ?? Math.PI / 4, 16) };
+    if (u.state === 'dying' || u.state === 'corpse') P.anim = 'death';
+    else if (u.rise > 0) P.anim = 'howl';
+    else if (a) { P.anim = 'attack'; P.frame = Math.min(3, Math.floor((a.t / 0.55) * 4)); }
+    else if (u.anim === 'run') { P.anim = 'run'; P.frame = Math.floor(u.runPh * 8) % 8; }
+    else P.frame = Math.floor((now() + u.id * 0.3) * 2) % 4;
+    return P;
+  };
   D.pose = function (u, w) {
+    if (u.d3 === 'kitsune') return this.foxPose(u, w);
     if (u.d3 === 'ninja') return this.heroPose(u, w);
+    if (u.d3 === 'beast') return this.beastPose(u, w);
     const def = CONFIG.units[u.type], kind = u.d3, A = N3.ANIMS[kind].anims;
     const P = { kind, variant: u.variant || '', scale: u.scale || 1, anim: 'idle', frame: 0, dir: ((2 - u.dir) % 8 + 8) % 8 };
     if (u.state === 'dying' || u.state === 'corpse') {
@@ -80,6 +111,7 @@ const NinjaDraw = (() => {
     if (u.state === 'corpse') alpha = clamp(u.timer / 3, 0, 1);
     if (u.down > 0) alpha = clamp((u.down - (CONFIG.ninja.respawnSeconds - 2.2)) / 0.8, 0, 1);
     if (u.hidden > 0) alpha *= 0.42;
+    if (u.rise > 0) alpha *= clamp(1.2 - u.rise / 0.9, 0.2, 1);
     if (u.safe > 0 && Math.floor(t * 12) % 2) alpha *= 0.55;
     if (alpha <= 0.01) return;
     // the shadow, and a ring under Ren so he is easy to find
@@ -293,6 +325,20 @@ const NinjaDraw = (() => {
           break;
         }
         case 'grove': ctx.globalAlpha = fade * 0.9; ell(ctx, X, Y, o.r * 40, 'rgba(60,40,15,0.25)', 'rgba(120,90,40,0.6)', 2); ctx.globalAlpha = 1; break;
+        case 'foxCircle': {
+          // the summoning ring: two gold circles, nine turning marks, foxfire all round
+          const k = Math.min(1, o.t / 0.35), R = 80 * k, fd = Math.min(1, (o.life - o.t) / 0.5);
+          glow(ctx, X, Y, R * 1.2, 'rgba(255,190,90,0.55)', fd);
+          ctx.save(); ctx.translate(X, Y); ctx.scale(1, 0.5); ctx.globalAlpha = fd;
+          ctx.strokeStyle = '#ffd77a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+          ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, R * 0.78, 0, TAU); ctx.stroke();
+          ctx.rotate(t * 1.6);
+          for (let q = 0; q < 9; q++) { ctx.rotate(TAU / 9); ctx.beginPath(); ctx.moveTo(R * 0.8, 0); ctx.quadraticCurveTo(R * 0.92, R * 0.12, R * 0.98, 0); ctx.quadraticCurveTo(R * 0.9, -R * 0.1, R * 0.8, 0); ctx.stroke(); }
+          ctx.restore();
+          for (let q = 0; q < 9; q++) { const a = (q / 9) * TAU - t * 2.2, fx = X + Math.cos(a) * R, fy = Y + Math.sin(a) * R * 0.5; glow(ctx, fx, fy - 10, 13, 'rgba(120,210,255,0.95)', fd); flame(ctx, fx, fy - 6, 4); }
+          if (o.t > 0.55 && o.t < 1.2) glow(ctx, X, Y - 60, 90, 'rgba(255,240,200,0.8)', Math.sin(((o.t - 0.55) / 0.65) * Math.PI));
+          ctx.globalAlpha = 1; break;
+        }
         case 'palm': { const k = Math.min(1, o.t / o.at); ell(ctx, X, Y, 10 + k * 22, `rgba(20,10,0,${0.15 + 0.35 * k})`); break; }
         default: break;
       }

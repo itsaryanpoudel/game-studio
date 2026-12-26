@@ -48,6 +48,13 @@ function skillIcon(id, size) {
       g.fillStyle = '#8a7a6a'; g.beginPath(); g.moveTo(22, 14); g.lineTo(34, 8); g.lineTo(44, 13); g.lineTo(40, 20); g.lineTo(26, 20); g.closePath(); g.fill();
       break;
     }
+    case 'foxSummon': {
+      g.strokeStyle = '#ffe6b0'; g.lineWidth = 2.4;
+      for (let k = 0; k < 9; k++) { const a = Math.PI + 0.2 + (k / 8) * (Math.PI - 0.4); g.beginPath(); g.moveTo(32, 40); g.quadraticCurveTo(32 + Math.cos(a) * 14, 40 + Math.sin(a) * 14, 32 + Math.cos(a) * 25, 40 + Math.sin(a) * 25); g.stroke(); }
+      g.fillStyle = '#fff8e8'; P([[20, 30], [23, 14], [30, 26], [34, 26], [41, 14], [44, 30], [32, 50]], true); g.fill();
+      g.fillStyle = '#c0281e'; g.fillRect(26, 33, 4, 2); g.fillRect(34, 33, 4, 2); g.beginPath(); g.arc(32, 48, 2.2, 0, TAU); g.fillStyle = '#1a1010'; g.fill();
+      break;
+    }
     case 'summonHawk': g.fillStyle = '#f0e0c0'; P([[8, 28], [26, 30], [32, 24], [38, 30], [56, 28], [40, 36], [34, 46], [30, 46], [24, 36]], true); g.fill(); break;
     default: break;
   }
@@ -229,6 +236,7 @@ const NinjaUI = {
     N3.clear(); NinjaDraw.reset();
     const b = NinjaDraw.bucket();
     await N3.prebake([{ kind: 'ninja', variant: Ninja.variant(world), anims: ['idle', 'run'] }, { kind: 'slime', anims: ['walk'] }], b, progress);
+    if (N3.ANIMS.kitsune && [...(world.ninja.slots || []), ...(world.ninja.known || [])].includes('foxSummon')) await N3.prebake([{ kind: 'kitsune', variant: 'white', anims: ['howl'] }], b);
     this.portrait = N3.portrait(128, Ninja.variant(world));
     this.cutFace = N3.portrait(256, Ninja.variant(world));
     for (const look of [20, 21, world.ninja.look]) NinjaTalk.face(look);
@@ -250,7 +258,7 @@ const NinjaUI = {
     $('nJoyBase').style.transform = `translate(${110 - 70}px,${r.height - 120 - 70}px)`;
     Music.want('peace');
     if (N.quest) { QuestUI.enter(world); return; }
-    const help = () => UI.msg('Protect the villagers! Run with the left thumb, tap Strike to cut, and tap an art button to use it. Hold an art button to swap it for any of the 26 arts.', 9000);
+    const help = () => UI.msg('Protect the villagers! Run with the left thumb, tap Strike to cut, and tap an art button to use it. Hold an art button to swap it for any of the 27 arts.', 9000);
     if (!NinjaTalk.seen && !NinjaTalk.off) {
       // the teacher speaks once the village has come to life for a moment
       NinjaTalk.seen = true;

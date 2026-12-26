@@ -34,9 +34,10 @@ const ART_CALLS = {
   scarecrow: ['囮人形', 'おとりにんぎょう', 'Otori Ningyō'],
   summonHawk: ['鷹呼び', 'たかよび', 'Takayobi'],
   mindLift: ['念力', 'ねんりき', 'Nenriki'],
+  foxSummon: ['霊狐召喚', 'れいこしょうかん', 'Reiko Shōkan'],
 };
 /** The arts big enough for a close-up across the screen. */
-const BIG_CALLS = new Set(['shadowTwins', 'dreamMist', 'spiritColossus', 'thousandArm', 'waterDragon', 'fallingStar', 'guardianDome', 'mindLift']);
+const BIG_CALLS = new Set(['shadowTwins', 'dreamMist', 'spiritColossus', 'thousandArm', 'waterDragon', 'fallingStar', 'guardianDome', 'mindLift', 'foxSummon']);
 const CALL_FONT = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","IPAMincho","IPAGothic",serif';
 
 /** The ninja's voice: the iPad's own speech, in Japanese where the iPad has a Japanese voice. */

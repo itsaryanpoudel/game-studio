@@ -680,7 +680,7 @@ const N3 = (() => {
   N3.bake = function (kind, variant, anim, frame, dir, b, scale) {
     const t0 = performance.now();
     const A = ANIMS[kind], an = A.anims[anim] || A.anims.idle, m = this.model(kind, variant);
-    const box = an.box || A.box, sc = scale || 1, k = b;
+    const box = (A.boxOf && A.boxOf(variant, anim)) || an.box || A.box, sc = scale || 1, k = b;
     const bw = box[0] * sc, bh = box[1] * sc, ax = box[2] * sc, ay = box[3] * sc;
     const Wd = Math.min(GLW, Math.ceil(bw * k)), Ht = Math.min(GLH, Math.ceil(bh * k));
     A.apply(m, an.pose(frame));
@@ -698,9 +698,9 @@ const N3 = (() => {
     tg.globalCompositeOperation = 'copy';
     tg.drawImage(this.glc, 0, GLH - Ht, Wd, Ht, 0, 0, Wd, Ht);
     tg.globalCompositeOperation = 'source-in';
-    tg.fillStyle = 'rgba(22,13,6,0.9)'; tg.fillRect(0, 0, Wd, Ht);
+    tg.fillStyle = `rgba(22,13,6,${0.9 * (A.outline ?? 1)})`; tg.fillRect(0, 0, Wd, Ht);
     tg.globalCompositeOperation = 'source-over';
-    const o = Math.max(1, k * 0.55);
+    const o = Math.max(1, k * 0.55) * (A.outline != null ? 0.8 : 1);
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.drawImage(this.tmp, 0, 0, Wd, Ht, pad + Math.cos(a) * o, pad + Math.sin(a) * o, Wd, Ht); }
     g.drawImage(this.glc, 0, GLH - Ht, Wd, Ht, pad, pad, Wd, Ht);
     this.bakeMs += performance.now() - t0; this.baked++;
@@ -775,6 +775,8 @@ const N3 = (() => {
     return out;
   };
   N3.ANIMS = ANIMS;
+  // the building blocks, for the parts that add their own figures (the giant beasts)
+  N3.lib = { get T() { return T; }, std, mesh, grp, limb, lathe, rock, M, makeNinja, poseNinja, lerpPose, mirrorLegs, TRIM };
   N3.LOOKS = NINJA_LOOKS;
   return N3;
 })();
