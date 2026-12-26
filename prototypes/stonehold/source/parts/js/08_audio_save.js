@@ -471,6 +471,11 @@ const Sound = {
       case 'hawk': // a hawk's cry
         this.tone('sawtooth', 2400, 1500, t, 0.35, 0.035); this.tone('sine', 2600, 1700, t, 0.35, 0.04);
         break;
+      case 'cutin': // the close-up: a rushing rise and a heavy hit
+        this.hiss(t, 0.3, 0.07, 'bandpass', 700, 5200, 2);
+        this.tone('sawtooth', 160, 60, t + 0.26, 0.4, 0.07); this.tone('sine', 110, 38, t + 0.26, 0.6, 0.2);
+        this.hiss(t + 0.26, 0.35, 0.06, 'lowpass', 2400, 300, 1);
+        break;
       case 'mind': // a shimmering rise: Mind Lift
         this.tone('sine', 300, 900, t, 0.7, 0.06); this.tone('triangle', 450, 1350, t + 0.04, 0.65, 0.03);
         this.hiss(t, 0.7, 0.05, 'bandpass', 1200, 3200, 3);

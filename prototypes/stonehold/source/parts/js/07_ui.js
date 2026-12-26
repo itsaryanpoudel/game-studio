@@ -356,6 +356,7 @@ const UI = {
     onTap($('howtoClose'), () => this.closeScreen());
     onTap($('gmResume'), () => Game.closeGameMenu());
     onTap($('gmSettings'), () => this.openScreen('settings'));
+    onTap($('gmVoice'), () => { NinjaVoice.set(!NinjaVoice.on); $('gmVoice').textContent = `Ninja voice: ${NinjaVoice.on ? 'On' : 'Off'}`; });
     onTap($('gmHowto'), () => this.openScreen('howto'));
     onTap($('gmRestart'), () => this.confirm('Restart this map?', 'You start again on the same map from the beginning. Progress in this game is lost.', 'Restart', () => {
       this.closeAll(); Game.startGame(Object.assign({}, Game.world.setup));

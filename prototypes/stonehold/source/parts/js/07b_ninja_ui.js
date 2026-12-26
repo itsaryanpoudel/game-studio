@@ -101,6 +101,7 @@ const NinjaUI = {
       this.slotReset.push(() => { if (pid !== null) { try { b.releasePointerCapture(pid); } catch (err) { /* already gone */ } } pid = null; clearTimeout(timer); b.classList.remove('pressed'); });
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation();
+        NinjaVoice.unlock();
         if (!Ninja.active()) return;
         clearTimeout(timer);      // a new touch always starts afresh, so a press the browser never finished cannot block the button
         pid = e.pointerId; held = false; b.classList.add('pressed');
@@ -124,7 +125,7 @@ const NinjaUI = {
     // the start screen
     onTap($('mNinja'), () => this.openSetup());
     onTap($('nsBack'), () => UI.closeScreen());
-    onTap($('nsStart'), () => { UI.closeAll(); Game.startNinja(this.readSetup()); });
+    onTap($('nsStart'), () => { NinjaVoice.unlock(); UI.closeAll(); Game.startNinja(this.readSetup()); });
     // an optional keyboard: WASD or arrows to run, Space or J to strike, 1 to 5 for the arts
     const keys = new Set();
     const keyVec = () => {
@@ -225,6 +226,8 @@ const NinjaUI = {
     const b = NinjaDraw.bucket();
     await N3.prebake([{ kind: 'ninja', variant: Ninja.variant(world), anims: ['idle', 'run'] }, { kind: 'slime', anims: ['walk'] }], b, progress);
     this.portrait = N3.portrait(128, Ninja.variant(world));
+    this.cutFace = N3.portrait(256, Ninja.variant(world));
+    for (const look of [20, 21, world.ninja.look]) NinjaTalk.face(look);
     return true;
   },
   enter(world) {
@@ -242,12 +245,18 @@ const NinjaUI = {
     const r = $('nJoy').getBoundingClientRect();
     $('nJoyBase').style.transform = `translate(${110 - 70}px,${r.height - 120 - 70}px)`;
     Music.want('peace');
-    UI.msg('Protect the villagers! Run with the left thumb, tap Strike to cut, and tap an art button to use it. Hold an art button to swap it for any of the 26 arts.', 9000);
+    const help = () => UI.msg('Protect the villagers! Run with the left thumb, tap Strike to cut, and tap an art button to use it. Hold an art button to swap it for any of the 26 arts.', 9000);
+    if (!NinjaTalk.seen && !NinjaTalk.off) {
+      // the teacher speaks once the village has come to life for a moment
+      NinjaTalk.seen = true;
+      setTimeout(() => { if (Game.world !== world || Game.state !== 'play') return; if (NinjaTalk.play(world, 'opening')) NinjaTalk.done = help; else help(); }, 600);
+    } else help();
     void N;
   },
   leave() {
     $('hud').classList.remove('ninja');
     $('nHud').hidden = true; $('nPicker').hidden = true; $('nEnd').hidden = true;
+    NinjaCall.endCut(); NinjaTalk.done = null; NinjaTalk.end(); NinjaVoice.stop();
     Ninja.input.mx = Ninja.input.my = 0; Ninja.input.strike = false; Ninja.input.taps = 0; Ninja.input.cast = -1;
   },
   renderSlots(world) {
@@ -265,6 +274,7 @@ const NinjaUI = {
   frame(dt, nowMs) {
     const w = Game.world, N = w.ninja;
     N3.frameStart();
+    NinjaCall.frame(nowMs);
     const h = Ninja.hero(w);
     if (h && h.down <= 0) {
       const a = Game.isPaused() ? 1 : Game.alpha, ix = h.px + (h.x - h.px) * a, iy = h.py + (h.y - h.py) * a;
@@ -343,7 +353,10 @@ const NinjaUI = {
       : `${def.name}: no monster close enough.`);
     if (why === 'ki') { const k = $('nKi'); k.classList.remove('deny'); void k.offsetWidth; k.classList.add('deny'); }
   },
-  cast(slot) { const b = this.slotsEl[slot]; if (b) { b.classList.remove('cast'); void b.offsetWidth; b.classList.add('cast'); } },
+  cast(slot, def) {
+    const b = this.slotsEl[slot]; if (b) { b.classList.remove('cast'); void b.offsetWidth; b.classList.add('cast'); }
+    if (def && Game.world) NinjaCall.art(Game.world, def);     // the ninja shouts the art's name
+  },
 
   /* ---------------------------------------------------------------- the list of all arts */
   openPicker(slot) {

@@ -98,6 +98,8 @@ const N3 = (() => {
     NL('Nami', true, 'Mustard and forest green, twin tails', { gi: '#a8862a', dark: '#6e5414', inner: '#d0b25a', accent: '#2e5a2a', accent2: '#1a3a18', plate: '#3a2a0e', trim: 'bronze', skin: '#7a4a2a', hair: 'twin', hairC: '#14100c', band: true, boot: '#2a1e10' }),
     NL('Akane', true, 'Dusty rose and grey, long brown hair', { gi: '#8a5260', dark: '#5a3440', inner: '#b08088', accent: '#5a5e66', accent2: '#3a3e44', plate: '#3a2a30', trim: 'silver', skin: '#e6b896', hair: 'long', hairC: '#5a3418', band: true }),
     NL('Chiyo', true, 'Ash grey and jade, short copper hair', { gi: '#5a5a5a', dark: '#3a3a3a', inner: '#8a8a8a', accent: '#3aa878', accent2: '#1e7050', plate: '#2a3a32', skin: '#f4d4b8', hair: 'short', hairC: '#b4522a', band: true, scarf: true }),
+    NL('Master Hōzan', false, 'The old teacher', { gi: '#5a4632', dark: '#3a2c1e', inner: '#8a7458', accent: '#c9a14a', accent2: '#8a6a2a', plate: '#3a2a1a', trim: 'gold', skin: '#c89a74', hair: 'topknot', hairC: '#e4e4e0', beard: true }),
+    NL('The Hollow Mask', false, 'The masked stranger', { gi: '#1a1420', dark: '#0e0a12', inner: '#3a2a48', accent: '#8a2ad0', accent2: '#5a1490', plate: '#22122e', trim: 'black', skin: '#bfb8c8', hood: true, mask: 'full', scarf: true }),
   ];
   const TRIM = { gold: '#c9a14a', silver: '#c8ccd2', bronze: '#a8703a', black: '#2e2e32' };
   /** Hair on a bare head (or a tail through the hood), in the look's hair colour. */

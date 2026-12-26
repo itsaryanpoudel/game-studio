@@ -260,7 +260,7 @@ const NinjaSkills = (() => {
     Sim.setAnim(u, a.anim); u.at = 0;
     if (def.start) def.start(w, u, a);
     if (def.at === 0 && def.fire) { a.fired = true; def.fire(w, u, a); }
-    if (typeof NinjaUI !== 'undefined') NinjaUI.cast(slot);
+    if (typeof NinjaUI !== 'undefined') NinjaUI.cast(slot, def);
     return true;
   };
   S.actStep = function (w, u, a) {

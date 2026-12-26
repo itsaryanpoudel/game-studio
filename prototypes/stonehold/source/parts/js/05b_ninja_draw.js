@@ -410,6 +410,9 @@ const NinjaDraw = (() => {
       ctx.fillStyle = n.hero ? '#ff6a50' : n.big ? '#ffd84a' : '#ffffff'; ctx.fillText(String(n.v), xx, yy);
     }
     ctx.globalAlpha = 1;
+    // the ninja shouting the art's name
+    const h = Ninja.hero(w);
+    if (N.say && h && h.sx !== undefined) NinjaCall.draw(ctx, w, h.sx, h.sy);
   };
   /** Quick effects: blows, bursts, puffs. */
   D.fx = function (ctx, w, f, t) {

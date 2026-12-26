@@ -65,7 +65,7 @@ function makeCrest() {
 
 const Game = {
   state: 'boot', world: null, terr: null, mini: null, inGame: false, bgIsSave: false, busy: false,
-  paused: new Set(), speedIdx: 0, acc: 0, alpha: 0, visTime: 0, last: 0, lastDrawn: 0, lastSave: 0,
+  paused: new Set(), speedIdx: 0, slowMo: 1, acc: 0, alpha: 0, visTime: 0, last: 0, lastDrawn: 0, lastSave: 0,
   fps: 60, fFrames: 0, fStart: 0, fWork: false, drawKey: '', driftA: 0, drawGen: 0, markers: [], idleIdx: 0,
   sfxAt: {}, noteAt: {}, placing: null, rallying: -1, housedAt: -1e9, alerts: [], lastAlert: null, armyTap: {},
   settings: { saver: false, fps: false, vol: 70, music: 50, nature: 60 },
@@ -79,7 +79,7 @@ const Game = {
     Music.setVolume(this.settings.music / 100);
     Ambience.setVolume(this.settings.nature / 100);
     UI.init();
-    NinjaUI.init();
+    NinjaUI.init(); NinjaVoice.init(); NinjaTalk.init();
     Input.init(this.canvas, $('minimap'));
     this.listen();
     $('loadTitle').textContent = 'Preparing the land…';
@@ -324,6 +324,7 @@ const Game = {
   openGameMenu() {
     const nin = !!(this.world && this.world.ninja);
     $('gmSave').hidden = $('gmLoad').hidden = nin;
+    $('gmVoice').hidden = !nin; $('gmVoice').textContent = `Ninja voice: ${NinjaVoice.on ? 'On' : 'Off'}`;
     $('gmQuit').textContent = nin ? 'Quit to menu' : 'Save and quit';
     $('gmRestart').textContent = nin ? 'Start again' : 'Restart this map';
     this.pause('menu'); Input.reset(); UI.openScreen('gameMenu'); Sound.play('open'); },
@@ -1110,7 +1111,7 @@ const Game = {
     const step = 1000 / CONFIG.sim.ticksPerSecond;
     const running = this.state === 'menu' || (this.state === 'play' && !this.isPaused());
     if (running) {
-      const sp = this.state === 'play' ? CONFIG.sim.speeds[this.speedIdx] : 1;
+      const sp = (this.state === 'play' ? CONFIG.sim.speeds[this.speedIdx] : 1) * (this.slowMo || 1);
       this.acc += dt * sp;
       let n = 0;
       while (this.acc >= step && n < 8) { this.tick(); this.acc -= step; n++; }

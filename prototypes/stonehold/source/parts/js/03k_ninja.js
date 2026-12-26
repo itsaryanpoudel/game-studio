@@ -183,6 +183,7 @@ const Ninja = {
     N.queue = this.waveList(world, N.wave); N.spawnT = 0.6; N.total = N.queue.length;
     if (N.wave === 1) N.startTick = world.tick;
     const boss = N.queue.find((t) => CONFIG.units[t].boss);
+    if (typeof NinjaTalk !== 'undefined') NinjaTalk.onWave(world, N.wave);
     if (boss) UI.msg(`Wave ${N.wave}: the ground shakes. ${CONFIG.units[boss].name === 'Old Cairn' ? 'The Old Cairn, oldest of the stone giants, is coming!' : 'A Stone Golem is coming!'}`, 4200);
     Sound.play(boss ? 'alarm' : 'horn');
     Music.fight();
