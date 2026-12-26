@@ -7,7 +7,7 @@
 
 CONFIG.ninja = {
   heroHp: { easy: 900, normal: 720, hard: 580 },
-  heroSpeed: 3.1,
+  heroSpeed: 6.2,          // tiles a second at full stick (doubled at the owner's request)
   kiMax: 100, kiStart: 60, kiRegen: 5, kiPerKill: 2.5,
   respawnSeconds: 8, safeSeconds: 2.5,
   prepSeconds: 35, gapSeconds: 22, waves: 20, maxAlive: 60,
@@ -27,7 +27,7 @@ CONFIG.ninja = {
   lairRing: [19, 26],
 };
 Object.assign(CONFIG.units, {
-  ninja: { name: 'Ren', hp: 720, attack: 30, range: 0, speed: 3.1, armor: { melee: 2, pierce: 2 }, radius: 0.24, reload: 0.3, sight: 8, cls: ['infantry'], noPop: true, d3: 'ninja' },
+  ninja: { name: 'Ren', hp: 720, attack: 30, range: 0, speed: 6.2, armor: { melee: 2, pierce: 2 }, radius: 0.24, reload: 0.3, sight: 8, cls: ['infantry'], noPop: true, d3: 'ninja' },
   slime: { name: 'Slime', hp: 70, attack: 6, range: 0, speed: 0.9, armor: { melee: 0, pierce: 1 }, radius: 0.26, reload: 1.4, sight: 6, cls: ['monster'], noPop: true, monster: true, d3: 'slime', fps: 6, aggro: 2.6 },
   bigSlime: { name: 'Bog Slime', hp: 260, attack: 12, range: 0, speed: 0.75, armor: { melee: 1, pierce: 2 }, radius: 0.38, reload: 1.6, sight: 6, cls: ['monster'], noPop: true, monster: true, d3: 'slime', variant: 'big', scale: 1.45, fps: 5, splits: 2, aggro: 2.8 },
   wolf: { name: 'Thorn Wolf', hp: 110, attack: 9, range: 0, speed: 1.9, armor: { melee: 0, pierce: 0 }, radius: 0.28, reload: 1.0, sight: 7, cls: ['monster'], noPop: true, monster: true, d3: 'wolf', fps: 11, aggro: 3.6 },
@@ -400,7 +400,7 @@ const Ninja = {
         const k = m * C.heroSpeed * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * DT;
         u.vx += tx * k; u.vy += ty * k;
         if (!a) { u.ang = Math.atan2(ty, tx); Sim.setAnim(u, 'run'); }
-        u.runPh = (u.runPh + k / 1.3) % 1;
+        u.runPh = (u.runPh + k / 2.2) % 1;   // one running cycle per 2.2 tiles: long strides at speed
       } else if (!a) Sim.setAnim(u, 'idle');
     }
     u.dir = ((Math.round(u.ang / (Math.PI / 4)) % 8) + 8) % 8;

@@ -269,7 +269,7 @@ const NinjaUI = {
     if (h && h.down <= 0) {
       const a = Game.isPaused() ? 1 : Game.alpha, ix = h.px + (h.x - h.px) * a, iy = h.py + (h.y - h.py) * a;
       const gx = (ix - iy) * 32, gy = (ix + iy) * 16 - w.map.heightAt(ix, iy) * 16 - 18;
-      const k = 1 - Math.exp((-dt / 1000) * 7);
+      const k = 1 - Math.exp((-dt / 1000) * 10);
       this.cx += (gx - this.cx) * k; this.cy += (gy - this.cy) * k;
     }
     const sh = Game.isPaused() ? 0 : N.shake;

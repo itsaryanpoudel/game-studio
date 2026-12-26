@@ -6,7 +6,7 @@
    the stone giants shrug most of that off quickly. */
 
 Object.assign(CONFIG.units, {
-  shade: { name: 'Shadow twin', hp: 160, attack: 16, range: 0, speed: 3.0, armor: { melee: 1, pierce: 1 }, radius: 0.22, reload: 0.5, sight: 7, cls: ['infantry'], noPop: true, d3: 'ninja' },
+  shade: { name: 'Shadow twin', hp: 160, attack: 16, range: 0, speed: 6.0, armor: { melee: 1, pierce: 1 }, radius: 0.22, reload: 0.5, sight: 7, cls: ['infantry'], noPop: true, d3: 'ninja' },
   decoy: { name: 'Scarecrow', hp: 450, attack: 0, range: 0, speed: 0, armor: { melee: 2, pierce: 4 }, radius: 0.3, reload: 1, sight: 4, cls: [], noPop: true, d3: 'decoy' },
 });
 Object.assign(UNIT_HIT, { shade: [-12, -50, 12, 4], decoy: [-14, -48, 14, 4] });
