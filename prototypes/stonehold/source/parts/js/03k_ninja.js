@@ -374,6 +374,7 @@ const Ninja = {
     const N = world.ninja, C = CONFIG.ninja, I = this.input;
     for (const k in N.cd) if (N.cd[k] > 0) N.cd[k] = Math.max(0, N.cd[k] - DT);
     if (u.down > 0) {
+      I.cast = -1;
       u.down -= DT;
       if (u.down <= 0 && !N.over) this.respawn(world, u);
       return true;
@@ -384,7 +385,11 @@ const Ninja = {
     N.ki = Math.min(C.kiMax, N.ki + C.kiRegen * DT * (u.kiBoost > 0 ? 2 : 1));
     // out of the fight for a while: wounds close
     if (world.tick - (u.hurtAt ?? -1e9) > 5 * TPS && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.03 * DT);
-    if (I.cast >= 0) { const slot = I.cast; I.cast = -1; NinjaSkills.cast(world, u, slot); }
+    if (I.cast >= 0) {
+      if (I.castTick === undefined) I.castTick = world.tick;
+      const r = NinjaSkills.cast(world, u, I.cast);
+      if (r !== 'busy' || world.tick - I.castTick > 0.8 * TPS) { I.cast = -1; I.castTick = undefined; }
+    }
     if ((I.taps > 0 || I.strike) && this.canStrike(u)) this.startStrike(world, u);
     if (u.act) this.actStep(world, u);
     const a = u.act, m = Math.min(1, Math.hypot(I.mx, I.my));

@@ -55,7 +55,7 @@ function skillIcon(id, size) {
 }
 
 const NinjaUI = {
-  slotsEl: [], built: false, cx: 0, cy: 0, last: {}, joy: null, pickSlot: -1, bannerT: 0,
+  slotsEl: [], slotReset: [], built: false, cx: 0, cy: 0, last: {}, joy: null, pickSlot: -1, bannerT: 0,
   init() {
     if (this.built) return;
     this.built = true;
@@ -98,9 +98,11 @@ const NinjaUI = {
       const b = $(`nSk${k}`);
       this.slotsEl.push(b);
       let timer = 0, held = false, pid = null;
+      this.slotReset.push(() => { if (pid !== null) { try { b.releasePointerCapture(pid); } catch (err) { /* already gone */ } } pid = null; clearTimeout(timer); b.classList.remove('pressed'); });
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation();
-        if (pid !== null || !Ninja.active()) return;
+        if (!Ninja.active()) return;
+        clearTimeout(timer);      // a new touch always starts afresh, so a press the browser never finished cannot block the button
         pid = e.pointerId; held = false; b.classList.add('pressed');
         try { b.setPointerCapture(pid); } catch (err) { /* optional */ }
         timer = setTimeout(() => { held = true; b.classList.remove('pressed'); this.openPicker(k); }, 450);
@@ -327,9 +329,18 @@ const NinjaUI = {
     const b = $('nBanner'); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
     this.bannerT = performance.now() + 2600;
   },
+  /** A short line above the art buttons. */
+  tip(text, ms = 1800) {
+    const t = $('nTip'); t.textContent = text; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+    clearTimeout(this.tipT); this.tipT = setTimeout(() => t.classList.remove('show'), ms);
+  },
   deny(slot, why) {
     const b = this.slotsEl[slot]; if (!b) return;
     b.classList.remove('deny'); void b.offsetWidth; b.classList.add('deny');
+    const N = Game.world && Game.world.ninja, def = N && NinjaSkills.byId[N.slots[slot]];
+    if (def) this.tip(why === 'ki' ? `${def.name} needs ${def.ki} Ki. You have ${Math.floor(N.ki)}.`
+      : why === 'cool' ? `${def.name} is ready again in ${Math.ceil(N.cd[def.id] || 0)} s.`
+      : `${def.name}: no monster close enough.`);
     if (why === 'ki') { const k = $('nKi'); k.classList.remove('deny'); void k.offsetWidth; k.classList.add('deny'); }
   },
   cast(slot) { const b = this.slotsEl[slot]; if (b) { b.classList.remove('cast'); void b.offsetWidth; b.classList.add('cast'); } },
@@ -338,6 +349,7 @@ const NinjaUI = {
   openPicker(slot) {
     const w = Game.world, N = w && w.ninja;
     if (!N || N.over) return;
+    for (const r of this.slotReset) r();      // no art button stays half-pressed behind the list
     this.pickSlot = slot;
     Game.pause('picker');
     Ninja.input.mx = Ninja.input.my = 0; Ninja.input.strike = false;
@@ -354,7 +366,7 @@ const NinjaUI = {
       const tx = document.createElement('div'); tx.className = 'tx';
       tx.innerHTML = `<b></b><span class="meta"></span><span class="desc"></span>`;
       tx.querySelector('b').textContent = def.name;
-      tx.querySelector('.meta').textContent = `${def.group} \u00b7 ${def.ki} Ki \u00b7 ready again after ${def.cd} s${on >= 0 ? ` \u00b7 on button ${on + 1}` : ''}`;
+      tx.querySelector('.meta').textContent = `${def.group} \u00b7 ${def.ki} Ki \u00b7 ready again after ${def.cd} s${def.need ? ' \u00b7 needs a monster close by' : ''}${on >= 0 ? ` \u00b7 on button ${on + 1}` : ''}`;
       tx.querySelector('.desc').textContent = def.desc;
       card.append(ic, tx);
       onTap(card, () => this.choose(def.id));
@@ -369,6 +381,8 @@ const NinjaUI = {
     this.renderSlots(Game.world); this.last = {};
     Sound.play('select');
     this.closePicker();
+    this.cast(slot);
+    this.tip(`${NinjaSkills.byId[id].name} is on button ${slot + 1}. Tap it to use it.`, 2600);
   },
   closePicker() {
     $('nPicker').hidden = true; this.pickSlot = -1;

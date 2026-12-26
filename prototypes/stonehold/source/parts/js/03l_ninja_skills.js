@@ -113,7 +113,7 @@ const NinjaSkills = (() => {
       desc: 'You spin like a whirlwind of steel for 2 seconds, cutting all round you. You can still move.',
       start(w, u, a) { a.next = 0; sfx('whirl'); },
       step(w, u, a) { if ((a.next -= DT) <= 0) { a.next = 0.22; foes(w, u.x, u.y, 1.9, (v) => { hit(w, v, 20, 'melee'); const d = Math.hypot(v.x - u.x, v.y - u.y) || 1; push(v, (v.x - u.x) / d, (v.y - u.y) / d, 0.15); }); fx(w, { kind: 'ring', x: u.x, y: u.y, life: 0.25, r: 1.9, color: '#e8f4ff' }); } } },
-    { id: 'thunderPalm', name: 'Thunder Palm', group: 'Lightning', ki: 25, cd: 7, dur: 0.42, at: 0.22, color: '#ffe95a', anim: 'cast',
+    { id: 'thunderPalm', name: 'Thunder Palm', group: 'Lightning', ki: 25, cd: 7, need: 3.8, dur: 0.42, at: 0.22, color: '#ffe95a', anim: 'cast',
       desc: 'You leap at the nearest monster and strike with a palm full of lightning. It is stunned, and those beside it are hurt too.',
       start(w, u, a) { const f = Ninja.nearestFoe(w, u, 3.8); a.foe = f ? f.id : -1; if (f) face(u, f); },
       step(w, u, a) { const f = w.entities[a.foe]; if (f && f.alive && a.t < a.at) { const d = Math.hypot(f.x - u.x, f.y - u.y) - f.radius - u.radius - 0.3; if (d > 0) { const s = Math.min(d, (4 * DT) / a.at); slide(u, Math.cos(u.ang) * s, Math.sin(u.ang) * s); } } },
@@ -123,7 +123,7 @@ const NinjaSkills = (() => {
         foes(w, x, y, 1.3, (v) => { if (v !== f) { hit(w, v, 45); give(v, 'stun', 0.6); } });
         fx(w, { kind: 'bolt', x, y, life: 0.35, r: 1.3 }); shake(w, 3); sfx('thunder');
       } },
-    { id: 'chainLightning', name: 'Chain Lightning', group: 'Lightning', ki: 30, cd: 8, dur: 0.4, at: 0.24, color: '#9fe8ff',
+    { id: 'chainLightning', name: 'Chain Lightning', group: 'Lightning', ki: 30, cd: 8, need: 7, dur: 0.4, at: 0.24, color: '#9fe8ff',
       desc: 'A bolt leaps from you to the nearest monster, then on to six more, one after another.',
       fire(w, u) {
         let from = { x: u.x, y: u.y }, cur = Ninja.nearestFoe(w, u, 7);
@@ -165,13 +165,13 @@ const NinjaSkills = (() => {
         }
         sfx('throw');
       } },
-    { id: 'icePrison', name: 'Ice Prison', group: 'Ice', ki: 30, cd: 12, dur: 0.5, at: 0.3, color: '#bfefff',
+    { id: 'icePrison', name: 'Ice Prison', group: 'Ice', ki: 30, cd: 12, need: 7, dur: 0.5, at: 0.3, color: '#bfefff',
       desc: 'Monsters near the target are frozen solid for 3 seconds and take more damage while frozen.',
       fire(w, u) { const p = cluster(w, u, 7, 2.6); foes(w, p.x, p.y, 2.6, (v) => give(v, 'freeze', 3.5)); fx(w, { kind: 'ice', x: p.x, y: p.y, life: 0.9, r: 2.6 }); sfx('ice'); } },
     { id: 'swampPit', name: 'Swamp Pit', group: 'Earth', ki: 25, cd: 12, dur: 0.5, at: 0.3, color: '#7c8a3a',
       desc: 'The ground turns to deep mud for 8 seconds. Monsters wade through it very slowly and get hurt.',
       fire(w, u) { const p = cluster(w, u, 7, 2.6); add(w, { kind: 'swamp', x: p.x, y: p.y, r: 2.8, life: 8, next: 0 }); sfx('mud'); } },
-    { id: 'shadowBind', name: 'Shadow Bind', group: 'Shadow', ki: 25, cd: 10, dur: 0.5, at: 0.3, color: '#6a4aa8',
+    { id: 'shadowBind', name: 'Shadow Bind', group: 'Shadow', ki: 25, cd: 10, need: 5, dur: 0.5, at: 0.3, color: '#6a4aa8',
       desc: 'Your shadow stretches out and holds up to six nearby monsters in place for 4 seconds.',
       fire(w, u) {
         const list = [];
@@ -220,7 +220,7 @@ const NinjaSkills = (() => {
     { id: 'summonHawk', name: 'Summon Hawk', group: 'Beast', ki: 25, cd: 18, dur: 0.5, at: 0.32, color: '#c8a070',
       desc: 'A hunting hawk circles you for 15 seconds and dives at monsters, going first for those near villagers.',
       fire(w, u) { add(w, { kind: 'hawk', x: u.x, y: u.y, z: 3, life: 15, next: 1, mode: 'circle', ang: 0, target: -1 }); sfx('hawk'); } },
-    { id: 'mindLift', name: 'Mind Lift', group: 'Mind', ki: 35, cd: 14, dur: 0.95, at: 0.16, color: '#2fd4c4',
+    { id: 'mindLift', name: 'Mind Lift', group: 'Mind', ki: 35, cd: 14, dur: 0.95, at: 0.16, color: '#2fd4c4', need: 5.5,
       desc: 'With the power of your mind, you lift up to six nearby monsters into the air, hold them there, then hurl them far away. They crash down hard, lie stunned and hurt whatever they land on. Stone giants are only lifted a little.',
       fire(w, u) {
         const list = [];
@@ -247,10 +247,13 @@ const NinjaSkills = (() => {
   /** Tries the art on skill button `slot`. */
   S.cast = function (w, u, slot) {
     const N = N_(w), id = N.slots[slot], def = S.byId[id];
+    const no = (why) => { if (typeof NinjaUI !== 'undefined') NinjaUI.deny(slot, why); sfx('denied'); return false; };
     if (!def || u.down > 0) return false;
-    if (u.act && u.act.kind !== 'strike') return false;
-    if ((N.cd[id] || 0) > 0) { if (typeof NinjaUI !== 'undefined') NinjaUI.deny(slot, 'cool'); sfx('denied'); return false; }
-    if (N.ki < def.ki) { if (typeof NinjaUI !== 'undefined') NinjaUI.deny(slot, 'ki'); sfx('denied'); return false; }
+    if (u.act && u.act.kind !== 'strike') return 'busy';      // still finishing another art or a dash: the tap waits a moment
+    if ((N.cd[id] || 0) > 0) return no('cool');
+    if (N.ki < def.ki) return no('ki');
+    // arts that only work on a monster: nothing happens and no Ki is spent when none is in reach
+    if (def.need && !Ninja.nearestFoe(w, u, def.need)) return no('far');
     N.ki -= def.ki; N.cd[id] = def.cd; N.used = (N.used || 0) + 1;
     const a = { kind: 'cast', id, t: 0, dur: def.dur, at: def.at, fired: false, lock: def.lock !== false, move: def.move ?? 0, anim: def.anim || 'cast' };
     u.act = a;
