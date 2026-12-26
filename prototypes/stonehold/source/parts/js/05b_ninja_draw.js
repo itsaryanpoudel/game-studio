@@ -433,9 +433,13 @@ const NinjaDraw = (() => {
         case 'foxOrb': {
           if (o.boom >= 0) {
             // the blast: a dome of gold light that swells and fades
-            const k = o.boom / 0.7, R = 30 + k * 130;
-            glow(ctx, X, Y - 20, R, 'rgba(255,240,190,0.95)', 1 - k);
-            glow(ctx, X, Y - 20, R * 0.6, 'rgba(255,120,40,0.9)', (1 - k) * 0.9);
+            const k = o.boom / 0.7, R = 40 + k * 150;
+            ctx.globalCompositeOperation = 'lighter';
+            glow(ctx, X, Y - 20, R, 'rgba(255,230,160,1)', 1 - k);
+            glow(ctx, X, Y - 20, R * 0.55, 'rgba(255,255,240,1)', Math.max(0, 1 - k * 1.6));
+            glow(ctx, X, Y - 20, R * 0.8, 'rgba(255,110,30,0.9)', (1 - k) * 0.8);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1 - k; ell(ctx, X, Y, R * 0.9, null, '#fff3c0', 3); ctx.globalAlpha = 1;
             break;
           }
           const r = 15 + Math.sin(t * 30) * 2, Y2 = Y - 40;

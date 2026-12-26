@@ -145,6 +145,8 @@ const Ninja = {
     N.alive = alive; N.people = people;
     for (let q = N.fx.length - 1; q >= 0; q--) { const f = N.fx[q]; f.t += DT; if (f.t >= f.life) N.fx.splice(q, 1); }
     for (let q = N.nums.length - 1; q >= 0; q--) { const f = N.nums[q]; f.t += DT; if (f.t >= 0.9) N.nums.splice(q, 1); }
+    // a long quake (the Fox Orb's blast) keeps the screen shaking as it fades
+    if (N.quake && (N.quake.t -= DT) > 0) N.shake = Math.max(N.shake, N.quake.k * (N.quake.t / N.quake.max));
     if (N.shake > 0) N.shake = Math.max(0, N.shake - DT * 14);
     NinjaSkills.step(world);
     if (N.over || Game.state !== 'play' || world !== Game.world) return;

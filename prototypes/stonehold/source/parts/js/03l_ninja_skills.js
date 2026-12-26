@@ -461,7 +461,7 @@ const NinjaSkills = (() => {
     face(u, p);
     const d = Math.max(0.5, Math.hypot(p.x - u.x, p.y - u.y));
     add(w, { kind: 'foxOrb', x: u.x + Math.cos(u.ang) * 1.2, y: u.y + Math.sin(u.ang) * 1.2, dx: Math.cos(u.ang), dy: Math.sin(u.ang), tx: p.x, ty: p.y, left: d, life: 3, sp: 9, boom: -1 });
-    shake(w, 3); sfx('fireball');
+    shake(w, 4); sfx('orbCharge');
   };
   S.foxThink = function (w, u) {
     const h = hero(w);
@@ -545,6 +545,7 @@ const NinjaSkills = (() => {
     foxOrb(w, o) {
       if (o.boom >= 0) { o.boom += DT; if (o.boom > 0.7) o.done = true; o.x = o.bx; o.y = o.by; return; }
       const s = o.sp * DT; o.x += o.dx * s; o.y += o.dy * s; o.left -= s;
+      shake(w, 2 + Math.min(3, o.t * 5));      // the ground trembles as the orb flies
       let hitOne = o.left <= 0 || (!Nav.okAt(o.x, o.y) && w.map.heightAt(o.x, o.y) > 3);
       if (!hitOne) foes(w, o.x, o.y, 0.5, () => { hitOne = true; });
       if (!hitOne && o.t < 2.5) return;
@@ -557,7 +558,7 @@ const NinjaSkills = (() => {
       fx(w, { kind: 'quake', x: o.x, y: o.y, life: 0.8, r: 3.2 });
       fx(w, { kind: 'ring', x: o.x, y: o.y, life: 0.6, r: 3.4, color: '#ffcf6a' });
       fx(w, { kind: 'smoke', x: o.x, y: o.y, life: 1.0, r: 2.2 });
-      shake(w, 10); sfx('rumble'); sfx('fireball');
+      shake(w, 12); if (w === Fog.w) w.ninja.quake = { t: 2.2, max: 2.2, k: 9 }; sfx('orbBoom');
     },
     foxCircle(w, o) {
       if (o.made || o.t < 0.8) return;

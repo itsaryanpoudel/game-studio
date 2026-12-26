@@ -424,6 +424,13 @@ const Sound = {
       case 'fireball': // a roaring ball of fire
         this.hiss(t, 0.45, 0.22, 'bandpass', 600, 1600, 0.8); this.tone('sawtooth', 110, 70, t, 0.4, 0.06);
         break;
+      case 'orbCharge': // the Fox Orb: air rushing in towards the fox's jaws
+        for (let q = 0; q < 9; q++) { this.hiss(t + q * 0.07, 0.11, 0.03 + q * 0.025, 'bandpass', 5000 - q * 500, 4000 - q * 420, 1.5); this.tone('sine', 900 - q * 80, 820 - q * 80, t + q * 0.07, 0.1, 0.015 + q * 0.01); }
+        break;
+      case 'orbBoom': // the Fox Orb lands: a huge, long blast
+        this.tone('sine', 52, 18, t, 2.2, 0.65); this.tone('square', 85, 28, t, 0.5, 0.12);
+        this.hiss(t, 2.2, 0.5, 'lowpass', 5000, 50); this.hiss(t + 0.05, 0.4, 0.25, 'highpass', 2000, 400);
+        break;
       case 'explode': // a burst
         this.tone('sine', 90, 30, t, 0.6, 0.32); this.hiss(t, 0.55, 0.3, 'lowpass', 2600, 200);
         break;

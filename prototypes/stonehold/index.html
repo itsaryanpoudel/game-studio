@@ -11889,6 +11889,8 @@ const Ninja = {
     N.alive = alive; N.people = people;
     for (let q = N.fx.length - 1; q >= 0; q--) { const f = N.fx[q]; f.t += DT; if (f.t >= f.life) N.fx.splice(q, 1); }
     for (let q = N.nums.length - 1; q >= 0; q--) { const f = N.nums[q]; f.t += DT; if (f.t >= 0.9) N.nums.splice(q, 1); }
+    // a long quake (the Fox Orb's blast) keeps the screen shaking as it fades
+    if (N.quake && (N.quake.t -= DT) > 0) N.shake = Math.max(N.shake, N.quake.k * (N.quake.t / N.quake.max));
     if (N.shake > 0) N.shake = Math.max(0, N.shake - DT * 14);
     NinjaSkills.step(world);
     if (N.over || Game.state !== 'play' || world !== Game.world) return;
@@ -12768,7 +12770,7 @@ const NinjaSkills = (() => {
     face(u, p);
     const d = Math.max(0.5, Math.hypot(p.x - u.x, p.y - u.y));
     add(w, { kind: 'foxOrb', x: u.x + Math.cos(u.ang) * 1.2, y: u.y + Math.sin(u.ang) * 1.2, dx: Math.cos(u.ang), dy: Math.sin(u.ang), tx: p.x, ty: p.y, left: d, life: 3, sp: 9, boom: -1 });
-    shake(w, 3); sfx('fireball');
+    shake(w, 4); sfx('orbCharge');
   };
   S.foxThink = function (w, u) {
     const h = hero(w);
@@ -12852,6 +12854,7 @@ const NinjaSkills = (() => {
     foxOrb(w, o) {
       if (o.boom >= 0) { o.boom += DT; if (o.boom > 0.7) o.done = true; o.x = o.bx; o.y = o.by; return; }
       const s = o.sp * DT; o.x += o.dx * s; o.y += o.dy * s; o.left -= s;
+      shake(w, 2 + Math.min(3, o.t * 5));      // the ground trembles as the orb flies
       let hitOne = o.left <= 0 || (!Nav.okAt(o.x, o.y) && w.map.heightAt(o.x, o.y) > 3);
       if (!hitOne) foes(w, o.x, o.y, 0.5, () => { hitOne = true; });
       if (!hitOne && o.t < 2.5) return;
@@ -12864,7 +12867,7 @@ const NinjaSkills = (() => {
       fx(w, { kind: 'quake', x: o.x, y: o.y, life: 0.8, r: 3.2 });
       fx(w, { kind: 'ring', x: o.x, y: o.y, life: 0.6, r: 3.4, color: '#ffcf6a' });
       fx(w, { kind: 'smoke', x: o.x, y: o.y, life: 1.0, r: 2.2 });
-      shake(w, 10); sfx('rumble'); sfx('fireball');
+      shake(w, 12); if (w === Fog.w) w.ninja.quake = { t: 2.2, max: 2.2, k: 9 }; sfx('orbBoom');
     },
     foxCircle(w, o) {
       if (o.made || o.t < 0.8) return;
@@ -22935,9 +22938,13 @@ const NinjaDraw = (() => {
         case 'foxOrb': {
           if (o.boom >= 0) {
             // the blast: a dome of gold light that swells and fades
-            const k = o.boom / 0.7, R = 30 + k * 130;
-            glow(ctx, X, Y - 20, R, 'rgba(255,240,190,0.95)', 1 - k);
-            glow(ctx, X, Y - 20, R * 0.6, 'rgba(255,120,40,0.9)', (1 - k) * 0.9);
+            const k = o.boom / 0.7, R = 40 + k * 150;
+            ctx.globalCompositeOperation = 'lighter';
+            glow(ctx, X, Y - 20, R, 'rgba(255,230,160,1)', 1 - k);
+            glow(ctx, X, Y - 20, R * 0.55, 'rgba(255,255,240,1)', Math.max(0, 1 - k * 1.6));
+            glow(ctx, X, Y - 20, R * 0.8, 'rgba(255,110,30,0.9)', (1 - k) * 0.8);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1 - k; ell(ctx, X, Y, R * 0.9, null, '#fff3c0', 3); ctx.globalAlpha = 1;
             break;
           }
           const r = 15 + Math.sin(t * 30) * 2, Y2 = Y - 40;
@@ -26862,6 +26869,13 @@ const Sound = {
         break;
       case 'fireball': // a roaring ball of fire
         this.hiss(t, 0.45, 0.22, 'bandpass', 600, 1600, 0.8); this.tone('sawtooth', 110, 70, t, 0.4, 0.06);
+        break;
+      case 'orbCharge': // the Fox Orb: air rushing in towards the fox's jaws
+        for (let q = 0; q < 9; q++) { this.hiss(t + q * 0.07, 0.11, 0.03 + q * 0.025, 'bandpass', 5000 - q * 500, 4000 - q * 420, 1.5); this.tone('sine', 900 - q * 80, 820 - q * 80, t + q * 0.07, 0.1, 0.015 + q * 0.01); }
+        break;
+      case 'orbBoom': // the Fox Orb lands: a huge, long blast
+        this.tone('sine', 52, 18, t, 2.2, 0.65); this.tone('square', 85, 28, t, 0.5, 0.12);
+        this.hiss(t, 2.2, 0.5, 'lowpass', 5000, 50); this.hiss(t + 0.05, 0.4, 0.25, 'highpass', 2000, 400);
         break;
       case 'explode': // a burst
         this.tone('sine', 90, 30, t, 0.6, 0.32); this.hiss(t, 0.55, 0.3, 'lowpass', 2600, 200);
