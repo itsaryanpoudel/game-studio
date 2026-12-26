@@ -322,7 +322,7 @@ const NinjaUI = {
     // the boss's health
     const boss = N.quest ? QuestUI.boss(w, h) : N.bosses[0];
     this.set('nBoss', 'hidden', !boss);
-    if (boss) { this.set('nBossName', 'text', CONFIG.units[boss.type].name); this.set('nBossFill', '--f', (boss.hp / boss.maxHp).toFixed(3)); }
+    if (boss) { this.set('nBossName', 'text', boss.wname || CONFIG.units[boss.type].name); this.set('nBossFill', '--f', (boss.hp / boss.maxHp).toFixed(3)); }
     // the art buttons: Ki and the time left before each can be used again
     N.slots.forEach((id, k) => {
       const def = NinjaSkills.byId[id], cd = N.cd[id] || 0, b = this.slotsEl[k];

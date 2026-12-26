@@ -526,6 +526,65 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 .qsSlot canvas,.qsSlot img{width:56px;height:56px;border-radius:50%}
 .qsSlot small{position:absolute;right:-2px;bottom:-2px;background:#2a1a0a;color:#ffe9b0;border-radius:50%;width:22px;height:22px;line-height:22px;font-size:13px}
 #qScroll .foot{display:flex;flex-direction:column;align-items:flex-start}
+
+/* ---- Ninja Quest step 2: level, coins, team, tea, goal and panels ---- */
+#nStat{position:absolute}
+#qLv{position:absolute;left:52px;top:52px;min-width:28px;height:28px;padding:0 5px;border-radius:14px;background:linear-gradient(180deg,#ffe08a,#c08a20);border:2px solid #3a2208;color:#2a1604;font-size:15px;line-height:24px;text-align:center;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+#qLv[hidden]{display:none}
+.nmRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#qCoins{display:flex;align-items:center;gap:4px;font-size:15px;color:#ffe9a0;text-shadow:0 1px 2px #000}
+#qCoins[hidden]{display:none}
+#qCoins i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff2a0,#e0a020 60%,#8a5a10);border:1px solid #4a2a04;display:inline-block}
+#nHud .bar.xp{height:7px;border-radius:4px}
+#nHud .bar.xp i{border-radius:4px;background:linear-gradient(90deg,#9fe8ff,#e8f8ff)}
+#qXp[hidden]{display:none}
+#qTeam{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 132px);display:flex;gap:10px;align-items:center}
+#qTeam[hidden]{display:none}
+.qMate{position:relative;width:56px;height:56px;padding:0;border-radius:50%;border:2px solid #78c8ff;background:radial-gradient(circle at 50% 40%,#4a5a7a,#141a26);box-shadow:0 3px 8px rgba(0,0,0,.5);cursor:pointer}
+.qMate canvas{width:52px;height:52px;border-radius:50%;display:block}
+.qMate.empty{border:2px dashed rgba(255,240,200,.55);background:rgba(20,12,6,.45)}
+.qMate.empty canvas{opacity:0}
+.qMate.empty::after{content:'+';position:absolute;inset:0;font-size:28px;line-height:50px;color:rgba(255,240,200,.75);text-align:center}
+.qMate .hp{position:absolute;left:4px;right:4px;bottom:-7px;height:6px;border-radius:3px;background:rgba(10,6,2,.85);border:1px solid #2a1a0a;overflow:hidden}
+.qMate .hp i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--f,1) * 100%);background:linear-gradient(180deg,#7aff8a,#1a9a3a)}
+.qMate.empty .hp{display:none}
+.qMate b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;text-shadow:0 1px 3px #000;border-radius:50%;pointer-events:none}
+.qMate b:not(:empty){background:rgba(40,0,0,.55)}
+.qTea{position:relative;width:52px;height:52px;padding:0;border-radius:50%;border:2px solid #2a1a0a;background:linear-gradient(180deg,#e8d6a8,#b8986a);box-shadow:0 3px 8px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.qTea b{position:absolute;right:-4px;bottom:-4px;min-width:22px;height:22px;border-radius:11px;background:#2a1a0a;color:#ffe9b0;font-size:13px;line-height:22px;text-align:center}
+#qGoal{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 200px);max-width:min(330px,34vw);padding:7px 12px;border-radius:10px;font-size:14px;line-height:1.3;box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:pointer}
+#qGoal[hidden]{display:none}
+#qGoal small{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#7a4a14}
+#qShopBtn[hidden],#qLogBtn[hidden],#qTeamBtn[hidden]{display:none}
+#qLogBtn,#qTeamBtn{display:flex;align-items:center;justify-content:center}
+#qShopBtn{min-height:52px;font-size:17px;padding:0 16px;animation:qGlow 1.6s ease-in-out infinite}
+@keyframes qGlow{50%{box-shadow:0 0 16px rgba(255,210,90,.9)}}
+.qPanel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,4,0,.6);z-index:7;pointer-events:auto}
+.qPanel[hidden]{display:none}
+.qPanel .panel{width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;padding:16px 20px}
+.qPanel .phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.qPanel .phead h2{margin:0 0 2px;text-align:left}
+.qPanel .phead p{margin:0;font-size:14px}
+#qLogList,#qTeamList,#qShopList{overflow:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+.qlRow,.qsRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin-bottom:8px;border-radius:10px;background:rgba(80,50,20,.1);border:1px solid rgba(80,50,20,.3)}
+.qlRow.main{background:rgba(120,60,160,.12);border-color:rgba(90,50,130,.45)}
+.qlRow b,.qsRow b{display:block;font-size:16px}
+.qlRow span,.qsRow span{display:block;font-size:14px;color:#4a3520}
+.qlRow .btn,.qsRow .btn{flex:none;min-height:44px}
+.qsRow .btn:disabled{opacity:.5;filter:grayscale(.7)}
+#qLogMaps{font-size:13px;margin:6px 0 0;color:#5a4028}
+#qTeamList{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.qtCard{display:flex;align-items:center;gap:8px;padding:6px;border-radius:12px;border:2px solid rgba(80,50,20,.35);background:rgba(255,248,230,.55);text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:64px}
+.qtCard canvas{width:52px;height:52px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 40%,#5a6a8a,#1a1f2c)}
+.qtCard .tx{min-width:0}
+.qtCard b{display:block;font-size:15px}
+.qtCard span{display:block;font-size:12px;color:#4a3520;line-height:1.25}
+.qtCard small{display:block;font-size:11px;color:#7a4a14;margin-top:2px}
+.qtCard.lead{border-color:#d8a020;background:rgba(255,224,140,.55)}
+.qtCard.in{border-color:#3a8ad0;background:rgba(170,215,255,.5)}
+.qtCard.locked{cursor:default;opacity:.85}
+.qtCard.locked b{color:#5a4a5a}
+@media (max-height:760px){#qTeam{top:calc(var(--sat) + 128px)}#qGoal{top:calc(var(--sat) + 190px)}.qMate,.qTea{width:48px;height:48px}.qMate canvas{width:44px;height:44px}}
 </style>
 </head>
 <body>
@@ -634,12 +693,20 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
   <div id="nHud" hidden>
     <div id="nStat" class="wood">
       <canvas id="nPortrait" width="128" height="128"></canvas>
+      <b id="qLv" hidden aria-label="Level">1</b>
       <div class="bars">
-        <b class="nm" id="nName">Ren</b>
+        <div class="nmRow"><b class="nm" id="nName">Ren</b><span id="qCoins" hidden aria-label="Coins"><i></i><b id="qCoinsN">0</b></span></div>
         <div class="bar hp" id="nHp"><i id="nHpFill"></i><span id="nHpTxt"></span></div>
         <div class="bar ki" id="nKi"><i id="nKiFill"></i><span id="nKiTxt"></span></div>
+        <div class="bar xp" id="qXp" hidden><i id="qXpFill"></i></div>
       </div>
     </div>
+    <div id="qTeam" hidden>
+      <button class="qMate" id="qMate0"><canvas width="96" height="96"></canvas><i class="hp"><i id="qMateHp0"></i></i><b id="qMateDn0"></b></button>
+      <button class="qMate" id="qMate1"><canvas width="96" height="96"></canvas><i class="hp"><i id="qMateHp1"></i></i><b id="qMateDn1"></b></button>
+      <button class="qTea" id="qTea" aria-label="Drink healing tea"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 13h17v4a8 8 0 0 1-8 8h-1a8 8 0 0 1-8-8z" fill="#6aa04a" stroke="#1e2a10" stroke-width="1.6"/><path d="M23 15h2.5a3 3 0 0 1 0 6H22" fill="none" stroke="#1e2a10" stroke-width="1.8"/><path d="M10 13c0-3 9-3 9 0" fill="#8ac06a" stroke="#1e2a10" stroke-width="1.4"/><path d="M12 8c1-2-1-3 0-5M16 8c1-2-1-3 0-5" stroke="#f0f0e0" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><b id="qTeaN">1</b></button>
+    </div>
+    <div id="qGoal" class="parch" hidden><small id="qGoalH"></small><span id="qGoalT"></span></div>
     <div id="nWave" class="wood">
       <b id="nWaveNo">Get ready</b>
       <span id="nWaveSub"></span>
@@ -648,6 +715,9 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
     <div id="nBoss" hidden><b id="nBossName"></b><div class="bar"><i id="nBossFill"></i></div></div>
     <div id="nRight">
       <div class="chip wood" id="nVillChip" aria-label="Villagers left"><i class="ico" data-icon="pop"></i><b id="nVill">0</b></div>
+      <button class="btn gold" id="qShopBtn" hidden>Shop</button>
+      <button class="btn" id="qLogBtn" aria-label="Quest log" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.6"/><path d="M6 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2" fill="#b89a6a" stroke="#3a2614" stroke-width="1.6"/><path d="M9 8h7M9 12h7M9 16h5" stroke="#3a2614" stroke-width="1.6"/></svg></button>
+      <button class="btn" id="qTeamBtn" aria-label="Team" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="8" cy="9" r="3.2" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.5"/><circle cx="16" cy="9" r="3.2" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.5"/><path d="M2.5 20c0-4 2.5-6 5.5-6s5.5 2 5.5 6M10.5 20c0-4 2.5-6 5.5-6s5.5 2 5.5 6" fill="#b4281e" stroke="#3a2614" stroke-width="1.5"/></svg></button>
       <button class="btn" id="qMapBtn" aria-label="World map" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#3a2614" stroke-width="1.4"/><circle cx="17.5" cy="10" r="1.8" fill="#b4281e"/></svg></button>
       <button class="btn" id="nPause" aria-label="Pause"><i class="ico" data-icon="pause"></i></button>
       <button class="btn" id="nMenu" aria-label="Menu"><i class="ico" data-icon="menu"></i></button>
@@ -682,6 +752,25 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
         <p id="qScrollWhy"></p>
         <p id="qScrollDesc"></p>
         <div class="foot"><button class="btn big" id="qScrollOk">OK</button><button class="btn gold big" id="qScrollUse">Put it on a button</button></div>
+      </div>
+    </div>
+    <div id="qLog" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Quest log</h2><p id="qLogStats"></p></div><button class="btn big" id="qLogClose">Close</button></div>
+        <div id="qLogList"></div>
+        <p id="qLogMaps"></p>
+      </div>
+    </div>
+    <div id="qTeamP" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Your team</h2><p id="qTeamSub"></p></div><button class="btn big" id="qTeamClose">Close</button></div>
+        <div id="qTeamList"></div>
+      </div>
+    </div>
+    <div id="qShop" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Shop</h2><p id="qShopSub"></p></div><button class="btn big" id="qShopClose">Close</button></div>
+        <div id="qShopList"></div>
       </div>
     </div>
     <div id="qMap" hidden>
@@ -864,6 +953,12 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
       <li>Villages heal you when no monster is near. If you are knocked down, you get up at the last village or shrine you rested at.</li>
       <li>The round map at the top right shows the land around you. Tap it (or the map button) for the <b>world map</b>: tap anywhere to put a pin and follow the gold arrow, or tap a lit shrine or a village you have visited to travel there.</li>
       <li>Your journey saves itself in villages, at shrines, every minute, and when you quit. Choose Ninja Quest and tap <b>Continue journey</b> to carry on. Only one journey is kept at a time.</li>
+      <li><b>The story</b> has five chapters. The note under your health always says what to do next; tap it (or the book button) for the <b>quest log</b>, where <b>Show the way</b> puts a gold arrow on screen. Chapters 2 to 5 end with a giant beast in its den: the den is marked with a skull on the world map.</li>
+      <li><b>Your team</b>: a ninja waits in every village with a <b>!</b> over their head. Walk up to them to hear their task (clear a lair, beat monsters, or find something lost at old ruins). When a <b>?</b> shows, go back and they join you, and teach you their own art. More ninjas join at the end of chapters. All 20 can be found.</li>
+      <li>Up to <b>two partners</b> run and fight beside you and use their own art. Tap a partner&rsquo;s face (top left) to play as them. If you fall, a partner takes over. Tap the <b>team</b> button to choose who comes along (not while monsters are close).</li>
+      <li><b>Levels</b>: monsters, lairs, chests and tasks give experience. Each level brings more health, harder blows and more Ki for the whole team.</li>
+      <li><b>Coins</b> buy things in any village: tap <b>Shop</b> for healing tea, better swords and better armour. Tap the teapot to drink tea.</li>
+      <li><b>Treasure</b>: walk up to a chest to open it (beat nearby monsters first). A <b>golden chest</b> is sealed: light the four stone torches around it within 20 seconds of each other, and watch out for its guardians. Some chests hold a piece of a <b>treasure map</b>: find all three pieces of a land&rsquo;s map and a red X shows where to stand and dig.</li>
     </ul>
     <div class="foot"><button class="btn gold big" id="howtoClose">Got it</button></div>
   </div>
@@ -6914,6 +7009,8 @@ async function generateQuestMap(setup, progress = () => {}) {
     }
   }
   for (const s of shrines) objects.push({ type: 'shrine', i: s.i, j: s.j, id: s.id });
+  // chests, golden chests and their torches, treasure-map spots, ruins and the wardens' dens
+  const treasure = questTreasure(map, { N, land, wat, frozen, road, occ, objAt, villages, shrines, lairs, rng: new RNG(((setup.seed >>> 0) ^ 0x2c1b3c6d) >>> 0), objects });
   progress(0.78); await nextFrame();
 
   /* --- 9. small things painted into the ground --- */
@@ -6967,11 +7064,119 @@ async function generateQuestMap(setup, progress = () => {}) {
   // the village is yours; the monsters' side has no home on the map (a far corner stands in for it)
   map.starts = [{ x: startV.x, y: startV.y, angle: 0 }, { x: N - 40, y: 40, angle: 0 }];
   objects.forEach((o) => { if (o.type === 'building' && o.b === 'townHall') o.owner = 0; });
-  map.quest = { land, villages, shrines, lairs, roads, road, rivers: rivers.map((r) => r.filter((p, q) => q % 8 === 0)), start: startV };
+  map.quest = { land, villages, shrines, lairs, roads, road, ...treasure, rivers: rivers.map((r) => r.filter((p, q) => q % 8 === 0)), start: startV };
   const count = (t) => objects.filter((o) => o.type === t).length;
   Object.assign(map.stats, { size: N, type: 'quest', players: 2, trees: count('tree'), villages: villages.length, shrines: shrines.length, lairs: lairs.length, decor: deco.length, roads: roads.length });
   progress(0.9);
   return { map, objects };
+}
+/* ============================== NINJA QUEST · TREASURE ON THE MAP ============================== */
+/* Where the chests lie, the golden chests with their four stone torches, the spots where a
+   treasure map's X is buried, the old ruins where lost things are found, and the dens of the
+   great beasts (the wardens of the story). Called once while the quest world is being made. */
+const QTREASURE = {
+  chestsPer: [14, 24, 24, 24, 24],
+  goldsPer: [2, 2, 2, 2, 2],
+  torchR: [8, 11],
+};
+
+function questTreasure(map, g) {
+  const { N, land, wat, frozen, road, occ, objAt, villages, shrines, lairs, rng, objects } = g;
+  const inMap = (i, j) => i >= 2 && j >= 2 && i < N - 2 && j < N - 2;
+  const used = new Uint8Array(N * N);
+  /** Clear ground all round (no water, trees, rocks, buildings or other treasure). */
+  const clear = (i, j, r) => {
+    for (let b = j - r; b <= j + r; b++) for (let a = i - r; a <= i + r; a++) {
+      if (!inMap(a, b)) return false;
+      const k = b * N + a;
+      if (wat[k] || frozen[k] || occ[k] || objAt[k] || used[k]) return false;
+    }
+    return !road[j * N + i];
+  };
+  const away = (x, y, dv, ds, dl) => !villages.some((v) => Math.hypot(v.x - x, v.y - y) < dv) && !shrines.some((s) => Math.hypot(s.x - x, s.y - y) < ds) && !lairs.some((l) => Math.hypot(l.x - x, l.y - y) < dl);
+  const take = (i, j) => { used[j * N + i] = 1; objAt[j * N + i] = 1; };
+  const chests = [], golds = [], digs = [], ruins = [];
+
+  // plain chests, spread through each land
+  QTREASURE.chestsPer.forEach((count, L) => {
+    for (let n = 0, tries = 0; n < count && tries < 9000; tries++) {
+      const i = rng.int(20, N - 20), j = rng.int(20, N - 20);
+      if (land[j * N + i] !== L || !clear(i, j, 2)) continue;
+      if (!away(i, j, 14, 8, 7)) continue;
+      if (chests.some((c) => Math.hypot(c.x - i, c.y - j) < 22)) continue;
+      take(i, j);
+      chests.push({ id: chests.length, i, j, x: i + 0.5, y: j + 0.5, land: L, piece: -1 });
+      n++;
+    }
+  });
+  // three chests in each land hold a piece of that land's treasure map
+  for (let L = 0; L < 5; L++) {
+    const mine = chests.filter((c) => c.land === L);
+    for (let q = 0; q < 3 && mine.length; q++) mine.splice(Math.floor(rng.next() * mine.length), 1)[0].piece = L;
+  }
+  // golden chests: sealed until four stone torches round them burn at once
+  QTREASURE.goldsPer.forEach((count, L) => {
+    for (let n = 0, tries = 0; n < count && tries < 6000; tries++) {
+      const i = rng.int(30, N - 30), j = rng.int(30, N - 30);
+      if (land[j * N + i] !== L || !clear(i, j, 2)) continue;
+      if (!away(i, j, 30, 14, 12)) continue;
+      if (golds.some((c) => Math.hypot(c.x - i, c.y - j) < 90) || chests.some((c) => Math.hypot(c.x - i, c.y - j) < 10)) continue;
+      const torches = [];
+      const a0 = rng.next() * TAU;
+      for (let q = 0; q < 4; q++) {
+        let spot = null;
+        for (let t = 0; t < 30 && !spot; t++) {
+          const a = a0 + (q * Math.PI) / 2 + (rng.next() - 0.5) * 0.7, r = QTREASURE.torchR[0] + rng.next() * (QTREASURE.torchR[1] - QTREASURE.torchR[0]);
+          const ti = Math.round(i + Math.cos(a) * r), tj = Math.round(j + Math.sin(a) * r);
+          if (clear(ti, tj, 1)) spot = { i: ti, j: tj, x: ti + 0.5, y: tj + 0.5 };
+        }
+        if (!spot) break;
+        torches.push(spot);
+      }
+      if (torches.length < 4) continue;
+      take(i, j); for (const t of torches) take(t.i, t.j);
+      golds.push({ id: golds.length, i, j, x: i + 0.5, y: j + 0.5, land: L, torches });
+      n++;
+    }
+  });
+  // the X of each land's treasure map: open ground well away from everything
+  for (let L = 0; L < 5; L++) {
+    for (let tries = 0; tries < 6000; tries++) {
+      const i = rng.int(30, N - 30), j = rng.int(30, N - 30);
+      if (land[j * N + i] !== L || !clear(i, j, 2) || !away(i, j, 35, 20, 14)) continue;
+      take(i, j);
+      digs.push({ land: L, i, j, x: i + 0.5, y: j + 0.5 });
+      break;
+    }
+  }
+  // old ruins a fair walk from each village, where its lost things are found
+  villages.forEach((v, n) => {
+    if (v.start) { ruins.push(null); return; }
+    let r = null;
+    for (let tries = 0; tries < 4000 && !r; tries++) {
+      const a = rng.next() * TAU, d = 28 + rng.next() * 36, i = Math.round(v.x + Math.cos(a) * d), j = Math.round(v.y + Math.sin(a) * d);
+      if (!inMap(i, j) || land[j * N + i] !== v.land || !clear(i, j, 2) || !away(i, j, 20, 10, 10)) continue;
+      take(i, j);
+      r = { village: n, i, j, x: i + 0.5, y: j + 0.5 };
+    }
+    ruins.push(r);
+  });
+  for (const c of chests) objects.push({ type: 'qobj', t: 'chest', i: c.i, j: c.j, id: c.id, blocks: true });
+  for (const c of golds) {
+    objects.push({ type: 'qobj', t: 'gold', i: c.i, j: c.j, id: c.id, blocks: true });
+    c.torches.forEach((t, q) => objects.push({ type: 'qobj', t: 'torch', i: t.i, j: t.j, id: c.id, q, blocks: true }));
+  }
+  for (const r of ruins) if (r) objects.push({ type: 'qobj', t: 'ruin', i: r.i, j: r.j, id: r.village, blocks: false });
+  for (const d of digs) objects.push({ type: 'qobj', t: 'dig', i: d.i, j: d.j, id: d.land, blocks: false });
+  // the great beasts' dens: the strongest lair of each far land
+  const dens = [null];
+  for (let L = 1; L < 5; L++) {
+    let best = null;
+    for (const l of lairs) if (l.land === L && (!best || l.lvl > best.lvl)) best = l;
+    if (best) best.den = L;
+    dens.push(best ? best.id : null);
+  }
+  return { chests, golds, digs, ruins, dens };
 }
 /* =============================== CAMERA ============================== */
 /** World pixels: sx = (x - y) * 32, sy = (x + y) * 16 - elevation * 16. */
@@ -7085,6 +7290,7 @@ class World {
       if (o.type === 'townHall') { if (!ninja || o.owner === 0) this.addBuilding('townHall', o.i, o.j, o.owner); }
       else if (o.type === 'building') this.addBuilding(o.b, o.i, o.j, 0);           // the villages of Ninja Quest
       else if (o.type === 'shrine') this.register(new Entity({ kind: KIND.QUEST, type: 'shrine', i: o.i, j: o.j, x: o.i + 0.5, y: o.j + 0.5, shrine: o.id }));
+      else if (o.type === 'qobj') this.register(new Entity({ kind: KIND.QUEST, type: o.t, i: o.i, j: o.j, w: 1, h: 1, x: o.i + 0.5, y: o.j + 0.5, qid: o.id, q: o.q, blocks: o.blocks }));
       else if (CONFIG.animals[o.type]) animals.push(o);
       else this.addResource(o.type, o.i, o.j, o.v);
     }
@@ -11674,7 +11880,7 @@ const Ninja = {
     let alive = 0, people = 0;
     for (const u of world.units) {
       if (!u.alive) continue;
-      if (u.owner === 1 && CONFIG.units[u.type] && CONFIG.units[u.type].monster) { alive++; if (CONFIG.units[u.type].boss) N.bosses.push(u); }
+      if (u.owner === 1 && CONFIG.units[u.type] && CONFIG.units[u.type].monster) { alive++; if (CONFIG.units[u.type].boss || u.warden) N.bosses.push(u); }
       else if (u.owner === 0 && u.type === 'villager') { people++; if (u.inside < 0) N.vills.push(u); }
     }
     N.alive = alive; N.people = people;
@@ -11818,7 +12024,7 @@ const Ninja = {
   /** For Ren and the monsters, in place of the usual soldier's thinking. True: nothing more to do this tick. */
   think(world, u) {
     if (!world.ninja) return false;
-    if (u.type === 'ninja') return this.heroThink(world, u);
+    if (u.type === 'ninja') return world.ninja.hero === u.id ? this.heroThink(world, u) : Party.think(world, u);   // partners (Ninja Quest) think for themselves
     if (u.type === 'shade') return NinjaSkills.shadeThink(world, u);
     if (u.type === 'decoy') { u.vx = u.vy = 0; return true; }
     return this.monsterThink(world, u);
@@ -11935,7 +12141,7 @@ const Ninja = {
       if (m > 0.12) {
         let tx = (I.mx / 32 + I.my / 16) / 2, ty = (I.my / 16 - I.mx / 32) / 2;
         const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
-        const k = m * C.heroSpeed * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * DT;
+        const k = m * C.heroSpeed * (u.spd || 1) * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * DT;
         u.vx += tx * k; u.vy += ty * k;
         if (!a) { u.ang = Math.atan2(ty, tx); Sim.setAnim(u, 'run'); }
         u.runPh = (u.runPh + k / 2.2) % 1;   // one running cycle per 2.2 tiles: long strides at speed
@@ -12024,11 +12230,11 @@ const Ninja = {
   },
   /** Something hits Ren. Returns true when it has been dealt with here (in place of the usual damage). */
   heroHit(world, from, t, amount, kind) {
-    if (t.down > 0) return true;
+    if (t.down > 0 || t.npc) return true;
     if (t.safe > 0) return true;
     const shielded = NinjaSkills.shield(world, t, from, amount);
     if (shielded <= 0) return true;
-    let dmg = Math.max(1, shielded - Stats.armor(world, t, kind));
+    let dmg = Math.max(1, (shielded - Stats.armor(world, t, kind)) * (t.dmgTaken || 1));
     t.hp -= dmg; t.hurtAt = world.tick;
     if (world === Fog.w) Game.hitFx(world, t, from, kind);
     if (world === Fog.w) { const N = world.ninja; N.nums.push({ x: t.x, y: t.y, v: Math.round(dmg), t: 0, hero: true, seed: Math.random() }); }
@@ -12115,7 +12321,7 @@ const NinjaSkills = (() => {
       if (Math.hypot(v.x - x, v.y - y) - v.radius <= r) fn(v);
     });
   }
-  const isBoss = (v) => !!CONFIG.units[v.type].boss;
+  const isBoss = (v) => !!CONFIG.units[v.type].boss || !!v.warden;
   function hit(w, v, dmg, kind = 'magic') { const h = hero(w); if (h) Ninja.hurt(w, h, v, dmg * Ninja.heroMul(h), kind); }
   function give(v, key, t) { v.st = v.st || {}; if (isBoss(v)) t *= key === 'daze' ? 0 : 0.35; if (t > 0) v.st[key] = Math.max(v.st[key] || 0, t); }
   function push(v, dx, dy, d) { if (isBoss(v)) return; v.st = v.st || {}; v.st.kbx = dx * d; v.st.kby = dy * d; v.st.kb = 0.18; }
@@ -12612,6 +12818,7 @@ const NinjaSkills = (() => {
       o.next = 0.5;
       if (h && h.alive && Math.hypot(h.x - o.x, h.y - o.y) <= o.r) h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.02);
       for (const v of w.ninja.vills) if (Math.hypot(v.x - o.x, v.y - o.y) <= o.r) v.hp = Math.min(v.maxHp, v.hp + 5);
+      for (const id of w.ninja.party || []) { const p = w.entities[id]; if (p && p.alive && p.down <= 0 && Math.hypot(p.x - o.x, p.y - o.y) <= o.r) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02); }
     },
     grove(w, o) {
       if (o.t < 0.8 || o.t > o.life - 0.6) return;
@@ -12771,6 +12978,8 @@ const Quest = {
       }
     });
     this.explore(world, hero.x, hero.y);
+    Party.init(world);
+    for (const f of this.ext) if (f.init) f.init(world);
   },
 
   /* ---------------------------------------------------------------- the time of day */
@@ -12828,6 +13037,8 @@ const Quest = {
       const p = Ninja.spotNear(v.home.x + Math.cos(a) * r, v.home.y + Math.sin(a) * r, 3);
       if (p) Orders.move(world, [v], p.x, p.y);
     }
+    Party.step(world);
+    for (const f of this.ext) if (f.step) f.step(world, hero);
     if ((W.saveT += DT) >= QCFG.autosave) { W.saveT = 0; this.save(world); }
     void Q;
   },
@@ -13006,14 +13217,17 @@ const Quest = {
   },
   /** Who a monster goes for: the ninja when he is close (or near its lair, or it is a night hunter); otherwise it goes home. */
   pickTarget(world, u) {
-    const hero = Ninja.hero(world), def = CONFIG.units[u.type];
-    if (!hero || !hero.alive || hero.hidden || hero.down > 0) return null;
-    const dh = Math.hypot(hero.x - u.x, hero.y - u.y);
-    if (u.hunt) return dh < 60 ? hero : null;
-    if (dh < def.aggro + 3 || (u.angry > world.tick && dh < 10)) return hero;
-    if (u.home && Math.hypot(hero.x - u.home.x, hero.y - u.home.y) < 14 && dh < 18) return hero;
-    if (u.order && u.order.type === 'attack' && u.order.target === hero.id && dh < 12) return hero;
-    return null;
+    const def = CONFIG.units[u.type];
+    let best = null, bd = 1e9;
+    for (const m of Party.members(world)) {
+      if (m.hidden) continue;
+      const d = Math.hypot(m.x - u.x, m.y - u.y);
+      const want = u.hunt ? d < 60
+        : d < def.aggro + 3 || (u.angry > world.tick && d < 10) || (u.home && Math.hypot(m.x - u.home.x, m.y - u.home.y) < 14 && d < 18)
+          || (u.order && u.order.type === 'attack' && u.order.target === m.id && d < 12) || (u.warden && d < 22);
+      if (want && d < bd) { bd = d; best = m; }
+    }
+    return best;
   },
   /** With no one to fight, a monster drifts back to its lair. */
   goHome(world, u) {
@@ -13112,6 +13326,7 @@ const Quest = {
     world.ninja.fx.push({ kind: 'smoke', x: p.x, y: p.y, t: 0, life: 0.6, r: 1.2 });
     // monsters that were chasing lose interest
     for (const m of world.units) if (m.owner === 1 && m.alive && m.order && m.order.type === 'attack') { m.order = null; Paths.cancel(m); }
+    for (const p of Party.partners(world)) Party.rise(world, p, r, true);   // the whole team gets up together
     if (typeof NinjaUI !== 'undefined') NinjaUI.snap(world);
     Sound.play('poof');
   },
@@ -13128,6 +13343,7 @@ const Quest = {
     Object.assign(hero, { x: p.x, y: p.y, px: p.x, py: p.y, act: null, vx: 0, vy: 0 });
     for (const u of world.units) if (u.owner === 1 && u.alive && u.order && u.order.target === hero.id) { u.order = null; Paths.cancel(u); }
     world.ninja.fx.push({ kind: 'smoke', x: p.x, y: p.y, t: 0, life: 0.6, r: 1.2 });
+    for (const m of Party.partners(world)) if (m.alive && m.down <= 0) { const hp = m.hp; Party.rise(world, m, p, false); m.hp = hp; }   // partners come along
     this.doze(world, hero); this.lairStep(world, hero); this.places(world, hero); this.explore(world, hero.x, hero.y);
     if (typeof NinjaUI !== 'undefined') NinjaUI.snap(world);
     Sound.play('poof');
@@ -13154,6 +13370,7 @@ const Quest = {
 
   /* ---------------------------------------------------------------- saving */
   key: 'quest',
+  ext: [],          // the later parts of the quest (team, story, treasure) add their own bits to the journey's save
   pack(E) {   // run lengths of the explored cells, as text
     const out = [];
     let cur = 0, run = 0;
@@ -13174,7 +13391,7 @@ const Quest = {
     const r = this.restSpot(world);
     const atRest = hero.down > 0;
     const data = {
-      v: 1, seed: world.setup.seed, hero: world.setup.hero, difficulty: world.setup.difficulty, name: N.name,
+      v: 2, seed: world.setup.seed, hero: world.setup.hero, difficulty: world.setup.difficulty, name: N.name,
       x: +(atRest ? r.x : hero.x).toFixed(2), y: +(atRest ? r.y : hero.y).toFixed(2), hp: Math.round(atRest ? hero.maxHp : hero.hp), ki: Math.round(N.ki),
       known: N.known, slots: N.slots, time: +W.time.toFixed(1), day: W.day, played: Math.round(W.played),
       lairs: W.lairs.map((S, n) => (S.cleared ? [n, S.cleared] : null)).filter(Boolean),
@@ -13182,11 +13399,12 @@ const Quest = {
       rest: W.rest, landsSeen: W.landsSeen, explored: this.pack(W.explored), kills: N.kills, downs: N.downs, scrolls: W.scrolls, cleared: W.cleared,
       blood: W.blood.on ? { kills: W.blood.kills, fell: W.blood.fell } : null, marker: W.marker || null, savedAt: Date.now(),
     };
+    for (const f of this.ext) if (f.save) f.save(world, data);
     const ok = Store.set(this.key, data) === 'ok';
     if (!ok && !this.warned) { this.warned = true; UI.msg('Your journey could not be saved: this browser is not keeping data for the game (private browsing?).', 6000); }
     return ok;
   },
-  info() { const d = Store.get(this.key, null); return d && d.v === 1 && d.seed !== undefined ? d : null; },
+  info() { const d = Store.get(this.key, null); return d && (d.v === 1 || d.v === 2) && d.seed !== undefined ? d : null; },
   /** Puts a saved journey back into a freshly built world (built from the same seed). */
   apply(world, d) {
     const W = world.quest, N = world.ninja, hero = Ninja.hero(world), Q = world.map.quest;
@@ -13212,6 +13430,7 @@ const Quest = {
     W.land = Q.land[clamp(Math.floor(hero.y), 0, world.map.N - 1) * world.map.N + clamp(Math.floor(hero.x), 0, world.map.N - 1)];
     W.landsSeen[W.land] = true;
     W.village = -2; W.shrine = -2;   // worked out again on the first tick, without a welcome card for where you already are
+    for (const f of this.ext) if (f.apply) f.apply(world, d);
     this.explore(world, hero.x, hero.y);
     this.doze(world, hero);
   },
@@ -13233,12 +13452,847 @@ const Quest = {
     Quest.goHome(world, u);
     return false;
   };
-  Ninja.heroDown = function (world, u) { down.call(this, world, u); if (world.quest) Quest.heroDown(world, u); };
+  Ninja.heroDown = function (world, u) {
+    if (world.quest && u.id !== world.ninja.hero) { Party.down(world, u); return; }      // a partner falls
+    down.call(this, world, u);
+    u.downMax = CONFIG.ninja.respawnSeconds;
+    if (world.quest && !Party.takeOver(world, u)) Quest.heroDown(world, u);              // nobody left standing: back at the rest spot
+  };
   Ninja.respawn = function (world, u) { if (world.quest) Quest.respawn(world, u); else back.call(this, world, u); };
   Ninja.killed = function (world, u) { killed.call(this, world, u); if (world.quest) Quest.killed(world, u); };
   const aiInit = AI.init, aiThink = AI.think;
   AI.init = function (world) { if (world.setup && world.setup.quest) { world.ai = world.players.map(() => null); world.aiWps = []; return; } aiInit.call(this, world); };
   AI.think = function (world, st) { if (world.quest) return; aiThink.call(this, world, st); };
+}
+/* ============================== NINJA QUEST · LEVELS, COINS AND THE TEAM ============================== */
+/* The team grows stronger together: every monster, lair and quest gives experience, and
+   each level brings more health, harder blows and more Ki. Coins buy healing tea and better
+   swords and armour in any village. Up to two partner ninjas run with you, fight on their own
+   and use their own art; tap a partner's face to take control of them. */
+
+/** Each ninja's own art (used by them as a partner, and learned when they join) and their build. */
+const QROSTER = [
+  { art: 'fallingStar', perk: 'fierce' },   // Ren
+  { art: 'swampPit', perk: 'tough' },       // Daichi
+  { art: 'waterDragon', perk: 'balanced' }, // Kaito
+  { art: 'galeSphere', perk: 'swift' },     // Sora
+  { art: 'explodingTags', perk: 'balanced' }, // Jiro
+  { art: 'shadowBind', perk: 'swift' },     // Haru
+  { art: 'thunderPalm', perk: 'fierce' },   // Tetsu
+  { art: 'mindLift', perk: 'balanced' },    // Riku
+  { art: 'blazingSun', perk: 'tough' },     // Goro
+  { art: 'icePrison', perk: 'balanced' },   // Kenta
+  { art: 'bladeStorm', perk: 'fierce' },    // Aiko
+  { art: 'windBlades', perk: 'swift' },     // Yuki
+  { art: 'chainLightning', perk: 'fierce' }, // Kaede
+  { art: 'healingLotus', perk: 'balanced' }, // Mei
+  { art: 'dreamMist', perk: 'swift' },      // Emi
+  { art: 'summonHawk', perk: 'balanced' },  // Hana
+  { art: 'shurikenFan', perk: 'swift' },    // Suzu
+  { art: 'scarecrow', perk: 'tough' },      // Nami
+  { art: 'guardianDome', perk: 'tough' },   // Akane
+  { art: 'shadowStep', perk: 'fierce' },    // Chiyo
+];
+const QPERK = {
+  balanced: { name: 'Balanced', hp: 1, dmg: 1, spd: 1, say: 'Good at everything' },
+  tough: { name: 'Tough', hp: 1.2, dmg: 0.92, spd: 1, say: 'More health' },
+  fierce: { name: 'Fierce', hp: 0.9, dmg: 1.15, spd: 1, say: 'Harder blows' },
+  swift: { name: 'Swift', hp: 0.95, dmg: 1, spd: 1.12, say: 'Runs faster' },
+};
+const QLEVEL = {
+  cap: 30,
+  need: (L) => Math.round(80 * Math.pow(L, 1.65)),     // experience from this level to the next
+  hp: (L) => 1 + 0.08 * (L - 1), dmg: (L) => 1 + 0.07 * (L - 1), ki: (L) => 100 + 2 * (L - 1),
+};
+const QSHOP = { tea: 30, teaMax: 3, sword: [150, 400, 900, 1800, 3500], armour: [150, 400, 900, 1800, 3500], swordStep: 0.12, armourStep: 0.08,
+  swordNames: ['Plain blade', 'Tempered blade', 'Folded steel', 'Moonlit edge', 'Dragonbone sword', 'Heaven-cutter'],
+  armourNames: ['Cloth wraps', 'Padded jacket', 'Leather plates', 'Chain under-shirt', 'Lacquered armour', 'Spirit-woven armour'] };
+const QXP = { slime: 5, bigSlime: 14, wolf: 8, alphaWolf: 20, golem: 70, ancientGolem: 160 };
+const QCOIN = { slime: 1, bigSlime: 4, wolf: 2, alphaWolf: 5, golem: 25, ancientGolem: 60 };
+
+const Party = {
+  /* ---------------------------------------------------------------- a new journey */
+  init(world) {
+    const W = world.quest, N = world.ninja, hero = Ninja.hero(world);
+    Object.assign(W, { lvl: 1, xp: 0, coins: 0, tea: 1, sword: 0, armour: 0, unlocked: [N.look], team: [], teaT: 0 });
+    hero.look = N.look; hero.party = true;
+    N.party = [];
+    this.refresh(world);
+  },
+  perk(look) { return QPERK[(QROSTER[look] || QROSTER[0]).perk]; },
+  /** Health, speed and toughness for everyone in the team after a level, a new sword or new armour. */
+  refresh(world) {
+    const W = world.quest, base = QCFG.heroHp[world.setup.difficulty] || QCFG.heroHp.normal;
+    CONFIG.ninja.kiMax = QLEVEL.ki(W.lvl);
+    for (const u of this.members(world, true)) {
+      const P = this.perk(u.look), max = Math.round(base * QLEVEL.hp(W.lvl) * P.hp), f = u.maxHp ? u.hp / u.maxHp : 1;
+      u.maxHp = max; u.hp = u.down > 0 ? 0 : Math.max(1, Math.round(max * f));
+      u.spd = P.spd; u.dmgTaken = 1 - QSHOP.armourStep * W.armour;
+    }
+  },
+  /** How hard a member of the team hits (on top of the arts' own power). */
+  dmgMul(world, u) {
+    const W = world.quest, N = world.ninja;
+    const P = this.perk(u && u.look !== undefined ? u.look : N.look);
+    return QLEVEL.dmg(W.lvl) * (1 + QSHOP.swordStep * W.sword) * P.dmg * (u && u.id !== N.hero && u.party ? 0.8 : 1);
+  },
+  /** The leader and the partners (standing or down). */
+  members(world, all) {
+    const N = world.ninja, out = [], h = Ninja.hero(world);
+    if (h) out.push(h);
+    for (const id of N.party || []) { const u = world.entities[id]; if (u && (all || (u.alive && u.down <= 0))) out.push(u); }
+    return all ? out : out.filter((u) => u.alive && u.down <= 0);
+  },
+  partners(world) { return (world.ninja.party || []).map((id) => world.entities[id]).filter(Boolean); },
+
+  /* ---------------------------------------------------------------- experience and coins */
+  gainXp(world, n, at) {
+    const W = world.quest;
+    if (W.lvl >= QLEVEL.cap || n <= 0) return;
+    W.xp += Math.round(n);
+    if (at) world.ninja.nums.push({ x: at.x, y: at.y, v: `+${Math.round(n)} XP`, t: 0, xp: true, seed: Math.random() });
+    let up = false;
+    while (W.lvl < QLEVEL.cap && W.xp >= QLEVEL.need(W.lvl)) { W.xp -= QLEVEL.need(W.lvl); W.lvl++; up = true; }
+    if (W.lvl >= QLEVEL.cap) W.xp = 0;
+    if (up) this.levelUp(world);
+  },
+  levelUp(world) {
+    const W = world.quest, N = world.ninja;
+    this.refresh(world);
+    for (const u of this.members(world)) { u.hp = u.maxHp; N.fx.push({ kind: 'flare', x: u.x, y: u.y, t: 0, life: 0.9, r: 2.2, color: '#ffe08a' }); }
+    N.ki = CONFIG.ninja.kiMax;
+    Sound.play('fanfare');
+    if (typeof NinjaUI !== 'undefined') NinjaUI.banner(`Level ${W.lvl}!`, `More health, harder blows, ${CONFIG.ninja.kiMax} Ki`);
+  },
+  coins(world, n, at) {
+    const W = world.quest;
+    n = Math.round(n); if (n <= 0) return;
+    W.coins += n;
+    if (at) world.ninja.nums.push({ x: at.x, y: at.y, v: `+${n}`, t: 0, coin: true, seed: Math.random() });
+  },
+  /** A monster has been beaten: experience and a few coins for the team. */
+  onKill(world, u) {
+    const def = CONFIG.units[u.type];
+    if (!def || !def.monster || u.owner !== 1) return;
+    const k = 1 + 0.6 * ((u.qlvl || 1) - 1);
+    this.gainXp(world, (QXP[u.type] || 6) * k * (u.warden ? 6 : 1));
+    this.coins(world, (QCOIN[u.type] || 1) * (0.6 + 0.4 * (u.qlvl || 1)) * (u.warden ? 10 : 1), u);
+  },
+
+  /* ---------------------------------------------------------------- the village shop */
+  buy(world, what) {
+    const W = world.quest;
+    if (W.village < 0) return 'Shops are only in villages.';
+    let cost = 0;
+    if (what === 'tea') { if (W.tea >= (W.teaCap || QSHOP.teaMax)) return 'Your tea pouch is full.'; cost = QSHOP.tea; }
+    else if (what === 'sword') { if (W.sword >= QSHOP.sword.length) return 'You have the finest sword already.'; cost = QSHOP.sword[W.sword]; }
+    else if (what === 'armour') { if (W.armour >= QSHOP.armour.length) return 'You have the finest armour already.'; cost = QSHOP.armour[W.armour]; }
+    else return 'Nothing to buy.';
+    if (W.coins < cost) return `You need ${cost - W.coins} more coins.`;
+    W.coins -= cost;
+    if (what === 'tea') W.tea++; else if (what === 'sword') W.sword++; else W.armour++;
+    this.refresh(world);
+    Sound.play('select');
+    Quest.save(world);
+    return true;
+  },
+  /** Drinking healing tea: half the leader's health back, and some for the partners. */
+  drink(world) {
+    const W = world.quest, N = world.ninja, h = Ninja.hero(world);
+    if (!h || h.down > 0) return 'You can\u2019t drink tea while you are down.';
+    if (W.tea <= 0) return 'No tea left. Buy more in a village.';
+    if (world.tick < (W.teaT || 0)) return 'Wait a moment.';
+    W.tea--; W.teaT = world.tick + Math.round(1.5 * TPS);
+    h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.5);
+    for (const p of this.partners(world)) if (p.alive && p.down <= 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3);
+    N.fx.push({ kind: 'flare', x: h.x, y: h.y, t: 0, life: 0.7, r: 1.6, color: '#9fe88a' });
+    Sound.play('heal');
+    return true;
+  },
+
+  /* ---------------------------------------------------------------- who runs with you */
+  /** Brings these ninjas along as partners (and sends the others home). */
+  setTeam(world, looks) {
+    const N = world.ninja, W = world.quest, lead = Ninja.hero(world);
+    looks = looks.filter((l, q) => l !== lead.look && W.unlocked.includes(l) && looks.indexOf(l) === q).slice(0, 2);
+    for (const id of N.party.slice()) {
+      const u = world.entities[id];
+      if (!u || !looks.includes(u.look)) { if (u) { N.fx.push({ kind: 'smoke', x: u.x, y: u.y, t: 0, life: 0.6, r: 1 }); Quest.vanish(world, u); } N.party.splice(N.party.indexOf(id), 1); }
+    }
+    for (const look of looks) if (!this.partners(world).some((u) => u.look === look)) this.addMember(world, look);
+    W.team = this.partners(world).map((u) => u.look);
+    this.refresh(world);
+  },
+  addMember(world, look) {
+    const N = world.ninja, lead = Ninja.hero(world);
+    const p = Ninja.spotNear(lead.x - 1.2, lead.y - 1.2, 6) || { x: lead.x, y: lead.y };
+    const u = world.addUnit('ninja', 0, p.x, p.y, { d3: 'ninja', variant: look ? `L${look}` : '', dir: 1, ang: Math.PI / 4, act: null, combo: 0, comboT: 0, runPh: 0, down: 0, safe: 1, party: true, look, sigCd: 3, stuckT: 0 });
+    u.stance = 'passive';
+    u.hp = u.maxHp = 100;
+    N.party.push(u.id);
+    N.fx.push({ kind: 'smoke', x: p.x, y: p.y, t: 0, life: 0.6, r: 1 });
+    return u;
+  },
+  /** Take control of a partner: they become the leader, and the leader runs alongside. */
+  swap(world, id) {
+    const N = world.ninja, k = N.party.indexOf(id), u = world.entities[id], old = Ninja.hero(world);
+    if (k < 0 || !u || !u.alive || u.down > 0 || !old) return false;
+    N.party[k] = old.id; N.hero = id;
+    N.look = u.look; N.base = u.variant; N.name = N3.LOOKS[u.look].name;
+    const I = Ninja.input; I.taps = 0; I.cast = -1; I.strike = false;
+    old.sigCd = Math.max(old.sigCd || 0, 2);
+    world.quest.team = this.partners(world).map((p) => p.look);
+    if (typeof NinjaUI !== 'undefined') NinjaUI.swapped(world);
+    Sound.play('select');
+    return true;
+  },
+  /** The leader has fallen: a partner who is still standing takes over. */
+  takeOver(world, fallen) {
+    const next = this.partners(world).find((p) => p.alive && p.down <= 0);
+    if (!next) return false;
+    this.swap(world, next.id);
+    fallen.down = fallen.downMax = 12;
+    UI.msg(`${N3.LOOKS[fallen.look].name} is down! ${N3.LOOKS[next.look].name} takes over.`, 3200);
+    return true;
+  },
+  /** A partner falls: out of the fight for a while, then back beside the leader. */
+  down(world, u) {
+    u.hp = 0; u.down = u.downMax = 12; u.dead = true; u.state = 'down'; u.act = null;
+    u.order = null; u.path = null; u.anim = 'death'; u.at = 0; u.vx = u.vy = 0;
+    Sound.play('dieSoldier');
+    if (typeof NinjaUI !== 'undefined') NinjaUI.tip(`${N3.LOOKS[u.look].name} is down, and will be back in 12 seconds.`, 2600);
+  },
+  rise(world, u, at, full) {
+    const lead = Ninja.hero(world), c = at || lead;
+    const p = Ninja.spotNear(c.x - 1, c.y - 1, 8) || { x: c.x, y: c.y };
+    Object.assign(u, { x: p.x, y: p.y, px: p.x, py: p.y, dead: false, state: 'idle', hp: Math.round(u.maxHp * (full ? 1 : 0.5)), down: 0, safe: 2.5, act: null, anim: 'idle', at: 0 });
+    world.ninja.fx.push({ kind: 'smoke', x: p.x, y: p.y, t: 0, life: 0.6, r: 1 });
+  },
+
+  /* ---------------------------------------------------------------- a partner's own mind */
+  think(world, u) {
+    const N = world.ninja, C = CONFIG.ninja, lead = Ninja.hero(world);
+    if (u.npc) { this.idle(world, u, lead); return true; }
+    if (u.safe > 0) u.safe -= DT;
+    if (u.comboT > 0) u.comboT -= DT;
+    if (u.flinch > 0) u.flinch -= DT;
+    for (const k of ['colossus', 'sub', 'hidden']) if (u[k] > 0) u[k] = Math.max(0, u[k] - DT);
+    u.sigCd = (u.sigCd || 0) - DT;
+    if (u.down > 0) {
+      u.vx = u.vy = 0; u.down -= DT;
+      if (u.down <= 0) { if (lead && lead.down <= 0) this.rise(world, u); else u.down = 0.5; }
+      return true;
+    }
+    if (world.tick - (u.hurtAt ?? -1e9) > 5 * TPS && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.03 * DT);
+    if (u.act) Ninja.actStep(world, u);
+    const a = u.act;
+    if (a && a.lock) { u.dir = ((Math.round(u.ang / (Math.PI / 4)) % 8) + 8) % 8; return true; }
+    if (!lead || lead.down > 0) { if (!a) Sim.setAnim(u, 'idle'); return true; }
+    const dl = Math.hypot(lead.x - u.x, lead.y - u.y);
+    // left far behind (or stuck behind trees): a puff of smoke and back by the leader
+    if (dl > 24 || (u.stuckT || 0) > 2.5) { u.stuckT = 0; this.rise(world, u, lead, true); u.hp = Math.max(u.hp, 1); return true; }
+    let foe = null;
+    if (dl < 12) {
+      const f = Ninja.nearestFoe(world, u, 7);
+      if (f && Math.hypot(f.x - lead.x, f.y - lead.y) < 11) foe = f;
+    }
+    if (foe) {
+      const d = Math.hypot(foe.x - u.x, foe.y - u.y) - foe.radius - u.radius;
+      const sig = (QROSTER[u.look] || QROSTER[0]).art, def = NinjaSkills.byId[sig];
+      if (u.sigCd <= 0 && !a && def) {
+        let crowd = 0; Sim.near(world, foe.x, foe.y, 3, (v) => { if (v.owner === 1 && v.alive && !v.animal) crowd++; });
+        const range = def.need || 5, heal = sig === 'healingLotus';
+        if (d < range && (heal ? u.hp < u.maxHp * 0.6 || (lead.hp < lead.maxHp * 0.5 && dl < 3) : crowd >= 2 || CONFIG.units[foe.type].boss || foe.warden)) {
+          u.ang = Math.atan2(foe.y - u.y, foe.x - u.x);
+          this.cast(world, u, sig);
+          u.sigCd = def.cd * 1.5 + 4;
+          return true;
+        }
+      }
+      if (d <= 1.3) { u.ang = Math.atan2(foe.y - u.y, foe.x - u.x); if (Ninja.canStrike(u)) this.strike(world, u, foe); }
+      else this.move(world, u, foe.x, foe.y, 1, a);
+      u.stuckT = 0;
+    } else {
+      // keep to one side behind the leader
+      const side = N.party.indexOf(u.id) === 0 ? 1 : -1, ba = (lead.ang ?? Math.PI / 4) + Math.PI + side * 0.8;
+      const tx = lead.x + Math.cos(ba) * 1.8, ty = lead.y + Math.sin(ba) * 1.8, ds = Math.hypot(tx - u.x, ty - u.y);
+      if (ds > 0.5) {
+        this.move(world, u, tx, ty, clamp(ds / 2, 0.35, 1.18), a);
+        // no closer than a moment ago while far off: stuck
+        if (dl > 5 && dl >= (u.lastDl ?? 1e9) - 0.02) u.stuckT = (u.stuckT || 0) + DT; else u.stuckT = Math.max(0, (u.stuckT || 0) - DT);
+      } else { u.stuckT = 0; if (!a) { Sim.setAnim(u, 'idle'); u.ang = lead.ang ?? u.ang; } }
+    }
+    u.lastDl = dl;
+    u.dir = ((Math.round(u.ang / (Math.PI / 4)) % 8) + 8) % 8;
+    return true;
+  },
+  move(world, u, tx, ty, f, a) {
+    const dx = tx - u.x, dy = ty - u.y, l = Math.hypot(dx, dy) || 1;
+    const k = CONFIG.ninja.heroSpeed * f * (u.spd || 1) * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * DT;
+    u.vx += (dx / l) * k; u.vy += (dy / l) * k;
+    if (!a) { u.ang = Math.atan2(dy, dx); Sim.setAnim(u, 'run'); }
+    u.runPh = (u.runPh + k / 2.2) % 1;
+  },
+  /** People in the villages who are waiting to join (and the old teacher) stand and watch you. */
+  idle(world, u, lead) {
+    u.vx = u.vy = 0;
+    if (lead && Math.hypot(lead.x - u.x, lead.y - u.y) < 6) u.ang = Math.atan2(lead.y - u.y, lead.x - u.x);
+    Sim.setAnim(u, 'idle');
+    u.dir = ((Math.round(u.ang / (Math.PI / 4)) % 8) + 8) % 8;
+  },
+  strike(world, u, foe) {
+    const C = CONFIG.ninja, n = u.comboT > 0 || (u.act && u.act.kind === 'strike') ? (u.combo + 1) % 3 : 0, def = C.combo[n];
+    const d = Math.hypot(foe.x - u.x, foe.y - u.y) - foe.radius - u.radius;
+    const lunge = d > def.reach * 0.55 ? Math.min(1.1, d - def.reach * 0.45) : 0;
+    u.act = { kind: 'strike', n, t: 0, dur: def.dur * 1.15, hit: false, lunge: lunge + (n === 2 ? 0.35 : 0.1), move: 0.2, anim: def.anim };
+    u.combo = n;
+    Sim.setAnim(u, def.anim); u.at = 0;
+    Game.sfx('swish', u);
+  },
+  /** A partner uses their own art (it costs them no Ki). */
+  cast(world, u, id) {
+    const def = NinjaSkills.byId[id]; if (!def) return;
+    const a = { kind: 'cast', id, t: 0, dur: def.dur, at: def.at, fired: false, lock: def.lock !== false, move: def.move ?? 0, anim: def.anim || 'cast' };
+    u.act = a;
+    Sim.setAnim(u, a.anim); u.at = 0;
+    if (def.start) def.start(world, u, a);
+    if (def.at === 0 && def.fire) { a.fired = true; def.fire(world, u, a); }
+    const call = ART_CALLS[id], N = world.ninja;
+    if (call && world === Fog.w) {
+      N.say = { k: call[0], r: call[2], at: performance.now(), seed: (Math.random() * 1000) | 0, u: u.id };
+      NinjaVoice.say(call, !!(N3.LOOKS[u.look] || {}).girl);
+    }
+  },
+  /** Every tick: partners rest in villages too. */
+  step(world) {
+    const W = world.quest;
+    if (W.village < 0) return;
+    const h = Ninja.hero(world);
+    if (!h || Quest.foesNear(world, h, 9)) return;
+    for (const p of this.partners(world)) if (p.alive && p.down <= 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.08 * DT);
+  },
+};
+
+/* ---------------------------------------------------------------- hooks */
+{
+  const hm = Ninja.heroMul, ns = Ninja.setup;
+  Ninja.heroMul = function (u) { const w = Game.world, b = hm.call(this, u); return w && w.quest && w.quest.lvl ? b * Party.dmgMul(w, u) : b; };
+  Ninja.setup = function (world) { CONFIG.ninja.kiMax = 100; return ns.call(this, world); };
+}
+/* ============================== NINJA QUEST · THE STORY, VILLAGE QUESTS AND TREASURE ============================== */
+/* Five chapters lead from the valley to the Shadow Lands, each ending with a great beast in
+   its den. A ninja waits in every village with a task; do it and they join your team. And the
+   lands are full of chests, golden chests sealed by four stone torches, and treasure maps torn
+   into three pieces. */
+const QSTORY = {
+  chapters: [
+    null,
+    { name: 'The Waking Lairs', land: 0 },
+    { name: 'The Mire Mother', land: 1, warden: { type: 'bigSlime', name: 'The Mire Mother', scale: 2.5, hp: 14, dmg: 1.7, escort: ['bigSlime', 'slime', 'slime'] } },
+    { name: 'Redfang', land: 2, warden: { type: 'alphaWolf', name: 'Redfang', scale: 2.3, hp: 13, dmg: 1.6, escort: ['wolf', 'wolf', 'alphaWolf'] } },
+    { name: 'The Rime Giant', land: 3, warden: { type: 'ancientGolem', name: 'The Rime Giant', scale: 1.5, hp: 2.2, dmg: 1.2, escort: ['alphaWolf', 'wolf', 'wolf'] } },
+    { name: 'The Shade Colossus', land: 4, warden: { type: 'ancientGolem', name: 'The Shade Colossus', scale: 1.7, hp: 2.6, dmg: 1.3, escort: ['golem', 'alphaWolf', 'bigSlime'] } },
+  ],
+  items: ['a silver hair comb', 'a bundle of letters', 'a carved bamboo flute', 'a jade charm', 'an old family sword', 'a little wooden horse', 'a prayer bell',
+    'a copper kettle', 'a painted fan', 'a bag of seed rice', 'a lucky river stone', 'a blue silk scarf', 'a brass compass', 'a book of poems', 'a pair of new sandals', 'a clay teapot'],
+  huntN: (lvl) => 8 + 3 * lvl,
+  talkR: 2.4,
+};
+
+const Story = {
+  who: null, lines: null, tipAt: {},
+
+  /* ---------------------------------------------------------------- a new journey */
+  init(world) {
+    const W = world.quest, Q = world.map.quest, N = world.ninja, rng = new RNG(((world.setup.seed >>> 0) ^ 0x51a7e) >>> 0);
+    // who waits where: shuffled from the seed, so a journey always has the same people in the same places
+    const pool = [];
+    for (let k = 0; k < 20; k++) if (k !== N.look) pool.push(k);
+    for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(rng.next() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
+    const assign = { ch1: pool.shift(), vill: {}, warden: { 2: [], 3: [], 4: [] } };
+    const others = Q.villages.map((v, n) => n).filter((n) => !Q.villages[n].start);
+    for (const n of others) if (pool.length > 3) assign.vill[n] = pool.shift();
+    let k = 0;
+    while (pool.length) { assign.warden[2 + (k % 3)].push(pool.shift()); k++; }
+    // what each village asks for
+    const vq = {};
+    for (const n of others) {
+      const v = Q.villages[n], lvl = QUEST.lands[v.land].lvl, r = hash2(n, world.setup.seed & 0xffff, 77);
+      let kind = r < 0.34 ? 'lair' : r < 0.67 ? 'hunt' : 'find';
+      let lair = -1;
+      if (kind === 'lair') {
+        let bd = 90;
+        for (const L of Q.lairs) { if (L.land !== v.land || L.den) continue; const d = Math.hypot(L.x - v.x, L.y - v.y); if (d < bd && !Object.values(vq).some((q) => q.lair === L.id)) { bd = d; lair = L.id; } }
+        if (lair < 0) kind = 'hunt';
+      }
+      if (kind === 'find' && !Q.ruins[n]) kind = 'hunt';
+      vq[n] = { s: 0, k: kind, lair, need: kind === 'hunt' ? QSTORY.huntN(lvl) : 1, got: 0, item: QSTORY.items[n % QSTORY.items.length], look: assign.vill[n] };
+    }
+    Object.assign(W, {
+      ch: 1, c1: { lairs: 0 }, wardens: [false, false, false, false, false], assign, vq, seenWarden: {},
+      opened: {}, goldOpen: {}, torches: {}, guards: {}, pieces: [0, 0, 0, 0, 0], digOpen: {}, digT: 0, teaCap: QSHOP.teaMax,
+      wardenId: -1, escort: [], npcs: [],
+    });
+    this.people(world);
+  },
+  /** The village ninjas who have not joined yet, and the old teacher in Hearthvale. */
+  people(world) {
+    const W = world.quest, Q = world.map.quest;
+    for (const id of W.npcs) { const u = world.entities[id]; if (u && u.alive) Quest.vanish(world, u); }
+    W.npcs = [];
+    const put = (v, look, props) => {
+      const p = Ninja.spotNear(v.x - 2.2, v.y + 2.2, 6); if (!p) return null;
+      const u = world.addUnit('ninja', 0, p.x, p.y, Object.assign({ d3: 'ninja', variant: `L${look}`, dir: 1, ang: Math.PI / 4, act: null, combo: 0, comboT: 0, runPh: 0, down: 0, safe: 0, npc: true, look }, props));
+      u.stance = 'passive'; u.hp = u.maxHp = 9999;
+      W.npcs.push(u.id);
+      return u;
+    };
+    const start = Q.villages.findIndex((v) => v.start);
+    if (start >= 0) put(Q.villages[start], 20, { master: true });
+    for (const n in W.vq) { const q = W.vq[n]; if (q.s < 3 && q.look !== undefined) put(Q.villages[n], q.look, { vq: +n }); }
+  },
+  npc(world, pred) { for (const id of world.quest.npcs) { const u = world.entities[id]; if (u && u.alive && pred(u)) return u; } return null; },
+
+  /* ---------------------------------------------------------------- talking */
+  /** What the speech mark over a village ninja says: ! a task for you, ? come and tell me, … still waiting. */
+  mark(world, u) {
+    const W = world.quest;
+    if (u.master) return W.ch === 1 && this.ch1Ready(world) ? '?' : null;
+    const q = W.vq[u.vq]; if (!q) return null;
+    return q.s === 0 ? '!' : q.s === 2 ? '?' : q.s === 1 ? '\u2026' : null;
+  },
+  talk(world, lines, who, then) {
+    this.who = who || null;
+    this.lines = lines;
+    if (NinjaTalk.play(world, 'story')) NinjaTalk.done = () => { this.who = null; if (then) then(); };
+    else { this.who = null; if (then) then(); }
+  },
+  tip(key, text, ms = 2600, every = 12) {
+    const now = performance.now();
+    if (now - (this.tipAt[key] || -1e9) < every * 1000) return;
+    this.tipAt[key] = now;
+    if (typeof NinjaUI !== 'undefined') NinjaUI.tip(text, ms);
+  },
+  /** Which way something lies on the screen, in plain words. */
+  dirWord(dx, dy) {
+    const sx = dx - dy, sy = dx + dy, a = Math.atan2(sy, sx), k = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+    return ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][k];
+  },
+  meet(world, u) {
+    const W = world.quest, Q = world.map.quest, N = world.ninja;
+    const name = N3.LOOKS[u.look].name, who = { npc: { name, look: u.look } };
+    if (u.master) {
+      if (W.ch === 1 && this.ch1Ready(world)) this.endChapter(world, 1);
+      return;
+    }
+    const q = W.vq[u.vq], v = Q.villages[u.vq], land = QUEST.lands[v.land];
+    if (q.s === 0) {
+      q.s = 1;
+      let ask;
+      if (q.k === 'lair') { const L = Q.lairs[q.lair]; ask = `A monster lair has opened to the ${this.dirWord(L.x - v.x, L.y - v.y)} of ${v.name}. Clear it out, and I will fight at your side.`; }
+      else if (q.k === 'hunt') ask = `The ${land.name} is crawling with monsters. Beat ${q.need} of them, and I will know you are the real thing.`;
+      else { const r = Q.ruins[u.vq]; ask = `I lost ${q.item} at the old ruins to the ${this.dirWord(r.x - v.x, r.y - v.y)}. Monsters guard the place now. Bring it back to me?`; }
+      this.talk(world, [
+        ['npc', `You must be ${N.name}, Master Hōzan's student. I am ${name} of ${v.name}.`],
+        ['npc', ask],
+        ['hero', 'Leave it to me.'],
+      ], who, () => { this.show(world, this.goal(world, u.vq)); Quest.save(world); });
+      Sound.play('scroll');
+    } else if (q.s === 2) {
+      const sig = NinjaSkills.byId[(QROSTER[u.look] || QROSTER[0]).art];
+      this.talk(world, [
+        ['npc', q.k === 'find' ? `My ${q.item.replace(/^an? /, '')}! I never thought I would see it again.` : 'You did it! The roads round here feel safer already.'],
+        ['hero', 'The Hollow Mask is behind all this. Will you come with us?'],
+        ['npc', `Gladly. My art is ${sig ? sig.name : 'my own'}. Watch closely, and it is yours to use too.`],
+      ], who, () => {
+        q.s = 3;
+        Party.coins(world, 80 * land.lvl);
+        Party.gainXp(world, 120 * land.lvl);
+        this.join(world, u.look, u);
+      });
+    } else if (q.s === 1) this.tip('npc' + u.vq, `${name}: ${this.goal(world, u.vq).text}`, 3200, 20);
+  },
+  /** A ninja joins: they can be brought along, and their own art can be learned. */
+  join(world, look, from) {
+    const W = world.quest, N = world.ninja;
+    if (!W.unlocked.includes(look)) W.unlocked.push(look);
+    if (from) { N.fx.push({ kind: 'smoke', x: from.x, y: from.y, t: 0, life: 0.6, r: 1 }); Quest.vanish(world, from); W.npcs = W.npcs.filter((id) => id !== from.id); }
+    if (W.team.length < 2) Party.setTeam(world, W.team.concat([look]));
+    Sound.play('fanfare');
+    if (typeof NinjaUI !== 'undefined') NinjaUI.banner(`${N3.LOOKS[look].name} joins you!`, W.team.includes(look) ? 'Tap a partner\u2019s face to play as them' : 'Tap Team to bring them along');
+    const art = (QROSTER[look] || QROSTER[0]).art;
+    if (!N.known.includes(art)) setTimeout(() => { if (Game.world === world) Quest.learn(world, art, `${N3.LOOKS[look].name} showed you their art.`); }, 1600);
+    Quest.save(world);
+  },
+
+  /* ---------------------------------------------------------------- goals */
+  ch1Ready(world) { return this.ch1Shrine(world) && world.quest.c1.lairs >= 3; },
+  ch1Shrine(world) { const Q = world.map.quest; return world.quest.shrines.some((b, n) => b && Q.shrines[n].land === 0); },
+  /** The chapter's goal, in words, and where it is. */
+  chapterGoal(world) {
+    const W = world.quest, Q = world.map.quest;
+    if (W.ch === 1) {
+      const start = Q.villages.find((v) => v.start) || Q.start;
+      if (!this.ch1Shrine(world)) { const s = this.nearestShrine(world, 0); return { text: 'Light a shrine in Green Valley.', at: s ? { x: s.x, y: s.y } : null }; }
+      if (W.c1.lairs < 3) return { text: `Clear lairs in Green Valley (${W.c1.lairs}/3).`, at: this.nearestLair(world, 0) };
+      return { text: `Go back to Master Hōzan in ${start.name}.`, at: { x: start.x, y: start.y } };
+    }
+    const C = QSTORY.chapters[W.ch];
+    if (!C) return { text: 'The Hollow Mask has fled to his tower. (The story continues in the next update.)', at: null };
+    const den = Q.lairs[Q.dens[C.land]];
+    return { text: `Defeat ${C.warden.name} in the ${QUEST.lands[C.land].name}.`, at: den ? { x: den.x, y: den.y } : null };
+  },
+  goal(world, n) {
+    const W = world.quest, Q = world.map.quest, q = W.vq[n], v = Q.villages[n];
+    if (q.s === 2) return { text: `Go back to ${v.name}.`, at: { x: v.x, y: v.y } };
+    if (q.k === 'lair') { const L = Q.lairs[q.lair]; return { text: `Clear the lair ${this.dirWord(L.x - v.x, L.y - v.y)} of ${v.name}.`, at: { x: L.x, y: L.y } }; }
+    if (q.k === 'hunt') return { text: `Beat monsters in the ${QUEST.lands[v.land].name} (${q.got}/${q.need}).`, at: null };
+    const r = Q.ruins[n];
+    return { text: `Find ${q.item} at the old ruins ${this.dirWord(r.x - v.x, r.y - v.y)} of ${v.name}.`, at: { x: r.x, y: r.y } };
+  },
+  /** Everything you are doing now, for the quest log. */
+  goals(world) {
+    const W = world.quest, Q = world.map.quest, out = [];
+    const C = QSTORY.chapters[W.ch];
+    out.push(Object.assign({ head: C ? `Chapter ${W.ch}: ${C.name}` : 'To be continued', main: true }, this.chapterGoal(world)));
+    for (const n in W.vq) { const q = W.vq[n]; if (q.s === 1 || q.s === 2) out.push(Object.assign({ head: `${Q.villages[n].name}: ${N3.LOOKS[q.look].name}` }, this.goal(world, +n))); }
+    for (let L = 0; L < 5; L++) if (W.pieces[L] >= 3 && !W.digOpen[L]) { const d = Q.digs.find((o) => o.land === L); if (d) out.push({ head: `Treasure map of the ${QUEST.lands[L].name}`, text: 'Dig where the X is marked.', at: { x: d.x, y: d.y } }); }
+    return out;
+  },
+  show(world, g) { if (g && g.text) this.tip('goal', g.text, 3600, 0); },
+  nearestShrine(world, land) {
+    const h = Ninja.hero(world), Q = world.map.quest; let best = null, bd = 1e9;
+    Q.shrines.forEach((s, n) => { if (s.land !== land || world.quest.shrines[n]) return; const d = Math.hypot(s.x - h.x, s.y - h.y); if (d < bd) { bd = d; best = s; } });
+    return best;
+  },
+  nearestLair(world, land) {
+    const h = Ninja.hero(world), Q = world.map.quest; let best = null, bd = 1e9;
+    Q.lairs.forEach((L, n) => { if (L.land !== land || L.den || world.quest.lairs[n].cleared) return; const d = Math.hypot(L.x - h.x, L.y - h.y); if (d < bd) { bd = d; best = L; } });
+    return best ? { x: best.x, y: best.y } : null;
+  },
+
+  /* ---------------------------------------------------------------- chapters and the great beasts */
+  chapterCard(world) {
+    const C = QSTORY.chapters[world.quest.ch];
+    if (C && typeof QuestUI !== 'undefined') QuestUI.bigCard(`Chapter ${world.quest.ch}`, C.name);
+    setTimeout(() => { if (Game.world === world) this.show(world, this.chapterGoal(world)); }, 3000);
+  },
+  endChapter(world, ch) {
+    const W = world.quest, N = world.ninja, Q = world.map.quest;
+    const scenes = {
+      1: [
+        ['elder', `You lit the shrine and broke three lairs. Well done, ${N.name}.`],
+        ['elder', 'But the Mask is not idle. In the Misty Swamp, a giant bog slime he calls the Mire Mother has made her den. She feeds the swamp with slimes.'],
+        ['elder', `And you will not go alone. ${N3.LOOKS[W.assign.ch1].name} trained with me for years. Take them with you.`],
+        ['hero', 'Thank you, Master. To the swamp, then.'],
+      ],
+      2: [
+        ['mask', 'My Mire Mother\u2026 melted like snow. You are more trouble than you look, little ninja.'],
+        ['mask', 'Let us see how you like the Red Canyon. Redfang has not eaten in a week.'],
+      ],
+      3: [
+        ['mask', 'Redfang, beaten? No matter. The Rime Giant sleeps in the Snowy Peaks. Wake him, if you dare.'],
+      ],
+      4: [
+        ['mask', 'The Giant has fallen\u2026 Then come to the Shadow Lands, and meet my own Shade.'],
+      ],
+      5: [
+        ['mask', 'Impossible! My Shade, broken by children!'],
+        ['hero', 'It is over, Mask. Take off that mask and face us.'],
+        ['mask', 'Over? This was only the beginning. Come and find me in my tower\u2026 if you can!'],
+        ['elder', `He has fled, ${N.name}. But the five lands are free again, thanks to you and your friends.`],
+      ],
+    };
+    const freed = ch >= 2 && ch <= 4 ? W.assign.warden[ch] || [] : ch === 1 ? [W.assign.ch1] : [];
+    const lines = scenes[ch].slice();
+    for (const look of ch >= 2 ? freed : []) lines.push(['npc' + look, `I was trapped in that den! Thank you. I am ${N3.LOOKS[look].name}. Let me fight with you.`]);
+    const who = {};
+    for (const look of freed) who['npc' + look] = { name: N3.LOOKS[look].name, look };
+    this.talk(world, lines, who, () => {
+      W.ch = ch + 1;
+      Party.gainXp(world, 300 * ch);
+      Party.coins(world, 150 * ch);
+      freed.forEach((look, k) => setTimeout(() => { if (Game.world === world) this.join(world, look, null); }, k * 2200));
+      setTimeout(() => {
+        if (Game.world !== world) return;
+        if (ch >= 2) { const id = Quest.pickScroll(world, true); if (id) Quest.learn(world, id, 'A great scroll lay in the beast\u2019s den.'); }
+        if (W.ch <= 5) this.chapterCard(world);
+        else if (typeof QuestUI !== 'undefined') QuestUI.placeCard('The End\u2026 for now', 'The Hollow Mask has fled to his tower. The story continues in the next update.');
+      }, freed.length * 2200 + 400);
+      Quest.save(world);
+    });
+  },
+  /** Near the den of this chapter's beast: it rises, with a few of its brood. */
+  wakeWarden(world, n) {
+    const W = world.quest, Q = world.map.quest, L = Q.lairs[n], C = QSTORY.chapters[W.ch];
+    if (!C || !C.warden || W.wardenId >= 0) return;
+    const def = C.warden, at = { x: L.x, y: L.y, land: L.land, lvl: L.lvl };
+    const u = Quest.spawn(world, def.type, at, { warden: W.ch, wname: def.name, scale: (CONFIG.units[def.type].scale || 1) * def.scale });
+    if (!u) return;
+    u.hp = u.maxHp = Math.round(u.maxHp * def.hp); u.atkMul *= def.dmg;
+    u.radius = CONFIG.units[def.type].radius * Math.min(2, def.scale);
+    W.wardenId = u.id;
+    W.escort = def.escort.map((t) => Quest.spawn(world, t, at, { lair: undefined })).filter(Boolean).map((e) => e.id);
+    world.ninja.fx.push({ kind: 'rise', x: L.x, y: L.y, t: 0, life: 1.2, big: 3 });
+    Sound.play('horn');
+    if (!W.seenWarden[W.ch]) {
+      W.seenWarden[W.ch] = true;
+      const say = {
+        2: 'Here she is: my Mire Mother. Swallow them whole, my dear!',
+        3: 'Redfang! Fresh meat has come to your canyon!',
+        4: 'Wake, Rime Giant! Freeze these pests where they stand!',
+        5: 'My Shade, made of my own darkness. You cannot win here, little ninja.',
+      };
+      setTimeout(() => { if (Game.world === world) this.talk(world, [['mask', say[W.ch]]], null); }, 500);
+    }
+  },
+  wardenStep(world, hero) {
+    const W = world.quest, Q = world.map.quest, C = QSTORY.chapters[W.ch];
+    if (!C || !C.warden) return;
+    const n = Q.dens[C.land], L = Q.lairs[n]; if (!L) return;
+    const d = Math.hypot(L.x - hero.x, L.y - hero.y);
+    if (W.wardenId < 0) { if (d < 17 && hero.down <= 0) this.wakeWarden(world, n); return; }
+    const u = world.entities[W.wardenId];
+    // walked away, or the whole team fell: the beast goes back to sleep, healed
+    if (!u || u.gone || ((d > 50 || hero.down > 0) && u.alive)) {
+      if (u && u.alive) Quest.vanish(world, u);
+      for (const id of W.escort) { const e = world.entities[id]; if (e && e.alive) Quest.vanish(world, e); }
+      W.wardenId = -1; W.escort = [];
+    }
+  },
+
+  /* ---------------------------------------------------------------- every few ticks */
+  step(world, hero) {
+    if (world.tick % 4) return;
+    const W = world.quest, Q = world.map.quest;
+    if (!hero || hero.down > 0 || NinjaTalk.open()) return;
+    // guards left far behind go back into the ground (and wait there for your return)
+    if (world.tick % 100 === 0) for (const u of world.units) {
+      if (!u.guard || u.owner !== 1 || !u.alive || Math.hypot(u.x - hero.x, u.y - hero.y) < 70) continue;
+      Quest.vanish(world, u); delete W.guards[u.guard];
+    }
+    this.wardenStep(world, hero);
+    // someone to talk to
+    for (const id of W.npcs) {
+      const u = world.entities[id]; if (!u || !u.alive) continue;
+      if (Math.abs(u.x - hero.x) > 3 || Math.abs(u.y - hero.y) > 3) continue;
+      if (Math.hypot(u.x - hero.x, u.y - hero.y) < QSTORY.talkR && !Quest.foesNear(world, hero, 8)) {
+        const m = this.mark(world, u);
+        if (m === '!' || m === '?') { this.meet(world, u); return; }
+        if (m === '\u2026') this.meet(world, u);
+      }
+    }
+    // lost things at the ruins
+    for (const n in W.vq) {
+      const q = W.vq[n]; if (q.s !== 1 || q.k !== 'find') continue;
+      const r = Q.ruins[n], d = Math.hypot(r.x - hero.x, r.y - hero.y);
+      if (d < 15 && !W.guards['r' + n]) {
+        W.guards['r' + n] = 1;
+        const v = Q.villages[n], land = QUEST.lands[v.land], at = { x: r.x, y: r.y, land: v.land, lvl: land.lvl };
+        for (let k = 0; k < 2 + land.lvl; k++) Quest.spawn(world, k === 0 ? land.big[0] : land.mons[k % land.mons.length], at, { guard: 'r' + n });
+      }
+      if (d < 2.6) {
+        if (Quest.foesNear(world, hero, 7)) this.tip('ruin', 'Beat the monsters guarding the ruins first.');
+        else {
+          q.s = 2;
+          Sound.play('scroll');
+          if (typeof NinjaUI !== 'undefined') NinjaUI.banner(`Found ${q.item}!`, `Take it back to ${Q.villages[n].name}`);
+          Quest.save(world);
+        }
+      }
+    }
+    this.treasureStep(world, hero);
+  },
+
+  /* ---------------------------------------------------------------- treasure */
+  treasureStep(world, hero) {
+    const W = world.quest, Q = world.map.quest, hx = hero.x, hy = hero.y;
+    // plain chests
+    for (const c of Q.chests) {
+      if (Math.abs(c.x - hx) > 2.2 || Math.abs(c.y - hy) > 2.2 || W.opened[c.id]) continue;
+      if (Math.hypot(c.x - hx, c.y - hy) > 1.9) continue;
+      if (Quest.foesNear(world, hero, 6)) { this.tip('chest', 'Beat the monsters nearby before you open the chest.'); continue; }
+      this.openChest(world, c);
+    }
+    // golden chests and their torches
+    for (const g of Q.golds) {
+      if (Math.abs(g.x - hx) > 16 || Math.abs(g.y - hy) > 16 || W.goldOpen[g.id] === 2) continue;
+      const lit = W.torches[g.id] || (W.torches[g.id] = [0, 0, 0, 0]);
+      if (!W.goldOpen[g.id]) {
+        g.torches.forEach((t, q) => {
+          if (Math.hypot(t.x - hx, t.y - hy) > 1.9) return;
+          if (lit[q] > world.tick) return;
+          const first = !lit.some((v) => v > world.tick);
+          lit[q] = world.tick + 20 * TPS;
+          Sound.play('fireball', 0.6);
+          if (first && !W.guards['g' + g.id]) {
+            W.guards['g' + g.id] = 1;
+            const land = QUEST.lands[g.land], at = { x: g.x, y: g.y, land: g.land, lvl: land.lvl };
+            for (let k = 0; k < 3 + land.lvl; k++) Quest.spawn(world, k === 0 ? land.big[0] : land.mons[k % land.mons.length], at, { guard: 'g' + g.id });
+            this.tip('torch1', 'Guardians wake! Light all four torches before the first one burns out.', 3600, 0);
+          } else this.tip('torchN', `Torch lit (${lit.filter((v) => v > world.tick).length}/4). Hurry, it burns for 20 seconds.`, 2000, 0);
+          if (lit.every((v) => v > world.tick)) {
+            W.goldOpen[g.id] = 1;
+            Sound.play('seal');
+            world.ninja.fx.push({ kind: 'flare', x: g.x, y: g.y, t: 0, life: 1.2, r: 3, color: '#ffe08a' });
+            if (typeof NinjaUI !== 'undefined') NinjaUI.banner('The seal breaks!', 'Open the golden chest');
+            Quest.save(world);
+          }
+        });
+        if (Math.hypot(g.x - hx, g.y - hy) < 2.4) this.tip('gold', 'A golden chest, sealed. Light the four stone torches around it at the same time.', 3600, 20);
+      } else if (Math.hypot(g.x - hx, g.y - hy) < 1.9) {
+        if (Quest.foesNear(world, hero, 6)) this.tip('chest', 'Beat the monsters nearby before you open the chest.');
+        else this.openGold(world, g);
+      }
+    }
+    // the X of a finished treasure map
+    for (const d of Q.digs) {
+      if (W.pieces[d.land] < 3 || W.digOpen[d.land]) continue;
+      if (Math.hypot(d.x - hx, d.y - hy) > 1.8) { if (W.digAt === d.land) { W.digT = 0; W.digAt = -1; } continue; }
+      if (Quest.foesNear(world, hero, 8)) { this.tip('dig', 'Monsters are too close to dig.'); W.digT = 0; continue; }
+      W.digAt = d.land; W.digT += 4 * DT;
+      Sound.play('mine', 0.5);
+      this.tip('digging', `Digging\u2026 ${Math.min(100, Math.round((W.digT / 2) * 100))}%`, 600, 0);
+      if (W.digT >= 2) { W.digT = 0; W.digAt = -1; this.dig(world, d); }
+    }
+  },
+  openChest(world, c) {
+    const W = world.quest, N = world.ninja, lvl = QUEST.lands[c.land].lvl;
+    W.opened[c.id] = 1;
+    const r = hash2(c.id, W.day, 5), coins = Math.round((10 + hash2(c.id, 3, 6) * 20) * lvl);
+    Party.coins(world, coins, c);
+    Party.gainXp(world, 5 * lvl);
+    Sound.play('trade');
+    N.fx.push({ kind: 'flare', x: c.x, y: c.y, t: 0, life: 0.6, r: 1.2, color: '#ffd23a' });
+    let extra = '';
+    if (c.piece >= 0) {
+      W.pieces[c.piece]++;
+      if (W.pieces[c.piece] >= 3) {
+        if (typeof NinjaUI !== 'undefined') NinjaUI.banner('Treasure map complete!', `An X is marked in the ${QUEST.lands[c.piece].name}. Look on your map.`);
+        Sound.play('fanfare');
+      } else extra = ` and a piece of a treasure map (${W.pieces[c.piece]}/3)`;
+    } else if (r < 0.25) {
+      if (W.tea < W.teaCap) { W.tea++; extra = ' and a pot of healing tea'; } else Party.coins(world, 20 * lvl);
+    } else if (r < 0.33) {
+      const id = Quest.pickScroll(world, false);
+      if (id) setTimeout(() => { if (Game.world === world) Quest.learn(world, id, 'The chest held an old scroll.'); }, 900);
+    }
+    this.tip('opened', `A chest! ${coins} coins${extra}.`, 2600, 0);
+    Quest.save(world);
+  },
+  openGold(world, g) {
+    const W = world.quest, lvl = QUEST.lands[g.land].lvl;
+    W.goldOpen[g.id] = 2;
+    Party.coins(world, 200 * lvl, g);
+    Party.gainXp(world, 60 * lvl);
+    Sound.play('fanfare');
+    world.ninja.fx.push({ kind: 'flare', x: g.x, y: g.y, t: 0, life: 1, r: 2.4, color: '#ffe08a' });
+    const id = Quest.pickScroll(world, true);
+    if (typeof NinjaUI !== 'undefined') NinjaUI.banner('Golden chest!', `${200 * lvl} coins${id ? ' and a golden scroll' : ''}`);
+    if (id) setTimeout(() => { if (Game.world === world) Quest.learn(world, id, 'A golden scroll, sealed for a hundred years.'); }, 1500);
+    else Party.coins(world, 300 * lvl);
+    Quest.save(world);
+  },
+  dig(world, d) {
+    const W = world.quest, lvl = QUEST.lands[d.land].lvl;
+    W.digOpen[d.land] = 1;
+    W.teaCap++; W.tea = W.teaCap;
+    Party.coins(world, 500 * lvl, d);
+    Party.gainXp(world, 150 * lvl);
+    Sound.play('fanfare');
+    world.ninja.fx.push({ kind: 'flare', x: d.x, y: d.y, t: 0, life: 1.2, r: 2.8, color: '#ffe08a' });
+    if (typeof NinjaUI !== 'undefined') NinjaUI.banner('Buried treasure!', `${500 * lvl} coins, and your tea pouch holds ${W.teaCap} now`);
+    const id = Quest.pickScroll(world, true);
+    if (id) setTimeout(() => { if (Game.world === world) Quest.learn(world, id, 'The buried chest held a golden scroll.'); }, 1600);
+    if (W.marker && Math.hypot(W.marker.x - d.x, W.marker.y - d.y) < 4) W.marker = null;
+    Quest.save(world);
+  },
+
+  /* ---------------------------------------------------------------- what happened */
+  killed(world, u) {
+    const W = world.quest, Q = world.map.quest, N = world.map.N;
+    if (u.owner !== 1) return;
+    Party.onKill(world, u);
+    if (u.warden && u.warden === W.ch && u.id === W.wardenId) {
+      W.wardens[QSTORY.chapters[W.ch].land] = true;
+      W.wardenId = -1;
+      if (typeof NinjaUI !== 'undefined') NinjaUI.banner(`${u.wname} is beaten!`, QSTORY.chapters[W.ch].name);
+      const ch = W.ch;
+      setTimeout(() => { if (Game.world === world) this.endChapter(world, ch); }, 1800);
+      return;
+    }
+    const L = Q.land[clamp(Math.floor(u.y), 0, N - 1) * N + clamp(Math.floor(u.x), 0, N - 1)];
+    for (const n in W.vq) {
+      const q = W.vq[n]; if (q.s !== 1 || q.k !== 'hunt' || Q.villages[n].land !== L) continue;
+      q.got++;
+      if (q.got >= q.need) { q.s = 2; if (typeof NinjaUI !== 'undefined') NinjaUI.banner('Task done!', `Go back to ${Q.villages[n].name}`); }
+    }
+  },
+  clearedLair(world, n) {
+    const W = world.quest, Q = world.map.quest, L = Q.lairs[n], lvl = L.lvl;
+    Party.gainXp(world, 30 * lvl);
+    Party.coins(world, 25 * lvl, L);
+    if (W.ch === 1 && L.land === 0 && W.c1.lairs < 3) { W.c1.lairs++; setTimeout(() => { if (Game.world === world) this.show(world, this.chapterGoal(world)); }, 2400); }
+    for (const k in W.vq) { const q = W.vq[k]; if (q.s === 1 && q.k === 'lair' && q.lair === n) { q.s = 2; setTimeout(() => { if (Game.world === world && typeof NinjaUI !== 'undefined') NinjaUI.banner('Task done!', `Go back to ${Q.villages[k].name}`); }, 2600); } }
+  },
+
+  /* ---------------------------------------------------------------- saving */
+  save(world, d) {
+    const W = world.quest;
+    const keys = (o) => Object.keys(o).filter((k) => o[k]).map(Number);
+    d.party = { lvl: W.lvl, xp: W.xp, coins: W.coins, tea: W.tea, teaCap: W.teaCap, sword: W.sword, armour: W.armour, unlocked: W.unlocked, team: W.team, lead: world.ninja.look };
+    d.story = {
+      ch: W.ch, c1: W.c1, wardens: W.wardens, seen: W.seenWarden,
+      vq: Object.keys(W.vq).map((n) => [+n, W.vq[n].s, W.vq[n].got]),
+      opened: keys(W.opened), gold: Object.keys(W.goldOpen).map((k) => [+k, W.goldOpen[k]]), pieces: W.pieces, dug: keys(W.digOpen),
+    };
+  },
+  apply(world, d) {
+    const W = world.quest, N = world.ninja;
+    const P = d.party, S = d.story;
+    if (S) {
+      W.ch = clamp(S.ch | 0 || 1, 1, 6); W.c1 = { lairs: (S.c1 && S.c1.lairs) | 0 };
+      if (Array.isArray(S.wardens)) W.wardens = W.wardens.map((b, k) => !!S.wardens[k]);
+      W.seenWarden = S.seen || {};
+      for (const [n, s, got] of S.vq || []) if (W.vq[n]) { W.vq[n].s = clamp(s | 0, 0, 3); W.vq[n].got = got | 0; }
+      for (const k of S.opened || []) W.opened[k] = 1;
+      for (const [k, v] of S.gold || []) W.goldOpen[k] = v;
+      if (Array.isArray(S.pieces)) W.pieces = W.pieces.map((v, k) => clamp(S.pieces[k] | 0, 0, 3));
+      for (const k of S.dug || []) W.digOpen[k] = 1;
+    }
+    if (P) {
+      Object.assign(W, { lvl: clamp(P.lvl | 0 || 1, 1, QLEVEL.cap), xp: Math.max(0, P.xp | 0), coins: Math.max(0, P.coins | 0), sword: clamp(P.sword | 0, 0, QSHOP.sword.length), armour: clamp(P.armour | 0, 0, QSHOP.armour.length) });
+      W.teaCap = Math.max(QSHOP.teaMax, P.teaCap | 0); W.tea = clamp(P.tea | 0, 0, W.teaCap);
+      W.unlocked = Array.from(new Set([N.look].concat((P.unlocked || []).filter((k) => k >= 0 && k < 20))));
+      // the ninja you were playing as when you saved leads again
+      if (P.lead !== undefined && P.lead !== N.look && W.unlocked.includes(P.lead)) {
+        const h = Ninja.hero(world);
+        h.look = P.lead; h.variant = P.lead ? `L${P.lead}` : '';
+        N.look = P.lead; N.base = h.variant; N.name = N3.LOOKS[P.lead].name;
+      }
+      Party.refresh(world);
+      const hp = clamp(d.hp | 0, 1, Ninja.hero(world).maxHp); Ninja.hero(world).hp = hp;
+      N.ki = clamp(d.ki | 0, 0, CONFIG.ninja.kiMax);
+      Party.setTeam(world, (P.team || []).filter((k) => W.unlocked.includes(k)));
+    }
+    this.people(world);
+  },
+};
+{
+  const clear = Quest.clearLair, wake = Quest.wakeLair, shrine = Quest.touchShrine, killed = Quest.killed;
+  Quest.clearLair = function (world, n) { clear.call(this, world, n); Story.clearedLair(world, n); };
+  // a beast's den stays quiet until you have beaten its beast
+  Quest.wakeLair = function (world, n) { const L = world.map.quest.lairs[n]; if (L.den && !world.quest.wardens[L.den]) return; wake.call(this, world, n); };
+  Quest.touchShrine = function (world, n) {
+    const first = !world.quest.shrines[n];
+    shrine.call(this, world, n);
+    if (first) {
+      Party.gainXp(world, 25 * QUEST.lands[world.map.quest.shrines[n].land].lvl);
+      if (world.quest.ch === 1) setTimeout(() => { if (Game.world === world) Story.show(world, Story.chapterGoal(world)); }, 3600);
+    }
+  };
+  Quest.killed = function (world, u) { killed.call(this, world, u); Story.killed(world, u); };
+  Quest.ext.push({ init: (w) => Story.init(w), step: (w, h) => Story.step(w, h), save: (w, d) => Story.save(w, d), apply: (w, d) => Story.apply(w, d) });
 }
 /* ========================== RENDERER · ART =========================== */
 /* Everything is drawn in code once, at start-up, onto offscreen canvases.
@@ -14545,7 +15599,7 @@ const Art = {
       case KIND.STONE: return this.stone[e.variant % 3];
       case KIND.BERRY: return this.bushes[e.variant % 3];
       case KIND.FISH: return this.fish;
-      case KIND.QUEST: return QuestDraw.shrineSprite(e);
+      case KIND.QUEST: return QuestDraw.sprite(e);
       default: return BuildArt.spriteFor(e, world);
     }
   },
@@ -20042,8 +21096,8 @@ const NinjaDraw = (() => {
     const P = { kind: 'ninja', variant, scale: 1, anim: 'idle', frame: 0, dir: idx(ang, 16) };
     const set = (anim, frame, dirs) => { P.anim = anim; P.frame = frame; P.dir = idx(ang, dirs); };
     if (u.down > 0 || u.state === 'dying' || u.state === 'corpse') {
-      const t = u.down > 0 ? CONFIG.ninja.respawnSeconds - u.down : u.at;
-      set('death', Math.min(2, Math.floor((t / 0.5) * 3)), 8);
+      const t = u.down > 0 ? (u.downMax || CONFIG.ninja.respawnSeconds) - u.down : u.at;
+      set('death', clamp(Math.floor((t / 0.5) * 3), 0, 2), 8);
       return P;
     }
     if (a) {
@@ -20113,10 +21167,10 @@ const NinjaDraw = (() => {
     const sh = UnitArt.shadow, big = N3.shadowOf(P.kind) * P.scale * (1 - Math.min(0.45, lh / 90));
     if (u.state !== 'corpse') { ctx.globalAlpha = alpha * (u.state === 'dying' ? 0.6 : 1) * (1 - Math.min(0.4, lh / 100)); ctx.drawImage(sh.c, sx - sh.ox * big + 2, gy - sh.oy * big + 1, sh.c.width * big, sh.c.height * big); ctx.globalAlpha = 1; }
     if (lh > 0 && u.alive) glow(ctx, sx, sy - 16, 34, 'rgba(90,255,230,0.55)', Math.min(1, lh / 12));
-    if (u.type === 'ninja' && u.down <= 0) {
+    if (u.type === 'ninja' && u.down <= 0 && !u.npc) {
       ctx.beginPath(); ctx.ellipse(sx, sy, 13, 6.5, 0, 0, TAU);
       ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,214,90,0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.strokeStyle = w.ninja && u.id !== w.ninja.hero ? 'rgba(120,205,255,0.85)' : 'rgba(255,214,90,0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
     }
     // the Spirit Colossus stands round Ren, moving as he moves
     if (u.colossus > 0) {
@@ -20426,6 +21480,7 @@ const NinjaDraw = (() => {
       }
     }
     for (const f of N.fx) this.fx(ctx, w, f, t);
+    if (w.quest && NinjaDraw.questMarks) NinjaDraw.questMarks(ctx, w, t);
     // floating numbers
     ctx.textAlign = 'center';
     for (const n of N.nums) {
@@ -20434,11 +21489,11 @@ const NinjaDraw = (() => {
       ctx.font = `bold ${n.big ? 15 : 11}px system-ui, sans-serif`;
       const yy = Y - 44 - k * 22, xx = X + (n.seed - 0.5) * 16;
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,10,4,0.85)'; ctx.strokeText(String(n.v), xx, yy);
-      ctx.fillStyle = n.hero ? '#ff6a50' : n.big ? '#ffd84a' : '#ffffff'; ctx.fillText(String(n.v), xx, yy);
+      ctx.fillStyle = n.coin ? '#ffd23a' : n.xp ? '#9fe8ff' : n.hero ? '#ff6a50' : n.big ? '#ffd84a' : '#ffffff'; ctx.fillText(String(n.v), xx, yy);
     }
     ctx.globalAlpha = 1;
     // the ninja shouting the art's name
-    const h = Ninja.hero(w);
+    const h = N.say && N.say.u !== undefined ? w.entities[N.say.u] : Ninja.hero(w);   // a partner can shout too
     if (N.say && h && h.sx !== undefined) NinjaCall.draw(ctx, w, h.sx, h.sy);
   };
   /** Quick effects: blows, bursts, puffs. */
@@ -20629,7 +21684,91 @@ const QuestDraw = (() => {
     const W = Game.world && Game.world.quest;
     return W && W.shrines[e.shrine] ? sprites.lit : sprites.dark;
   };
+  /* ---------------------------------------------------------------- treasure */
+  let tSprites = null;
+  /** A wooden chest with iron bands (open: lid thrown back, empty inside); golden chests shine. */
+  function makeChest(gold, open) {
+    const W = 56, H = 56, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d'), bx = (W / 2) * S, by = (H - 8) * S;
+    const wood = gold ? ['#e8c25a', '#b8862a', '#7a5414'] : ['#a86a3a', '#7c4a24', '#4e2c14'], band = gold ? '#fff0b0' : '#3a3a40';
+    g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(bx + 2 * S, by + 1 * S, 21 * S, 8 * S, 0, 0, TAU); g.fill();
+    // iso box: left face, right face, top
+    const L = [bx - 18 * S, by - 4 * S], R = [bx + 18 * S, by - 4 * S], F = [bx, by + 5 * S], hgt = 14 * S;
+    const face = (a, b, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0], b[1] - hgt); g.lineTo(a[0], a[1] - hgt); g.closePath(); g.fill(); };
+    face(L, F, wood[1]); face(F, R, wood[2]);
+    // bands
+    g.strokeStyle = band; g.lineWidth = 2 * S;
+    for (const t of [0.22, 0.78]) {
+      g.beginPath(); g.moveTo(L[0] + (F[0] - L[0]) * t, L[1] + (F[1] - L[1]) * t); g.lineTo(L[0] + (F[0] - L[0]) * t, L[1] + (F[1] - L[1]) * t - hgt); g.stroke();
+      g.beginPath(); g.moveTo(F[0] + (R[0] - F[0]) * t, F[1] + (R[1] - F[1]) * t); g.lineTo(F[0] + (R[0] - F[0]) * t, F[1] + (R[1] - F[1]) * t - hgt); g.stroke();
+    }
+    const B = [bx, by - 13 * S];
+    if (!open) {
+      // the lid: a raised top with its own lip
+      const lh = 6 * S, up = (p) => [p[0], p[1] - hgt - lh];
+      const lip = (a2, b2, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(a2[0], a2[1] - hgt); g.lineTo(b2[0], b2[1] - hgt); g.lineTo(b2[0], b2[1] - hgt - lh); g.lineTo(a2[0], a2[1] - hgt - lh); g.closePath(); g.fill(); };
+      lip(L, F, wood[0]); lip(F, R, wood[1]);
+      const tl = up(L), tf = up(F), tr = up(R), tb = up(B);
+      g.fillStyle = wood[0]; g.beginPath(); g.moveTo(tl[0], tl[1]); g.lineTo(tf[0], tf[1]); g.lineTo(tr[0], tr[1]); g.lineTo(tb[0], tb[1]); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); g.moveTo(tl[0], tl[1]); g.lineTo(tf[0], tf[1]); g.lineTo(tb[0], tb[1]); g.closePath(); g.fill();
+      g.strokeStyle = band; g.lineWidth = 2 * S;
+      for (const t of [0.22, 0.78]) { const p1 = [tl[0] + (tf[0] - tl[0]) * t, tl[1] + (tf[1] - tl[1]) * t], p2 = [tb[0] + (tr[0] - tb[0]) * t, tb[1] + (tr[1] - tb[1]) * t]; g.beginPath(); g.moveTo(p1[0], p1[1] + lh); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); }
+      // lock
+      g.fillStyle = gold ? '#fffbe0' : '#c9b26a'; g.fillRect(F[0] - 2.5 * S, F[1] - hgt - 2 * S, 5 * S, 6 * S);
+      g.fillStyle = '#2a2018'; g.fillRect(F[0] - 0.8 * S, F[1] - hgt + 0.5 * S, 1.6 * S, 2.4 * S);
+    } else {
+      // dark inside and a lid tipped back
+      g.fillStyle = '#1e140c';
+      g.beginPath(); g.moveTo(L[0], L[1] - hgt); g.lineTo(F[0], F[1] - hgt); g.lineTo(R[0], R[1] - hgt); g.lineTo(B[0], B[1] - hgt); g.closePath(); g.fill();
+      g.fillStyle = wood[1];
+      g.beginPath(); g.moveTo(L[0], L[1] - hgt); g.lineTo(B[0], B[1] - hgt); g.lineTo(B[0] + 2 * S, B[1] - hgt - 16 * S); g.lineTo(L[0] + 2 * S, L[1] - hgt - 16 * S); g.closePath(); g.fill();
+      g.fillStyle = wood[0];
+      g.beginPath(); g.moveTo(B[0], B[1] - hgt); g.lineTo(R[0], R[1] - hgt); g.lineTo(R[0] + 2 * S, R[1] - hgt - 16 * S); g.lineTo(B[0] + 2 * S, B[1] - hgt - 16 * S); g.closePath(); g.fill();
+    }
+    return sprite(c, bx, by, S, { hit: [-20, -36, 20, 6] });
+  }
+  /** A squat stone brazier: cold and grey, or burning with a tall flame (drawn live). */
+  function makeTorch() {
+    const W = 40, H = 60, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d'), bx = (W / 2) * S, by = (H - 6) * S;
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(bx + 2 * S, by, 13 * S, 5 * S, 0, 0, TAU); g.fill();
+    const gr = g.createLinearGradient(bx - 7 * S, 0, bx + 7 * S, 0); gr.addColorStop(0, '#a9a294'); gr.addColorStop(1, '#5a554c');
+    g.fillStyle = gr; g.fillRect(bx - 5 * S, by - 24 * S, 10 * S, 24 * S);
+    g.fillStyle = '#7d776b'; g.beginPath(); g.ellipse(bx, by, 9 * S, 3.5 * S, 0, 0, TAU); g.fill();
+    g.fillStyle = gr; g.beginPath(); g.moveTo(bx - 12 * S, by - 30 * S); g.lineTo(bx + 12 * S, by - 30 * S); g.lineTo(bx + 7 * S, by - 23 * S); g.lineTo(bx - 7 * S, by - 23 * S); g.closePath(); g.fill();
+    g.fillStyle = '#cfc8ba'; g.beginPath(); g.ellipse(bx, by - 30 * S, 12 * S, 4 * S, 0, 0, TAU); g.fill();
+    g.fillStyle = '#2a2622'; g.beginPath(); g.ellipse(bx, by - 30 * S, 9 * S, 2.8 * S, 0, 0, TAU); g.fill();
+    return sprite(c, bx, by, S, { hit: [-13, -40, 13, 5], top: 30 });
+  }
+  /** Fallen stones and a broken arch: the old ruins where lost things lie. */
+  function makeRuin() {
+    const W = 110, H = 80, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d'), bx = (W / 2) * S, by = (H - 14) * S;
+    const block = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(bx + x * S, by + y * S, w * S, h * S); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(bx + x * S, by + y * S, w * S, 1.5 * S); };
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(bx, by + 4 * S, 46 * S, 14 * S, 0, 0, TAU); g.fill();
+    block(-34, -40, 10, 40, '#8d8676'); block(-34, -46, 30, 8, '#9d9686'); block(-10, -24, 9, 24, '#7d776b');
+    block(14, -8, 16, 8, '#8d8676'); block(24, -14, 12, 8, '#7d776b'); block(-44, -6, 12, 6, '#7d776b'); block(0, 2, 10, 5, '#9d9686');
+    g.fillStyle = 'rgba(70,100,40,0.6)';
+    for (let k = 0; k < 18; k++) { const a = hash2(k, 4, 9); g.beginPath(); g.arc(bx + (a * 80 - 40) * S, by + (hash2(k, 5, 9) * 10 - 4) * S, (1.2 + hash2(k, 6, 9) * 2) * S, 0, TAU); g.fill(); }
+    return sprite(c, bx, by, S, { hit: [-44, -50, 40, 8] });
+  }
+  D.sprite = function (e) {
+    if (e.type === 'shrine') return D.shrineSprite(e);
+    if (!tSprites) tSprites = { chest: makeChest(false, false), chestOpen: makeChest(false, true), gold: makeChest(true, false), goldOpen: makeChest(true, true), torch: makeTorch(), ruin: makeRuin() };
+    const W = Game.world && Game.world.quest;
+    if (e.type === 'chest') return W && W.opened && W.opened[e.qid] ? tSprites.chestOpen : tSprites.chest;
+    if (e.type === 'gold') return W && W.goldOpen && W.goldOpen[e.qid] ? tSprites.goldOpen : tSprites.gold;
+    if (e.type === 'torch') return tSprites.torch;
+    if (e.type === 'dig') return tSprites.chest;
+    return tSprites.ruin;
+  };
+  const flame = (ctx, x, y, s, t, seed, hot) => {
+    const f = 1 + 0.12 * Math.sin(t * 13 + seed) + 0.08 * Math.sin(t * 7.3 + seed * 2);
+    const g = ctx.createRadialGradient(x, y - 6 * s, 0, x, y - 6 * s, 22 * s);
+    g.addColorStop(0, hot ? 'rgba(255,200,90,0.55)' : 'rgba(255,170,60,0.4)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 6 * s, 22 * s, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ff7a1e'; ctx.beginPath(); ctx.moveTo(x - 7 * s, y); ctx.quadraticCurveTo(x - 6 * s, y - 10 * s * f, x, y - 20 * s * f); ctx.quadraticCurveTo(x + 6 * s, y - 10 * s * f, x + 7 * s, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffe07a'; ctx.beginPath(); ctx.moveTo(x - 3.5 * s, y); ctx.quadraticCurveTo(x - 3 * s, y - 6 * s * f, x, y - 12 * s * f); ctx.quadraticCurveTo(x + 3 * s, y - 6 * s * f, x + 3.5 * s, y); ctx.closePath(); ctx.fill();
+  };
   D.entity = function (ctx, e, world, time) {
+    if (e.type !== 'shrine') { D.treasure(ctx, e, world, time || 0); return; }
     const sp = D.shrineSprite(e), s = sp.s, lit = world.quest.shrines[e.shrine];
     ctx.drawImage(sp.c, e.sx - sp.ax / s, e.sy - sp.ay / s, sp.w / s, sp.h / s);
     const t = time || 0;
@@ -20646,6 +21785,29 @@ const QuestDraw = (() => {
     }
   };
 
+  D.treasure = function (ctx, e, world, t) {
+    const W = world.quest, sp = D.sprite(e), s = sp.s;
+    if (e.type === 'dig' && !(W.digOpen && W.digOpen[e.qid])) return;   // a dug-up chest only shows once it is found
+    ctx.drawImage(sp.c, e.sx - sp.ax / s, e.sy - sp.ay / s, sp.w / s, sp.h / s);
+    if (e.type === 'torch') {
+      const lit = W.torches && W.torches[e.qid] && W.torches[e.qid][e.q] > world.tick;
+      if (lit) flame(ctx, e.sx, e.sy - 31, 1, t, e.id, true);
+      else if (!(W.goldOpen && W.goldOpen[e.qid])) {
+        ctx.globalAlpha = 0.3 + 0.2 * Math.sin(t * 2 + e.q);
+        ctx.strokeStyle = '#ffc070'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(e.sx, e.sy, 16, 7, 0, 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    } else if ((e.type === 'gold' && !(W.goldOpen && W.goldOpen[e.qid])) || (e.type === 'chest' && !(W.opened && W.opened[e.qid]))) {
+      // closed chests glint now and then
+      const k = (t * 0.5 + e.id * 0.37) % 1;
+      if (k < 0.12 || e.type === 'gold') {
+        const a = e.type === 'gold' ? 0.35 + 0.25 * Math.sin(t * 3 + e.id) : 1 - k / 0.12;
+        const g = ctx.createRadialGradient(e.sx, e.sy - 20, 0, e.sx, e.sy - 20, 24);
+        g.addColorStop(0, `rgba(255,236,150,${(a * 0.7).toFixed(3)})`); g.addColorStop(1, 'rgba(255,220,120,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.sx, e.sy - 20, 24, 0, TAU); ctx.fill();
+      }
+    }
+  };
   /* ---------------------------------------------------------------- night */
   const toScreen = (x, y) => [(x - Camera.x) * Camera.zoom + View.w / 2, (y - Camera.y) * Camera.zoom + View.h / 2];
   /** Darkness over the land with holes of light: the ninja, the village windows, lit shrines and burning arts. */
@@ -20675,6 +21837,11 @@ const QuestDraw = (() => {
       };
       const hero = Ninja.hero(world);
       if (hero) hole(hero.sx, hero.sy - 20, 190, 0.92);
+      for (const p of Party.partners(world)) if (p.alive && p.down <= 0 && p.sx !== undefined) hole(p.sx, p.sy - 20, 120, 0.8);
+      if (W.torches) for (const id in W.torches) {
+        const c = world.map.quest.golds[id];
+        if (c) W.torches[id].forEach((until, q) => { if (until > world.tick) { const t = c.torches[q]; hole((t.x - t.y) * 32, (t.x + t.y) * 16 - world.map.heightAt(t.x, t.y) * 16 - 30, 110, 0.85); } });
+      }
       const x0 = Camera.x - View.w / Camera.zoom, x1 = Camera.x + View.w / Camera.zoom, y0 = Camera.y - View.h / Camera.zoom, y1 = Camera.y + View.h / Camera.zoom;
       for (const b of world.buildings) {
         if (b.dead || b.sx < x0 || b.sx > x1 || b.sy < y0 || b.sy > y1 || b.type === 'farm') continue;
@@ -22689,7 +23856,7 @@ const NinjaUI = {
     // the boss's health
     const boss = N.quest ? QuestUI.boss(w, h) : N.bosses[0];
     this.set('nBoss', 'hidden', !boss);
-    if (boss) { this.set('nBossName', 'text', CONFIG.units[boss.type].name); this.set('nBossFill', '--f', (boss.hp / boss.maxHp).toFixed(3)); }
+    if (boss) { this.set('nBossName', 'text', boss.wname || CONFIG.units[boss.type].name); this.set('nBossFill', '--f', (boss.hp / boss.maxHp).toFixed(3)); }
     // the art buttons: Ki and the time left before each can be used again
     N.slots.forEach((id, k) => {
       const def = NinjaSkills.byId[id], cd = N.cd[id] || 0, b = this.slotsEl[k];
@@ -23056,7 +24223,8 @@ NinjaTalk.scenes.questOpen = (N) => [
   ['elder', '\u2026and to the right, the Shadow Lands, where the Mask waits. Do not go there until you are strong.'],
   ['hero', 'But I know only five arts, Master.'],
   ['elder', 'Then light the old shrines: they keep scrolls of forgotten arts. And if you outlast a Blood Moon, a great art will be yours.'],
-  ['elder', 'Rest in any village to heal. Your journey is kept safe there. Now go, and call every art by its name!'],
+  ['elder', 'Rest in any village to heal. Your journey is kept safe there.'],
+  ['elder', 'But first, show me what you can do here in the valley: light a shrine, break three monster lairs, then come back to me. Now go, and call every art by its name!'],
 ];
 
 const QuestUI = {
@@ -23144,16 +24312,21 @@ const QuestUI = {
     if (Game.questNew && !NinjaTalk.off) {
       setTimeout(() => {
         if (Game.world !== world || Game.state !== 'play') return;
-        if (NinjaTalk.play(world, 'questOpen')) NinjaTalk.done = () => { help(); card(); };
-        else { help(); card(); }
+        const after = () => { help(); card(); setTimeout(() => { if (Game.world === world) Story.chapterCard(world); }, 4600); };
+        if (NinjaTalk.play(world, 'questOpen')) NinjaTalk.done = after;
+        else after();
       }, 600);
     } else {
       UI.msg(Game.questNew ? 'Your journey begins.' : `Welcome back, ${N.name}. Day ${W.day}, ${Quest.dayPart(world).toLowerCase()}.`, 4000);
+      const isNew = Game.questNew;
       setTimeout(card, 400);
+      setTimeout(() => { if (Game.world !== world) return; if (isNew) Story.chapterCard(world); else Story.show(world, Story.chapterGoal(world)); }, 4800);
     }
+    if (typeof QuestUI2 !== 'undefined') QuestUI2.enter(world);
     Game.questNew = false;
   },
   leave() {
+    if (typeof QuestUI2 !== 'undefined') QuestUI2.leave();
     $('hud').classList.remove('quest');
     $('qMapBtn').hidden = true; $('qMini').hidden = true; $('qMap').hidden = true; $('qScroll').hidden = true; $('qArrow').hidden = true;
     $('qCard').classList.remove('show');
@@ -23169,6 +24342,7 @@ const QuestUI = {
     NinjaUI.set('nWaveSub', 'text', sub);
     $('nWave').classList.toggle('blood', !!W.blood.on);
     this.arrow(w, h);
+    if (typeof QuestUI2 !== 'undefined') QuestUI2.update(w, h);
     const now = performance.now();
     if (now - this.miniAt > 200) { this.miniAt = now; this.drawMini(w, h); }
   },
@@ -23205,6 +24379,13 @@ const QuestUI = {
     $('qCardStars').textContent = `Danger ${'\u2605'.repeat(land.lvl)}${'\u2606'.repeat(5 - land.lvl)}`;
     c.classList.remove('show', 'blood'); void c.offsetWidth; c.classList.add('show');
     if (first) Sound.play('horn');
+  },
+  /** A big title in the middle of the screen (a new chapter). */
+  bigCard(big, small) {
+    const c = $('qCard');
+    $('qCardBig').textContent = big; $('qCardSmall').textContent = small; $('qCardStars').textContent = '';
+    c.classList.remove('show', 'blood'); void c.offsetWidth; c.classList.add('show');
+    Sound.play('horn');
   },
   placeCard(big, small, blood) {
     if (blood) {
@@ -23422,6 +24603,7 @@ const QuestUI = {
       g.lineWidth = 5; g.strokeStyle = 'rgba(30,18,6,0.85)'; g.strokeText(land.name, p[0], p[1]);
       g.fillStyle = 'rgba(255,240,200,0.9)'; g.fillText(land.name, p[0], p[1]);
     });
+    if (typeof QuestUI2 !== 'undefined') QuestUI2.mapIcons(g, w, S, s);
     if (W.marker) { const p = this.mapAt(W.marker.x, W.marker.y, S); this.pin(g, p[0], p[1], s * 1.2); }
     // you
     const h = Ninja.hero(w);
@@ -23491,6 +24673,264 @@ const QuestUI = {
     if (r !== true) { NinjaUI.tip(r, 3000); UI.msg(r, 3000); return; }
     this.closeMap();
   },
+};
+/* ============================== NINJA QUEST · TEAM, QUEST LOG AND SHOP SCREENS ============================== */
+/* The level badge and experience bar, coins, the partners' faces (tap one to play as them),
+   healing tea, the goal of the moment, and three panels: the quest log, the team of twenty
+   ninjas, and the village shop. Speech marks float over the village ninjas who have a task. */
+const QuestUI2 = {
+  faces: {}, last: {},
+
+  init() {
+    onTap($('qLogBtn'), () => this.openLog());
+    onTap($('qTeamBtn'), () => this.openTeam());
+    onTap($('qShopBtn'), () => this.openShop());
+    onTap($('qGoal'), () => this.openLog());
+    onTap($('qTea'), () => { const w = Game.world; if (!w || !w.quest) return; const r = Party.drink(w); if (r !== true) NinjaUI.tip(r, 2200); });
+    for (let k = 0; k < 2; k++) onTap($('qMate' + k), () => this.tapMate(k));
+    for (const id of ['qLogClose', 'qTeamClose', 'qShopClose']) onTap($(id), () => this.close());
+  },
+  W() { const w = Game.world; return w && w.quest && w.quest.lvl ? w.quest : null; },
+  face(look) { return NinjaTalk.face(look); },
+  enter(world) {
+    $('qTeam').hidden = false; $('qGoal').hidden = false; $('qLogBtn').hidden = false; $('qTeamBtn').hidden = false;
+    $('qLv').hidden = false; $('qXp').hidden = false; $('qCoins').hidden = false;
+    this.last = {};
+    this.swapped(world, true);
+  },
+  leave() {
+    for (const id of ['qTeam', 'qGoal', 'qLogBtn', 'qTeamBtn', 'qShopBtn', 'qLv', 'qXp', 'qCoins', 'qLog', 'qTeamP', 'qShop']) $(id).hidden = true;
+    Game.resume('panel');
+  },
+  /** After a swap (or loading a journey with another leader): the big portrait, the name and the close-up face. */
+  swapped(world, quiet) {
+    const N = world.ninja, f = this.faces[N.look] || (this.faces[N.look] = { p: N3.portrait(128, N.base), c: N3.portrait(256, N.base) });
+    NinjaUI.portrait = f.p; NinjaUI.cutFace = f.c;
+    const pc = $('nPortrait'), g = pc.getContext('2d');
+    g.clearRect(0, 0, pc.width, pc.height); g.drawImage(f.p, 0, 0, pc.width, pc.height);
+    $('nName').textContent = N.name; $('nDownName').textContent = N.name;
+    this.last = {};
+    if (!quiet) NinjaUI.tip(`You are playing as ${N.name}.`, 1800);
+  },
+  tapMate(k) {
+    const w = Game.world; if (!w || !w.quest) return;
+    const p = Party.partners(w)[k];
+    if (!p) { this.openTeam(); return; }
+    if (p.down > 0) { NinjaUI.tip(`${N3.LOOKS[p.look].name} is down. Back in ${Math.ceil(p.down)} seconds.`, 2000); return; }
+    const h = Ninja.hero(w);
+    if (h && h.act && h.act.lock) return;
+    Party.swap(w, p.id);
+  },
+
+  /* ---------------------------------------------------------------- every few frames */
+  update(w, h) {
+    const W = this.W(); if (!W) return;
+    const set = (id, prop, v) => NinjaUI.set(id, prop, v);
+    set('qLv', 'text', String(W.lvl));
+    const need = QLEVEL.need(W.lvl);
+    set('qXpFill', '--f', W.lvl >= QLEVEL.cap ? '1' : (W.xp / need).toFixed(3));
+    set('qCoinsN', 'text', String(W.coins));
+    set('qTeaN', 'text', `${W.tea}`);
+    set('qShopBtn', 'hidden', !(W.village >= 0));
+    // the partners' faces
+    const mates = Party.partners(w);
+    for (let k = 0; k < 2; k++) {
+      const p = mates[k], key = p ? `${p.look}` : '-';
+      const b = $('qMate' + k);
+      if (this.last['m' + k] !== key) {
+        this.last['m' + k] = key;
+        const cv = b.querySelector('canvas'), g = cv.getContext('2d');
+        g.clearRect(0, 0, cv.width, cv.height);
+        if (p) { const f = this.face(p.look); if (f) g.drawImage(f, 0, 0, cv.width, cv.height); }
+        b.classList.toggle('empty', !p);
+        b.setAttribute('aria-label', p ? `Play as ${N3.LOOKS[p.look].name}` : 'Choose a partner');
+      }
+      set(`qMateHp${k}`, '--f', p ? (p.down > 0 ? '0' : (p.hp / p.maxHp).toFixed(3)) : '0');
+      const dn = p && p.down > 0 ? String(Math.ceil(p.down)) : '';
+      set(`qMateDn${k}`, 'text', dn);
+    }
+    // the goal of the moment
+    if (!this.goalAt || performance.now() - this.goalAt > 700) {
+      this.goalAt = performance.now();
+      const g = Story.chapterGoal(w);
+      set('qGoalT', 'text', g.text);
+      set('qGoalH', 'text', QSTORY.chapters[W.ch] ? `Chapter ${W.ch} \u00b7 ${QSTORY.chapters[W.ch].name}` : 'To be continued');
+    }
+  },
+
+  /* ---------------------------------------------------------------- panels */
+  open(id) {
+    for (const p of ['qLog', 'qTeamP', 'qShop']) $(p).hidden = p !== id;
+    Game.pause('panel');
+    Ninja.input.mx = Ninja.input.my = 0; Ninja.input.strike = false;
+    Sound.play('open');
+  },
+  close() {
+    for (const p of ['qLog', 'qTeamP', 'qShop']) $(p).hidden = true;
+    Game.resume('panel');
+  },
+  openLog() {
+    const w = Game.world, W = this.W(); if (!W) return;
+    const Q = w.map.quest, list = $('qLogList');
+    list.replaceChildren();
+    for (const g of Story.goals(w)) {
+      const row = document.createElement('div'); row.className = 'qlRow' + (g.main ? ' main' : '');
+      const t = document.createElement('div');
+      t.innerHTML = `<b></b><span></span>`;
+      t.querySelector('b').textContent = g.head; t.querySelector('span').textContent = g.text;
+      row.appendChild(t);
+      if (g.at) {
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Show the way';
+        onTap(b, () => { W.marker = { x: +g.at.x.toFixed(1), y: +g.at.y.toFixed(1) }; this.close(); NinjaUI.tip('Follow the gold arrow.', 2200); });
+        row.appendChild(b);
+      }
+      list.appendChild(row);
+    }
+    const opened = Object.keys(W.opened).length, golds = Object.values(W.goldOpen).filter((v) => v === 2).length;
+    const maps = W.pieces.map((n, L) => `${QUEST.lands[L].name}: ${W.digOpen[L] ? 'dug up' : `${n}/3`}`).join(' \u00b7 ');
+    $('qLogStats').textContent = `Level ${W.lvl} \u00b7 ${W.coins} coins \u00b7 Team: ${W.unlocked.length} of 20 ninjas \u00b7 Chests ${opened}/${Q.chests.length} \u00b7 Golden chests ${golds}/${Q.golds.length} \u00b7 Arts ${w.ninja.known.length}/${NinjaSkills.list.length}`;
+    $('qLogMaps').textContent = `Treasure map pieces \u2014 ${maps}`;
+    this.open('qLog');
+  },
+  /** Where a ninja who has not joined yet can be found. */
+  hint(w, look) {
+    const W = w.quest, Q = w.map.quest, A = W.assign;
+    if (A.ch1 === look) return 'Finish Chapter 1';
+    for (const n in A.vill) if (A.vill[n] === look) return W.villages[n] ? `Waiting in ${Q.villages[n].name}` : `Lives in a village of the ${QUEST.lands[Q.villages[n].land].name}`;
+    for (const ch in A.warden) if (A.warden[ch].includes(look)) return `Trapped in ${QSTORY.chapters[ch].warden.name}\u2019s den`;
+    return 'Somewhere far away';
+  },
+  openTeam() {
+    const w = Game.world, W = this.W(); if (!W) return;
+    const N = w.ninja, list = $('qTeamList');
+    list.replaceChildren();
+    const lead = N.look, near = Quest.foesNear(w, Ninja.hero(w), 12);
+    $('qTeamSub').textContent = near ? 'Monsters are close: you can look, but change your team when it is safe.' : `Choose up to two partners to run with ${N.name}. Tap a face in the corner to play as that partner.`;
+    for (let look = 0; look < 20; look++) {
+      const L = N3.LOOKS[look], R = QROSTER[look], P = QPERK[R.perk], art = NinjaSkills.byId[R.art];
+      const have = W.unlocked.includes(look), inTeam = W.team.includes(look);
+      const card = document.createElement('button');
+      card.className = 'qtCard' + (have ? '' : ' locked') + (look === lead ? ' lead' : inTeam ? ' in' : '');
+      const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+      const f = this.face(look), g = cv.getContext('2d');
+      if (f) g.drawImage(f, 0, 0, 96, 96);
+      if (!have) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,12,30,0.92)'; g.fillRect(0, 0, 96, 96); }
+      card.appendChild(cv);
+      const t = document.createElement('div'); t.className = 'tx';
+      t.innerHTML = '<b></b><span></span><small></small>';
+      t.querySelector('b').textContent = have ? L.name : '???';
+      t.querySelector('span').textContent = have ? `${P.name} \u00b7 ${art ? art.name : ''}` : this.hint(w, look);
+      t.querySelector('small').textContent = look === lead ? 'Leading' : inTeam ? 'In your team' : have ? 'Tap to bring along' : '';
+      card.appendChild(t);
+      if (have && look !== lead) onTap(card, () => {
+        if (Quest.foesNear(w, Ninja.hero(w), 12)) { NinjaUI.tip('Not while monsters are close.', 2000); Sound.play('denied'); return; }
+        let team = W.team.slice();
+        if (team.includes(look)) team = team.filter((k) => k !== look);
+        else { if (team.length >= 2) team.shift(); team.push(look); }
+        Party.setTeam(w, team);
+        Sound.play('select');
+        this.openTeam();
+      });
+      list.appendChild(card);
+    }
+    this.open('qTeamP');
+  },
+  openShop() {
+    const w = Game.world, W = this.W(); if (!W) return;
+    const list = $('qShopList');
+    list.replaceChildren();
+    $('qShopSub').textContent = `${w.map.quest.villages[W.village] ? w.map.quest.villages[W.village].name : 'Village'} shop \u00b7 you have ${W.coins} coins`;
+    const row = (what, title, sub, cost, can) => {
+      const r = document.createElement('div'); r.className = 'qsRow';
+      const t = document.createElement('div'); t.innerHTML = '<b></b><span></span>';
+      t.querySelector('b').textContent = title; t.querySelector('span').textContent = sub;
+      r.appendChild(t);
+      const b = document.createElement('button'); b.className = 'btn gold';
+      b.textContent = cost === null ? 'Sold out' : `Buy \u00b7 ${cost}`;
+      b.disabled = cost === null || !can;
+      onTap(b, () => { const res = Party.buy(w, what); if (res !== true) { NinjaUI.tip(res, 2200); Sound.play('denied'); } this.openShop(); });
+      r.appendChild(b);
+      list.appendChild(r);
+    };
+    const cap = W.teaCap || QSHOP.teaMax;
+    row('tea', `Healing tea (${W.tea}/${cap})`, 'Tap the teapot to drink: half your health back, and some for your partners.', W.tea >= cap ? null : QSHOP.tea, W.coins >= QSHOP.tea);
+    const sc = QSHOP.sword[W.sword], ac = QSHOP.armour[W.armour];
+    row('sword', sc ? QSHOP.swordNames[W.sword + 1] : QSHOP.swordNames[W.sword], sc ? `Your whole team hits ${Math.round(QSHOP.swordStep * 100)}% harder. (Now: ${QSHOP.swordNames[W.sword]})` : 'The finest sword there is.', sc ?? null, sc !== undefined && W.coins >= sc);
+    row('armour', ac ? QSHOP.armourNames[W.armour + 1] : QSHOP.armourNames[W.armour], ac ? `Your whole team takes ${Math.round(QSHOP.armourStep * 100)}% less damage. (Now: ${QSHOP.armourNames[W.armour]})` : 'The finest armour there is.', ac ?? null, ac !== undefined && W.coins >= ac);
+    this.open('qShop');
+  },
+
+  /* ---------------------------------------------------------------- the world map */
+  mapIcons(g, w, S, s) {
+    const W = w.quest, Q = w.map.quest; if (!W.opened) return;
+    const UI1 = QuestUI;
+    for (const c of Q.chests) {
+      if (!Quest.explored(w, c.x, c.y)) continue;
+      const p = UI1.mapAt(c.x, c.y, S), open = W.opened[c.id];
+      g.fillStyle = open ? '#6a6258' : '#e8b440'; g.strokeStyle = '#2a1a08'; g.lineWidth = 1.5;
+      g.fillRect(p[0] - 4 * s, p[1] - 3 * s, 8 * s, 6 * s); g.strokeRect(p[0] - 4 * s, p[1] - 3 * s, 8 * s, 6 * s);
+    }
+    for (const c of Q.golds) {
+      if (!Quest.explored(w, c.x, c.y)) continue;
+      const p = UI1.mapAt(c.x, c.y, S), st = W.goldOpen[c.id] || 0;
+      g.fillStyle = st === 2 ? '#7a7062' : '#ffd84a'; g.strokeStyle = '#3a2408'; g.lineWidth = 2;
+      g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = (k % 2 ? 4 : 9) * s; g.lineTo(p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
+    }
+    for (const d of Q.digs) {
+      if (W.pieces[d.land] < 3 || W.digOpen[d.land]) continue;
+      const p = UI1.mapAt(d.x, d.y, S), r = 9 * s;
+      g.strokeStyle = '#2a0a04'; g.lineWidth = 6 * s; g.beginPath(); g.moveTo(p[0] - r, p[1] - r); g.lineTo(p[0] + r, p[1] + r); g.moveTo(p[0] + r, p[1] - r); g.lineTo(p[0] - r, p[1] + r); g.stroke();
+      g.strokeStyle = '#e02a1a'; g.lineWidth = 3.5 * s; g.stroke();
+    }
+    // the beast's den of this chapter, and village ninjas waiting with a task
+    const C = QSTORY.chapters[W.ch];
+    if (C && C.warden) {
+      const L = Q.lairs[Q.dens[C.land]];
+      if (L) { const p = UI1.mapAt(L.x, L.y, S); g.font = `bold ${Math.round(22 * s)}px Georgia, serif`; g.lineWidth = 4; g.strokeStyle = '#1a0406'; g.strokeText('\u2620', p[0], p[1] - 2); g.fillStyle = '#ff5a4a'; g.fillText('\u2620', p[0], p[1] - 2); }
+    }
+    g.font = `bold ${Math.round(18 * s)}px Georgia, serif`;
+    for (const id of W.npcs) {
+      const u = w.entities[id]; if (!u || !u.alive) continue;
+      const m = Story.mark(w, u); if (!m || m === '\u2026') continue;
+      if (!Quest.explored(w, u.x, u.y)) continue;
+      const p = UI1.mapAt(u.x, u.y, S);
+      g.lineWidth = 4; g.strokeStyle = '#2a1404'; g.strokeText(m, p[0] + 12 * s, p[1] - 16 * s);
+      g.fillStyle = '#ffd84a'; g.fillText(m, p[0] + 12 * s, p[1] - 16 * s);
+    }
+  },
+};
+
+/* ---------------------------------------------------------------- hooks */
+NinjaTalk.scenes.story = () => Story.lines || [];
+{
+  const ppl = NinjaTalk.people;
+  NinjaTalk.people = function (N) { const o = ppl.call(this, N); if (Story.who) Object.assign(o, Story.who); return o; };
+}
+NinjaUI.swapped = function (world) { QuestUI2.swapped(world); };
+/** A gold ! or ? over a village ninja who has something to say, and the dig mark of a finished treasure map. */
+NinjaDraw.questMarks = function (ctx, w, time) {
+  const W = w.quest; if (!W || !W.npcs) return;
+  for (const id of W.npcs) {
+    const u = w.entities[id]; if (!u || !u.alive || u.sx === undefined) continue;
+    const m = Story.mark(w, u); if (!m || m === '\u2026') continue;   // only ! and ? float over people
+    const y = u.sy - 64 + Math.sin(time * 3 + u.id) * 3;
+    ctx.font = 'bold 30px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5; ctx.strokeStyle = '#2a1404'; ctx.strokeText(m, u.sx, y);
+    ctx.fillStyle = '#ffd84a'; ctx.fillText(m, u.sx, y);
+  }
+  const Q = w.map.quest;
+  for (const d of Q.digs) {
+    if (W.pieces[d.land] < 3 || W.digOpen[d.land]) continue;
+    const sx = (d.x - d.y) * 32, sy = (d.x + d.y) * 16 - w.map.heightAt(d.x, d.y) * 16;
+    if (Math.abs(sx - Camera.x) > View.w / Camera.zoom || Math.abs(sy - Camera.y) > View.h / Camera.zoom) continue;
+    ctx.strokeStyle = 'rgba(40,10,4,0.7)'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(sx - 18, sy - 9); ctx.lineTo(sx + 18, sy + 9); ctx.moveTo(sx + 18, sy - 9); ctx.lineTo(sx - 18, sy + 9); ctx.stroke();
+    ctx.strokeStyle = '#d82a1a'; ctx.lineWidth = 5; ctx.stroke();
+    if (W.digAt === d.land && W.digT > 0) {
+      ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(sx, sy - 40, 14, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, W.digT / 2)); ctx.stroke();
+    }
+  }
 };
 /* ================================= AUDIO ================================= */
 /* All sounds are made with Web Audio when they play. iPad Safari only allows sound
@@ -24915,7 +26355,7 @@ const Game = {
     Music.setVolume(this.settings.music / 100);
     Ambience.setVolume(this.settings.nature / 100);
     UI.init();
-    NinjaUI.init(); NinjaVoice.init(); NinjaTalk.init(); QuestUI.init();
+    NinjaUI.init(); NinjaVoice.init(); NinjaTalk.init(); QuestUI.init(); QuestUI2.init();
     Input.init(this.canvas, $('minimap'));
     this.listen();
     $('loadTitle').textContent = 'Preparing the land…';

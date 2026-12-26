@@ -79,7 +79,7 @@ const Game = {
     Music.setVolume(this.settings.music / 100);
     Ambience.setVolume(this.settings.nature / 100);
     UI.init();
-    NinjaUI.init(); NinjaVoice.init(); NinjaTalk.init(); QuestUI.init();
+    NinjaUI.init(); NinjaVoice.init(); NinjaTalk.init(); QuestUI.init(); QuestUI2.init();
     Input.init(this.canvas, $('minimap'));
     this.listen();
     $('loadTitle').textContent = 'Preparing the land…';

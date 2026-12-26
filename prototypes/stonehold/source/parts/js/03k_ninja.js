@@ -139,7 +139,7 @@ const Ninja = {
     let alive = 0, people = 0;
     for (const u of world.units) {
       if (!u.alive) continue;
-      if (u.owner === 1 && CONFIG.units[u.type] && CONFIG.units[u.type].monster) { alive++; if (CONFIG.units[u.type].boss) N.bosses.push(u); }
+      if (u.owner === 1 && CONFIG.units[u.type] && CONFIG.units[u.type].monster) { alive++; if (CONFIG.units[u.type].boss || u.warden) N.bosses.push(u); }
       else if (u.owner === 0 && u.type === 'villager') { people++; if (u.inside < 0) N.vills.push(u); }
     }
     N.alive = alive; N.people = people;
@@ -283,7 +283,7 @@ const Ninja = {
   /** For Ren and the monsters, in place of the usual soldier's thinking. True: nothing more to do this tick. */
   think(world, u) {
     if (!world.ninja) return false;
-    if (u.type === 'ninja') return this.heroThink(world, u);
+    if (u.type === 'ninja') return world.ninja.hero === u.id ? this.heroThink(world, u) : Party.think(world, u);   // partners (Ninja Quest) think for themselves
     if (u.type === 'shade') return NinjaSkills.shadeThink(world, u);
     if (u.type === 'decoy') { u.vx = u.vy = 0; return true; }
     return this.monsterThink(world, u);
@@ -400,7 +400,7 @@ const Ninja = {
       if (m > 0.12) {
         let tx = (I.mx / 32 + I.my / 16) / 2, ty = (I.my / 16 - I.mx / 32) / 2;
         const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
-        const k = m * C.heroSpeed * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * DT;
+        const k = m * C.heroSpeed * (u.spd || 1) * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * DT;
         u.vx += tx * k; u.vy += ty * k;
         if (!a) { u.ang = Math.atan2(ty, tx); Sim.setAnim(u, 'run'); }
         u.runPh = (u.runPh + k / 2.2) % 1;   // one running cycle per 2.2 tiles: long strides at speed
@@ -489,11 +489,11 @@ const Ninja = {
   },
   /** Something hits Ren. Returns true when it has been dealt with here (in place of the usual damage). */
   heroHit(world, from, t, amount, kind) {
-    if (t.down > 0) return true;
+    if (t.down > 0 || t.npc) return true;
     if (t.safe > 0) return true;
     const shielded = NinjaSkills.shield(world, t, from, amount);
     if (shielded <= 0) return true;
-    let dmg = Math.max(1, shielded - Stats.armor(world, t, kind));
+    let dmg = Math.max(1, (shielded - Stats.armor(world, t, kind)) * (t.dmgTaken || 1));
     t.hp -= dmg; t.hurtAt = world.tick;
     if (world === Fog.w) Game.hitFx(world, t, from, kind);
     if (world === Fog.w) { const N = world.ninja; N.nums.push({ x: t.x, y: t.y, v: Math.round(dmg), t: 0, hero: true, seed: Math.random() }); }

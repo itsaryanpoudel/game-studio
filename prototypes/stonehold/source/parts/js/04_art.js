@@ -1303,7 +1303,7 @@ const Art = {
       case KIND.STONE: return this.stone[e.variant % 3];
       case KIND.BERRY: return this.bushes[e.variant % 3];
       case KIND.FISH: return this.fish;
-      case KIND.QUEST: return QuestDraw.shrineSprite(e);
+      case KIND.QUEST: return QuestDraw.sprite(e);
       default: return BuildArt.spriteFor(e, world);
     }
   },

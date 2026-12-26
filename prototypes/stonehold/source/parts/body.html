@@ -103,12 +103,20 @@
   <div id="nHud" hidden>
     <div id="nStat" class="wood">
       <canvas id="nPortrait" width="128" height="128"></canvas>
+      <b id="qLv" hidden aria-label="Level">1</b>
       <div class="bars">
-        <b class="nm" id="nName">Ren</b>
+        <div class="nmRow"><b class="nm" id="nName">Ren</b><span id="qCoins" hidden aria-label="Coins"><i></i><b id="qCoinsN">0</b></span></div>
         <div class="bar hp" id="nHp"><i id="nHpFill"></i><span id="nHpTxt"></span></div>
         <div class="bar ki" id="nKi"><i id="nKiFill"></i><span id="nKiTxt"></span></div>
+        <div class="bar xp" id="qXp" hidden><i id="qXpFill"></i></div>
       </div>
     </div>
+    <div id="qTeam" hidden>
+      <button class="qMate" id="qMate0"><canvas width="96" height="96"></canvas><i class="hp"><i id="qMateHp0"></i></i><b id="qMateDn0"></b></button>
+      <button class="qMate" id="qMate1"><canvas width="96" height="96"></canvas><i class="hp"><i id="qMateHp1"></i></i><b id="qMateDn1"></b></button>
+      <button class="qTea" id="qTea" aria-label="Drink healing tea"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 13h17v4a8 8 0 0 1-8 8h-1a8 8 0 0 1-8-8z" fill="#6aa04a" stroke="#1e2a10" stroke-width="1.6"/><path d="M23 15h2.5a3 3 0 0 1 0 6H22" fill="none" stroke="#1e2a10" stroke-width="1.8"/><path d="M10 13c0-3 9-3 9 0" fill="#8ac06a" stroke="#1e2a10" stroke-width="1.4"/><path d="M12 8c1-2-1-3 0-5M16 8c1-2-1-3 0-5" stroke="#f0f0e0" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><b id="qTeaN">1</b></button>
+    </div>
+    <div id="qGoal" class="parch" hidden><small id="qGoalH"></small><span id="qGoalT"></span></div>
     <div id="nWave" class="wood">
       <b id="nWaveNo">Get ready</b>
       <span id="nWaveSub"></span>
@@ -117,6 +125,9 @@
     <div id="nBoss" hidden><b id="nBossName"></b><div class="bar"><i id="nBossFill"></i></div></div>
     <div id="nRight">
       <div class="chip wood" id="nVillChip" aria-label="Villagers left"><i class="ico" data-icon="pop"></i><b id="nVill">0</b></div>
+      <button class="btn gold" id="qShopBtn" hidden>Shop</button>
+      <button class="btn" id="qLogBtn" aria-label="Quest log" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.6"/><path d="M6 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2" fill="#b89a6a" stroke="#3a2614" stroke-width="1.6"/><path d="M9 8h7M9 12h7M9 16h5" stroke="#3a2614" stroke-width="1.6"/></svg></button>
+      <button class="btn" id="qTeamBtn" aria-label="Team" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="8" cy="9" r="3.2" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.5"/><circle cx="16" cy="9" r="3.2" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.5"/><path d="M2.5 20c0-4 2.5-6 5.5-6s5.5 2 5.5 6M10.5 20c0-4 2.5-6 5.5-6s5.5 2 5.5 6" fill="#b4281e" stroke="#3a2614" stroke-width="1.5"/></svg></button>
       <button class="btn" id="qMapBtn" aria-label="World map" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#3a2614" stroke-width="1.4"/><circle cx="17.5" cy="10" r="1.8" fill="#b4281e"/></svg></button>
       <button class="btn" id="nPause" aria-label="Pause"><i class="ico" data-icon="pause"></i></button>
       <button class="btn" id="nMenu" aria-label="Menu"><i class="ico" data-icon="menu"></i></button>
@@ -151,6 +162,25 @@
         <p id="qScrollWhy"></p>
         <p id="qScrollDesc"></p>
         <div class="foot"><button class="btn big" id="qScrollOk">OK</button><button class="btn gold big" id="qScrollUse">Put it on a button</button></div>
+      </div>
+    </div>
+    <div id="qLog" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Quest log</h2><p id="qLogStats"></p></div><button class="btn big" id="qLogClose">Close</button></div>
+        <div id="qLogList"></div>
+        <p id="qLogMaps"></p>
+      </div>
+    </div>
+    <div id="qTeamP" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Your team</h2><p id="qTeamSub"></p></div><button class="btn big" id="qTeamClose">Close</button></div>
+        <div id="qTeamList"></div>
+      </div>
+    </div>
+    <div id="qShop" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Shop</h2><p id="qShopSub"></p></div><button class="btn big" id="qShopClose">Close</button></div>
+        <div id="qShopList"></div>
       </div>
     </div>
     <div id="qMap" hidden>
@@ -333,6 +363,12 @@
       <li>Villages heal you when no monster is near. If you are knocked down, you get up at the last village or shrine you rested at.</li>
       <li>The round map at the top right shows the land around you. Tap it (or the map button) for the <b>world map</b>: tap anywhere to put a pin and follow the gold arrow, or tap a lit shrine or a village you have visited to travel there.</li>
       <li>Your journey saves itself in villages, at shrines, every minute, and when you quit. Choose Ninja Quest and tap <b>Continue journey</b> to carry on. Only one journey is kept at a time.</li>
+      <li><b>The story</b> has five chapters. The note under your health always says what to do next; tap it (or the book button) for the <b>quest log</b>, where <b>Show the way</b> puts a gold arrow on screen. Chapters 2 to 5 end with a giant beast in its den: the den is marked with a skull on the world map.</li>
+      <li><b>Your team</b>: a ninja waits in every village with a <b>!</b> over their head. Walk up to them to hear their task (clear a lair, beat monsters, or find something lost at old ruins). When a <b>?</b> shows, go back and they join you, and teach you their own art. More ninjas join at the end of chapters. All 20 can be found.</li>
+      <li>Up to <b>two partners</b> run and fight beside you and use their own art. Tap a partner&rsquo;s face (top left) to play as them. If you fall, a partner takes over. Tap the <b>team</b> button to choose who comes along (not while monsters are close).</li>
+      <li><b>Levels</b>: monsters, lairs, chests and tasks give experience. Each level brings more health, harder blows and more Ki for the whole team.</li>
+      <li><b>Coins</b> buy things in any village: tap <b>Shop</b> for healing tea, better swords and better armour. Tap the teapot to drink tea.</li>
+      <li><b>Treasure</b>: walk up to a chest to open it (beat nearby monsters first). A <b>golden chest</b> is sealed: light the four stone torches around it within 20 seconds of each other, and watch out for its guardians. Some chests hold a piece of a <b>treasure map</b>: find all three pieces of a land&rsquo;s map and a red X shows where to stand and dig.</li>
     </ul>
     <div class="foot"><button class="btn gold big" id="howtoClose">Got it</button></div>
   </div>

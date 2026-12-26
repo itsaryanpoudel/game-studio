@@ -46,7 +46,91 @@ const QuestDraw = (() => {
     const W = Game.world && Game.world.quest;
     return W && W.shrines[e.shrine] ? sprites.lit : sprites.dark;
   };
+  /* ---------------------------------------------------------------- treasure */
+  let tSprites = null;
+  /** A wooden chest with iron bands (open: lid thrown back, empty inside); golden chests shine. */
+  function makeChest(gold, open) {
+    const W = 56, H = 56, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d'), bx = (W / 2) * S, by = (H - 8) * S;
+    const wood = gold ? ['#e8c25a', '#b8862a', '#7a5414'] : ['#a86a3a', '#7c4a24', '#4e2c14'], band = gold ? '#fff0b0' : '#3a3a40';
+    g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(bx + 2 * S, by + 1 * S, 21 * S, 8 * S, 0, 0, TAU); g.fill();
+    // iso box: left face, right face, top
+    const L = [bx - 18 * S, by - 4 * S], R = [bx + 18 * S, by - 4 * S], F = [bx, by + 5 * S], hgt = 14 * S;
+    const face = (a, b, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0], b[1] - hgt); g.lineTo(a[0], a[1] - hgt); g.closePath(); g.fill(); };
+    face(L, F, wood[1]); face(F, R, wood[2]);
+    // bands
+    g.strokeStyle = band; g.lineWidth = 2 * S;
+    for (const t of [0.22, 0.78]) {
+      g.beginPath(); g.moveTo(L[0] + (F[0] - L[0]) * t, L[1] + (F[1] - L[1]) * t); g.lineTo(L[0] + (F[0] - L[0]) * t, L[1] + (F[1] - L[1]) * t - hgt); g.stroke();
+      g.beginPath(); g.moveTo(F[0] + (R[0] - F[0]) * t, F[1] + (R[1] - F[1]) * t); g.lineTo(F[0] + (R[0] - F[0]) * t, F[1] + (R[1] - F[1]) * t - hgt); g.stroke();
+    }
+    const B = [bx, by - 13 * S];
+    if (!open) {
+      // the lid: a raised top with its own lip
+      const lh = 6 * S, up = (p) => [p[0], p[1] - hgt - lh];
+      const lip = (a2, b2, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(a2[0], a2[1] - hgt); g.lineTo(b2[0], b2[1] - hgt); g.lineTo(b2[0], b2[1] - hgt - lh); g.lineTo(a2[0], a2[1] - hgt - lh); g.closePath(); g.fill(); };
+      lip(L, F, wood[0]); lip(F, R, wood[1]);
+      const tl = up(L), tf = up(F), tr = up(R), tb = up(B);
+      g.fillStyle = wood[0]; g.beginPath(); g.moveTo(tl[0], tl[1]); g.lineTo(tf[0], tf[1]); g.lineTo(tr[0], tr[1]); g.lineTo(tb[0], tb[1]); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); g.moveTo(tl[0], tl[1]); g.lineTo(tf[0], tf[1]); g.lineTo(tb[0], tb[1]); g.closePath(); g.fill();
+      g.strokeStyle = band; g.lineWidth = 2 * S;
+      for (const t of [0.22, 0.78]) { const p1 = [tl[0] + (tf[0] - tl[0]) * t, tl[1] + (tf[1] - tl[1]) * t], p2 = [tb[0] + (tr[0] - tb[0]) * t, tb[1] + (tr[1] - tb[1]) * t]; g.beginPath(); g.moveTo(p1[0], p1[1] + lh); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); }
+      // lock
+      g.fillStyle = gold ? '#fffbe0' : '#c9b26a'; g.fillRect(F[0] - 2.5 * S, F[1] - hgt - 2 * S, 5 * S, 6 * S);
+      g.fillStyle = '#2a2018'; g.fillRect(F[0] - 0.8 * S, F[1] - hgt + 0.5 * S, 1.6 * S, 2.4 * S);
+    } else {
+      // dark inside and a lid tipped back
+      g.fillStyle = '#1e140c';
+      g.beginPath(); g.moveTo(L[0], L[1] - hgt); g.lineTo(F[0], F[1] - hgt); g.lineTo(R[0], R[1] - hgt); g.lineTo(B[0], B[1] - hgt); g.closePath(); g.fill();
+      g.fillStyle = wood[1];
+      g.beginPath(); g.moveTo(L[0], L[1] - hgt); g.lineTo(B[0], B[1] - hgt); g.lineTo(B[0] + 2 * S, B[1] - hgt - 16 * S); g.lineTo(L[0] + 2 * S, L[1] - hgt - 16 * S); g.closePath(); g.fill();
+      g.fillStyle = wood[0];
+      g.beginPath(); g.moveTo(B[0], B[1] - hgt); g.lineTo(R[0], R[1] - hgt); g.lineTo(R[0] + 2 * S, R[1] - hgt - 16 * S); g.lineTo(B[0] + 2 * S, B[1] - hgt - 16 * S); g.closePath(); g.fill();
+    }
+    return sprite(c, bx, by, S, { hit: [-20, -36, 20, 6] });
+  }
+  /** A squat stone brazier: cold and grey, or burning with a tall flame (drawn live). */
+  function makeTorch() {
+    const W = 40, H = 60, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d'), bx = (W / 2) * S, by = (H - 6) * S;
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(bx + 2 * S, by, 13 * S, 5 * S, 0, 0, TAU); g.fill();
+    const gr = g.createLinearGradient(bx - 7 * S, 0, bx + 7 * S, 0); gr.addColorStop(0, '#a9a294'); gr.addColorStop(1, '#5a554c');
+    g.fillStyle = gr; g.fillRect(bx - 5 * S, by - 24 * S, 10 * S, 24 * S);
+    g.fillStyle = '#7d776b'; g.beginPath(); g.ellipse(bx, by, 9 * S, 3.5 * S, 0, 0, TAU); g.fill();
+    g.fillStyle = gr; g.beginPath(); g.moveTo(bx - 12 * S, by - 30 * S); g.lineTo(bx + 12 * S, by - 30 * S); g.lineTo(bx + 7 * S, by - 23 * S); g.lineTo(bx - 7 * S, by - 23 * S); g.closePath(); g.fill();
+    g.fillStyle = '#cfc8ba'; g.beginPath(); g.ellipse(bx, by - 30 * S, 12 * S, 4 * S, 0, 0, TAU); g.fill();
+    g.fillStyle = '#2a2622'; g.beginPath(); g.ellipse(bx, by - 30 * S, 9 * S, 2.8 * S, 0, 0, TAU); g.fill();
+    return sprite(c, bx, by, S, { hit: [-13, -40, 13, 5], top: 30 });
+  }
+  /** Fallen stones and a broken arch: the old ruins where lost things lie. */
+  function makeRuin() {
+    const W = 110, H = 80, S = SS, c = mkCanvas(W * S, H * S), g = c.getContext('2d'), bx = (W / 2) * S, by = (H - 14) * S;
+    const block = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(bx + x * S, by + y * S, w * S, h * S); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(bx + x * S, by + y * S, w * S, 1.5 * S); };
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(bx, by + 4 * S, 46 * S, 14 * S, 0, 0, TAU); g.fill();
+    block(-34, -40, 10, 40, '#8d8676'); block(-34, -46, 30, 8, '#9d9686'); block(-10, -24, 9, 24, '#7d776b');
+    block(14, -8, 16, 8, '#8d8676'); block(24, -14, 12, 8, '#7d776b'); block(-44, -6, 12, 6, '#7d776b'); block(0, 2, 10, 5, '#9d9686');
+    g.fillStyle = 'rgba(70,100,40,0.6)';
+    for (let k = 0; k < 18; k++) { const a = hash2(k, 4, 9); g.beginPath(); g.arc(bx + (a * 80 - 40) * S, by + (hash2(k, 5, 9) * 10 - 4) * S, (1.2 + hash2(k, 6, 9) * 2) * S, 0, TAU); g.fill(); }
+    return sprite(c, bx, by, S, { hit: [-44, -50, 40, 8] });
+  }
+  D.sprite = function (e) {
+    if (e.type === 'shrine') return D.shrineSprite(e);
+    if (!tSprites) tSprites = { chest: makeChest(false, false), chestOpen: makeChest(false, true), gold: makeChest(true, false), goldOpen: makeChest(true, true), torch: makeTorch(), ruin: makeRuin() };
+    const W = Game.world && Game.world.quest;
+    if (e.type === 'chest') return W && W.opened && W.opened[e.qid] ? tSprites.chestOpen : tSprites.chest;
+    if (e.type === 'gold') return W && W.goldOpen && W.goldOpen[e.qid] ? tSprites.goldOpen : tSprites.gold;
+    if (e.type === 'torch') return tSprites.torch;
+    if (e.type === 'dig') return tSprites.chest;
+    return tSprites.ruin;
+  };
+  const flame = (ctx, x, y, s, t, seed, hot) => {
+    const f = 1 + 0.12 * Math.sin(t * 13 + seed) + 0.08 * Math.sin(t * 7.3 + seed * 2);
+    const g = ctx.createRadialGradient(x, y - 6 * s, 0, x, y - 6 * s, 22 * s);
+    g.addColorStop(0, hot ? 'rgba(255,200,90,0.55)' : 'rgba(255,170,60,0.4)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 6 * s, 22 * s, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ff7a1e'; ctx.beginPath(); ctx.moveTo(x - 7 * s, y); ctx.quadraticCurveTo(x - 6 * s, y - 10 * s * f, x, y - 20 * s * f); ctx.quadraticCurveTo(x + 6 * s, y - 10 * s * f, x + 7 * s, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffe07a'; ctx.beginPath(); ctx.moveTo(x - 3.5 * s, y); ctx.quadraticCurveTo(x - 3 * s, y - 6 * s * f, x, y - 12 * s * f); ctx.quadraticCurveTo(x + 3 * s, y - 6 * s * f, x + 3.5 * s, y); ctx.closePath(); ctx.fill();
+  };
   D.entity = function (ctx, e, world, time) {
+    if (e.type !== 'shrine') { D.treasure(ctx, e, world, time || 0); return; }
     const sp = D.shrineSprite(e), s = sp.s, lit = world.quest.shrines[e.shrine];
     ctx.drawImage(sp.c, e.sx - sp.ax / s, e.sy - sp.ay / s, sp.w / s, sp.h / s);
     const t = time || 0;
@@ -63,6 +147,29 @@ const QuestDraw = (() => {
     }
   };
 
+  D.treasure = function (ctx, e, world, t) {
+    const W = world.quest, sp = D.sprite(e), s = sp.s;
+    if (e.type === 'dig' && !(W.digOpen && W.digOpen[e.qid])) return;   // a dug-up chest only shows once it is found
+    ctx.drawImage(sp.c, e.sx - sp.ax / s, e.sy - sp.ay / s, sp.w / s, sp.h / s);
+    if (e.type === 'torch') {
+      const lit = W.torches && W.torches[e.qid] && W.torches[e.qid][e.q] > world.tick;
+      if (lit) flame(ctx, e.sx, e.sy - 31, 1, t, e.id, true);
+      else if (!(W.goldOpen && W.goldOpen[e.qid])) {
+        ctx.globalAlpha = 0.3 + 0.2 * Math.sin(t * 2 + e.q);
+        ctx.strokeStyle = '#ffc070'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(e.sx, e.sy, 16, 7, 0, 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    } else if ((e.type === 'gold' && !(W.goldOpen && W.goldOpen[e.qid])) || (e.type === 'chest' && !(W.opened && W.opened[e.qid]))) {
+      // closed chests glint now and then
+      const k = (t * 0.5 + e.id * 0.37) % 1;
+      if (k < 0.12 || e.type === 'gold') {
+        const a = e.type === 'gold' ? 0.35 + 0.25 * Math.sin(t * 3 + e.id) : 1 - k / 0.12;
+        const g = ctx.createRadialGradient(e.sx, e.sy - 20, 0, e.sx, e.sy - 20, 24);
+        g.addColorStop(0, `rgba(255,236,150,${(a * 0.7).toFixed(3)})`); g.addColorStop(1, 'rgba(255,220,120,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.sx, e.sy - 20, 24, 0, TAU); ctx.fill();
+      }
+    }
+  };
   /* ---------------------------------------------------------------- night */
   const toScreen = (x, y) => [(x - Camera.x) * Camera.zoom + View.w / 2, (y - Camera.y) * Camera.zoom + View.h / 2];
   /** Darkness over the land with holes of light: the ninja, the village windows, lit shrines and burning arts. */
@@ -92,6 +199,11 @@ const QuestDraw = (() => {
       };
       const hero = Ninja.hero(world);
       if (hero) hole(hero.sx, hero.sy - 20, 190, 0.92);
+      for (const p of Party.partners(world)) if (p.alive && p.down <= 0 && p.sx !== undefined) hole(p.sx, p.sy - 20, 120, 0.8);
+      if (W.torches) for (const id in W.torches) {
+        const c = world.map.quest.golds[id];
+        if (c) W.torches[id].forEach((until, q) => { if (until > world.tick) { const t = c.torches[q]; hole((t.x - t.y) * 32, (t.x + t.y) * 16 - world.map.heightAt(t.x, t.y) * 16 - 30, 110, 0.85); } });
+      }
       const x0 = Camera.x - View.w / Camera.zoom, x1 = Camera.x + View.w / Camera.zoom, y0 = Camera.y - View.h / Camera.zoom, y1 = Camera.y + View.h / Camera.zoom;
       for (const b of world.buildings) {
         if (b.dead || b.sx < x0 || b.sx > x1 || b.sy < y0 || b.sy > y1 || b.type === 'farm') continue;

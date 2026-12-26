@@ -513,3 +513,62 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 .qsSlot canvas,.qsSlot img{width:56px;height:56px;border-radius:50%}
 .qsSlot small{position:absolute;right:-2px;bottom:-2px;background:#2a1a0a;color:#ffe9b0;border-radius:50%;width:22px;height:22px;line-height:22px;font-size:13px}
 #qScroll .foot{display:flex;flex-direction:column;align-items:flex-start}
+
+/* ---- Ninja Quest step 2: level, coins, team, tea, goal and panels ---- */
+#nStat{position:absolute}
+#qLv{position:absolute;left:52px;top:52px;min-width:28px;height:28px;padding:0 5px;border-radius:14px;background:linear-gradient(180deg,#ffe08a,#c08a20);border:2px solid #3a2208;color:#2a1604;font-size:15px;line-height:24px;text-align:center;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+#qLv[hidden]{display:none}
+.nmRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#qCoins{display:flex;align-items:center;gap:4px;font-size:15px;color:#ffe9a0;text-shadow:0 1px 2px #000}
+#qCoins[hidden]{display:none}
+#qCoins i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff2a0,#e0a020 60%,#8a5a10);border:1px solid #4a2a04;display:inline-block}
+#nHud .bar.xp{height:7px;border-radius:4px}
+#nHud .bar.xp i{border-radius:4px;background:linear-gradient(90deg,#9fe8ff,#e8f8ff)}
+#qXp[hidden]{display:none}
+#qTeam{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 132px);display:flex;gap:10px;align-items:center}
+#qTeam[hidden]{display:none}
+.qMate{position:relative;width:56px;height:56px;padding:0;border-radius:50%;border:2px solid #78c8ff;background:radial-gradient(circle at 50% 40%,#4a5a7a,#141a26);box-shadow:0 3px 8px rgba(0,0,0,.5);cursor:pointer}
+.qMate canvas{width:52px;height:52px;border-radius:50%;display:block}
+.qMate.empty{border:2px dashed rgba(255,240,200,.55);background:rgba(20,12,6,.45)}
+.qMate.empty canvas{opacity:0}
+.qMate.empty::after{content:'+';position:absolute;inset:0;font-size:28px;line-height:50px;color:rgba(255,240,200,.75);text-align:center}
+.qMate .hp{position:absolute;left:4px;right:4px;bottom:-7px;height:6px;border-radius:3px;background:rgba(10,6,2,.85);border:1px solid #2a1a0a;overflow:hidden}
+.qMate .hp i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--f,1) * 100%);background:linear-gradient(180deg,#7aff8a,#1a9a3a)}
+.qMate.empty .hp{display:none}
+.qMate b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;text-shadow:0 1px 3px #000;border-radius:50%;pointer-events:none}
+.qMate b:not(:empty){background:rgba(40,0,0,.55)}
+.qTea{position:relative;width:52px;height:52px;padding:0;border-radius:50%;border:2px solid #2a1a0a;background:linear-gradient(180deg,#e8d6a8,#b8986a);box-shadow:0 3px 8px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.qTea b{position:absolute;right:-4px;bottom:-4px;min-width:22px;height:22px;border-radius:11px;background:#2a1a0a;color:#ffe9b0;font-size:13px;line-height:22px;text-align:center}
+#qGoal{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 200px);max-width:min(330px,34vw);padding:7px 12px;border-radius:10px;font-size:14px;line-height:1.3;box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:pointer}
+#qGoal[hidden]{display:none}
+#qGoal small{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#7a4a14}
+#qShopBtn[hidden],#qLogBtn[hidden],#qTeamBtn[hidden]{display:none}
+#qLogBtn,#qTeamBtn{display:flex;align-items:center;justify-content:center}
+#qShopBtn{min-height:52px;font-size:17px;padding:0 16px;animation:qGlow 1.6s ease-in-out infinite}
+@keyframes qGlow{50%{box-shadow:0 0 16px rgba(255,210,90,.9)}}
+.qPanel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,4,0,.6);z-index:7;pointer-events:auto}
+.qPanel[hidden]{display:none}
+.qPanel .panel{width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;padding:16px 20px}
+.qPanel .phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.qPanel .phead h2{margin:0 0 2px;text-align:left}
+.qPanel .phead p{margin:0;font-size:14px}
+#qLogList,#qTeamList,#qShopList{overflow:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+.qlRow,.qsRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin-bottom:8px;border-radius:10px;background:rgba(80,50,20,.1);border:1px solid rgba(80,50,20,.3)}
+.qlRow.main{background:rgba(120,60,160,.12);border-color:rgba(90,50,130,.45)}
+.qlRow b,.qsRow b{display:block;font-size:16px}
+.qlRow span,.qsRow span{display:block;font-size:14px;color:#4a3520}
+.qlRow .btn,.qsRow .btn{flex:none;min-height:44px}
+.qsRow .btn:disabled{opacity:.5;filter:grayscale(.7)}
+#qLogMaps{font-size:13px;margin:6px 0 0;color:#5a4028}
+#qTeamList{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.qtCard{display:flex;align-items:center;gap:8px;padding:6px;border-radius:12px;border:2px solid rgba(80,50,20,.35);background:rgba(255,248,230,.55);text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:64px}
+.qtCard canvas{width:52px;height:52px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 40%,#5a6a8a,#1a1f2c)}
+.qtCard .tx{min-width:0}
+.qtCard b{display:block;font-size:15px}
+.qtCard span{display:block;font-size:12px;color:#4a3520;line-height:1.25}
+.qtCard small{display:block;font-size:11px;color:#7a4a14;margin-top:2px}
+.qtCard.lead{border-color:#d8a020;background:rgba(255,224,140,.55)}
+.qtCard.in{border-color:#3a8ad0;background:rgba(170,215,255,.5)}
+.qtCard.locked{cursor:default;opacity:.85}
+.qtCard.locked b{color:#5a4a5a}
+@media (max-height:760px){#qTeam{top:calc(var(--sat) + 128px)}#qGoal{top:calc(var(--sat) + 190px)}.qMate,.qTea{width:48px;height:48px}.qMate canvas{width:44px;height:44px}}

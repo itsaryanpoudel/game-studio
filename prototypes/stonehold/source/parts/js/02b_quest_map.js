@@ -416,6 +416,8 @@ async function generateQuestMap(setup, progress = () => {}) {
     }
   }
   for (const s of shrines) objects.push({ type: 'shrine', i: s.i, j: s.j, id: s.id });
+  // chests, golden chests and their torches, treasure-map spots, ruins and the wardens' dens
+  const treasure = questTreasure(map, { N, land, wat, frozen, road, occ, objAt, villages, shrines, lairs, rng: new RNG(((setup.seed >>> 0) ^ 0x2c1b3c6d) >>> 0), objects });
   progress(0.78); await nextFrame();
 
   /* --- 9. small things painted into the ground --- */
@@ -469,7 +471,7 @@ async function generateQuestMap(setup, progress = () => {}) {
   // the village is yours; the monsters' side has no home on the map (a far corner stands in for it)
   map.starts = [{ x: startV.x, y: startV.y, angle: 0 }, { x: N - 40, y: 40, angle: 0 }];
   objects.forEach((o) => { if (o.type === 'building' && o.b === 'townHall') o.owner = 0; });
-  map.quest = { land, villages, shrines, lairs, roads, road, rivers: rivers.map((r) => r.filter((p, q) => q % 8 === 0)), start: startV };
+  map.quest = { land, villages, shrines, lairs, roads, road, ...treasure, rivers: rivers.map((r) => r.filter((p, q) => q % 8 === 0)), start: startV };
   const count = (t) => objects.filter((o) => o.type === t).length;
   Object.assign(map.stats, { size: N, type: 'quest', players: 2, trees: count('tree'), villages: villages.length, shrines: shrines.length, lairs: lairs.length, decor: deco.length, roads: roads.length });
   progress(0.9);

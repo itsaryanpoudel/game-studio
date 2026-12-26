@@ -22,7 +22,7 @@ const NinjaSkills = (() => {
       if (Math.hypot(v.x - x, v.y - y) - v.radius <= r) fn(v);
     });
   }
-  const isBoss = (v) => !!CONFIG.units[v.type].boss;
+  const isBoss = (v) => !!CONFIG.units[v.type].boss || !!v.warden;
   function hit(w, v, dmg, kind = 'magic') { const h = hero(w); if (h) Ninja.hurt(w, h, v, dmg * Ninja.heroMul(h), kind); }
   function give(v, key, t) { v.st = v.st || {}; if (isBoss(v)) t *= key === 'daze' ? 0 : 0.35; if (t > 0) v.st[key] = Math.max(v.st[key] || 0, t); }
   function push(v, dx, dy, d) { if (isBoss(v)) return; v.st = v.st || {}; v.st.kbx = dx * d; v.st.kby = dy * d; v.st.kb = 0.18; }
@@ -519,6 +519,7 @@ const NinjaSkills = (() => {
       o.next = 0.5;
       if (h && h.alive && Math.hypot(h.x - o.x, h.y - o.y) <= o.r) h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.02);
       for (const v of w.ninja.vills) if (Math.hypot(v.x - o.x, v.y - o.y) <= o.r) v.hp = Math.min(v.maxHp, v.hp + 5);
+      for (const id of w.ninja.party || []) { const p = w.entities[id]; if (p && p.alive && p.down <= 0 && Math.hypot(p.x - o.x, p.y - o.y) <= o.r) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02); }
     },
     grove(w, o) {
       if (o.t < 0.8 || o.t > o.life - 0.6) return;

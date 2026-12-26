@@ -15,8 +15,8 @@ const NinjaDraw = (() => {
     const P = { kind: 'ninja', variant, scale: 1, anim: 'idle', frame: 0, dir: idx(ang, 16) };
     const set = (anim, frame, dirs) => { P.anim = anim; P.frame = frame; P.dir = idx(ang, dirs); };
     if (u.down > 0 || u.state === 'dying' || u.state === 'corpse') {
-      const t = u.down > 0 ? CONFIG.ninja.respawnSeconds - u.down : u.at;
-      set('death', Math.min(2, Math.floor((t / 0.5) * 3)), 8);
+      const t = u.down > 0 ? (u.downMax || CONFIG.ninja.respawnSeconds) - u.down : u.at;
+      set('death', clamp(Math.floor((t / 0.5) * 3), 0, 2), 8);
       return P;
     }
     if (a) {
@@ -86,10 +86,10 @@ const NinjaDraw = (() => {
     const sh = UnitArt.shadow, big = N3.shadowOf(P.kind) * P.scale * (1 - Math.min(0.45, lh / 90));
     if (u.state !== 'corpse') { ctx.globalAlpha = alpha * (u.state === 'dying' ? 0.6 : 1) * (1 - Math.min(0.4, lh / 100)); ctx.drawImage(sh.c, sx - sh.ox * big + 2, gy - sh.oy * big + 1, sh.c.width * big, sh.c.height * big); ctx.globalAlpha = 1; }
     if (lh > 0 && u.alive) glow(ctx, sx, sy - 16, 34, 'rgba(90,255,230,0.55)', Math.min(1, lh / 12));
-    if (u.type === 'ninja' && u.down <= 0) {
+    if (u.type === 'ninja' && u.down <= 0 && !u.npc) {
       ctx.beginPath(); ctx.ellipse(sx, sy, 13, 6.5, 0, 0, TAU);
       ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,214,90,0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.strokeStyle = w.ninja && u.id !== w.ninja.hero ? 'rgba(120,205,255,0.85)' : 'rgba(255,214,90,0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
     }
     // the Spirit Colossus stands round Ren, moving as he moves
     if (u.colossus > 0) {
@@ -399,6 +399,7 @@ const NinjaDraw = (() => {
       }
     }
     for (const f of N.fx) this.fx(ctx, w, f, t);
+    if (w.quest && NinjaDraw.questMarks) NinjaDraw.questMarks(ctx, w, t);
     // floating numbers
     ctx.textAlign = 'center';
     for (const n of N.nums) {
@@ -407,11 +408,11 @@ const NinjaDraw = (() => {
       ctx.font = `bold ${n.big ? 15 : 11}px system-ui, sans-serif`;
       const yy = Y - 44 - k * 22, xx = X + (n.seed - 0.5) * 16;
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,10,4,0.85)'; ctx.strokeText(String(n.v), xx, yy);
-      ctx.fillStyle = n.hero ? '#ff6a50' : n.big ? '#ffd84a' : '#ffffff'; ctx.fillText(String(n.v), xx, yy);
+      ctx.fillStyle = n.coin ? '#ffd23a' : n.xp ? '#9fe8ff' : n.hero ? '#ff6a50' : n.big ? '#ffd84a' : '#ffffff'; ctx.fillText(String(n.v), xx, yy);
     }
     ctx.globalAlpha = 1;
     // the ninja shouting the art's name
-    const h = Ninja.hero(w);
+    const h = N.say && N.say.u !== undefined ? w.entities[N.say.u] : Ninja.hero(w);   // a partner can shout too
     if (N.say && h && h.sx !== undefined) NinjaCall.draw(ctx, w, h.sx, h.sy);
   };
   /** Quick effects: blows, bursts, puffs. */

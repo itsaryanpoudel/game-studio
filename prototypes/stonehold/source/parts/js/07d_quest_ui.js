@@ -8,7 +8,8 @@ NinjaTalk.scenes.questOpen = (N) => [
   ['elder', '\u2026and to the right, the Shadow Lands, where the Mask waits. Do not go there until you are strong.'],
   ['hero', 'But I know only five arts, Master.'],
   ['elder', 'Then light the old shrines: they keep scrolls of forgotten arts. And if you outlast a Blood Moon, a great art will be yours.'],
-  ['elder', 'Rest in any village to heal. Your journey is kept safe there. Now go, and call every art by its name!'],
+  ['elder', 'Rest in any village to heal. Your journey is kept safe there.'],
+  ['elder', 'But first, show me what you can do here in the valley: light a shrine, break three monster lairs, then come back to me. Now go, and call every art by its name!'],
 ];
 
 const QuestUI = {
@@ -96,16 +97,21 @@ const QuestUI = {
     if (Game.questNew && !NinjaTalk.off) {
       setTimeout(() => {
         if (Game.world !== world || Game.state !== 'play') return;
-        if (NinjaTalk.play(world, 'questOpen')) NinjaTalk.done = () => { help(); card(); };
-        else { help(); card(); }
+        const after = () => { help(); card(); setTimeout(() => { if (Game.world === world) Story.chapterCard(world); }, 4600); };
+        if (NinjaTalk.play(world, 'questOpen')) NinjaTalk.done = after;
+        else after();
       }, 600);
     } else {
       UI.msg(Game.questNew ? 'Your journey begins.' : `Welcome back, ${N.name}. Day ${W.day}, ${Quest.dayPart(world).toLowerCase()}.`, 4000);
+      const isNew = Game.questNew;
       setTimeout(card, 400);
+      setTimeout(() => { if (Game.world !== world) return; if (isNew) Story.chapterCard(world); else Story.show(world, Story.chapterGoal(world)); }, 4800);
     }
+    if (typeof QuestUI2 !== 'undefined') QuestUI2.enter(world);
     Game.questNew = false;
   },
   leave() {
+    if (typeof QuestUI2 !== 'undefined') QuestUI2.leave();
     $('hud').classList.remove('quest');
     $('qMapBtn').hidden = true; $('qMini').hidden = true; $('qMap').hidden = true; $('qScroll').hidden = true; $('qArrow').hidden = true;
     $('qCard').classList.remove('show');
@@ -121,6 +127,7 @@ const QuestUI = {
     NinjaUI.set('nWaveSub', 'text', sub);
     $('nWave').classList.toggle('blood', !!W.blood.on);
     this.arrow(w, h);
+    if (typeof QuestUI2 !== 'undefined') QuestUI2.update(w, h);
     const now = performance.now();
     if (now - this.miniAt > 200) { this.miniAt = now; this.drawMini(w, h); }
   },
@@ -157,6 +164,13 @@ const QuestUI = {
     $('qCardStars').textContent = `Danger ${'\u2605'.repeat(land.lvl)}${'\u2606'.repeat(5 - land.lvl)}`;
     c.classList.remove('show', 'blood'); void c.offsetWidth; c.classList.add('show');
     if (first) Sound.play('horn');
+  },
+  /** A big title in the middle of the screen (a new chapter). */
+  bigCard(big, small) {
+    const c = $('qCard');
+    $('qCardBig').textContent = big; $('qCardSmall').textContent = small; $('qCardStars').textContent = '';
+    c.classList.remove('show', 'blood'); void c.offsetWidth; c.classList.add('show');
+    Sound.play('horn');
   },
   placeCard(big, small, blood) {
     if (blood) {
@@ -374,6 +388,7 @@ const QuestUI = {
       g.lineWidth = 5; g.strokeStyle = 'rgba(30,18,6,0.85)'; g.strokeText(land.name, p[0], p[1]);
       g.fillStyle = 'rgba(255,240,200,0.9)'; g.fillText(land.name, p[0], p[1]);
     });
+    if (typeof QuestUI2 !== 'undefined') QuestUI2.mapIcons(g, w, S, s);
     if (W.marker) { const p = this.mapAt(W.marker.x, W.marker.y, S); this.pin(g, p[0], p[1], s * 1.2); }
     // you
     const h = Ninja.hero(w);

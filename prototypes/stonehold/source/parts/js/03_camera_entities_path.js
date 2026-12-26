@@ -110,6 +110,7 @@ class World {
       if (o.type === 'townHall') { if (!ninja || o.owner === 0) this.addBuilding('townHall', o.i, o.j, o.owner); }
       else if (o.type === 'building') this.addBuilding(o.b, o.i, o.j, 0);           // the villages of Ninja Quest
       else if (o.type === 'shrine') this.register(new Entity({ kind: KIND.QUEST, type: 'shrine', i: o.i, j: o.j, x: o.i + 0.5, y: o.j + 0.5, shrine: o.id }));
+      else if (o.type === 'qobj') this.register(new Entity({ kind: KIND.QUEST, type: o.t, i: o.i, j: o.j, w: 1, h: 1, x: o.i + 0.5, y: o.j + 0.5, qid: o.id, q: o.q, blocks: o.blocks }));
       else if (CONFIG.animals[o.type]) animals.push(o);
       else this.addResource(o.type, o.i, o.j, o.v);
     }

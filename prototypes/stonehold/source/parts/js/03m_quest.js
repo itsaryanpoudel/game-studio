@@ -59,6 +59,8 @@ const Quest = {
       }
     });
     this.explore(world, hero.x, hero.y);
+    Party.init(world);
+    for (const f of this.ext) if (f.init) f.init(world);
   },
 
   /* ---------------------------------------------------------------- the time of day */
@@ -116,6 +118,8 @@ const Quest = {
       const p = Ninja.spotNear(v.home.x + Math.cos(a) * r, v.home.y + Math.sin(a) * r, 3);
       if (p) Orders.move(world, [v], p.x, p.y);
     }
+    Party.step(world);
+    for (const f of this.ext) if (f.step) f.step(world, hero);
     if ((W.saveT += DT) >= QCFG.autosave) { W.saveT = 0; this.save(world); }
     void Q;
   },
@@ -294,14 +298,17 @@ const Quest = {
   },
   /** Who a monster goes for: the ninja when he is close (or near its lair, or it is a night hunter); otherwise it goes home. */
   pickTarget(world, u) {
-    const hero = Ninja.hero(world), def = CONFIG.units[u.type];
-    if (!hero || !hero.alive || hero.hidden || hero.down > 0) return null;
-    const dh = Math.hypot(hero.x - u.x, hero.y - u.y);
-    if (u.hunt) return dh < 60 ? hero : null;
-    if (dh < def.aggro + 3 || (u.angry > world.tick && dh < 10)) return hero;
-    if (u.home && Math.hypot(hero.x - u.home.x, hero.y - u.home.y) < 14 && dh < 18) return hero;
-    if (u.order && u.order.type === 'attack' && u.order.target === hero.id && dh < 12) return hero;
-    return null;
+    const def = CONFIG.units[u.type];
+    let best = null, bd = 1e9;
+    for (const m of Party.members(world)) {
+      if (m.hidden) continue;
+      const d = Math.hypot(m.x - u.x, m.y - u.y);
+      const want = u.hunt ? d < 60
+        : d < def.aggro + 3 || (u.angry > world.tick && d < 10) || (u.home && Math.hypot(m.x - u.home.x, m.y - u.home.y) < 14 && d < 18)
+          || (u.order && u.order.type === 'attack' && u.order.target === m.id && d < 12) || (u.warden && d < 22);
+      if (want && d < bd) { bd = d; best = m; }
+    }
+    return best;
   },
   /** With no one to fight, a monster drifts back to its lair. */
   goHome(world, u) {
@@ -400,6 +407,7 @@ const Quest = {
     world.ninja.fx.push({ kind: 'smoke', x: p.x, y: p.y, t: 0, life: 0.6, r: 1.2 });
     // monsters that were chasing lose interest
     for (const m of world.units) if (m.owner === 1 && m.alive && m.order && m.order.type === 'attack') { m.order = null; Paths.cancel(m); }
+    for (const p of Party.partners(world)) Party.rise(world, p, r, true);   // the whole team gets up together
     if (typeof NinjaUI !== 'undefined') NinjaUI.snap(world);
     Sound.play('poof');
   },
@@ -416,6 +424,7 @@ const Quest = {
     Object.assign(hero, { x: p.x, y: p.y, px: p.x, py: p.y, act: null, vx: 0, vy: 0 });
     for (const u of world.units) if (u.owner === 1 && u.alive && u.order && u.order.target === hero.id) { u.order = null; Paths.cancel(u); }
     world.ninja.fx.push({ kind: 'smoke', x: p.x, y: p.y, t: 0, life: 0.6, r: 1.2 });
+    for (const m of Party.partners(world)) if (m.alive && m.down <= 0) { const hp = m.hp; Party.rise(world, m, p, false); m.hp = hp; }   // partners come along
     this.doze(world, hero); this.lairStep(world, hero); this.places(world, hero); this.explore(world, hero.x, hero.y);
     if (typeof NinjaUI !== 'undefined') NinjaUI.snap(world);
     Sound.play('poof');
@@ -442,6 +451,7 @@ const Quest = {
 
   /* ---------------------------------------------------------------- saving */
   key: 'quest',
+  ext: [],          // the later parts of the quest (team, story, treasure) add their own bits to the journey's save
   pack(E) {   // run lengths of the explored cells, as text
     const out = [];
     let cur = 0, run = 0;
@@ -462,7 +472,7 @@ const Quest = {
     const r = this.restSpot(world);
     const atRest = hero.down > 0;
     const data = {
-      v: 1, seed: world.setup.seed, hero: world.setup.hero, difficulty: world.setup.difficulty, name: N.name,
+      v: 2, seed: world.setup.seed, hero: world.setup.hero, difficulty: world.setup.difficulty, name: N.name,
       x: +(atRest ? r.x : hero.x).toFixed(2), y: +(atRest ? r.y : hero.y).toFixed(2), hp: Math.round(atRest ? hero.maxHp : hero.hp), ki: Math.round(N.ki),
       known: N.known, slots: N.slots, time: +W.time.toFixed(1), day: W.day, played: Math.round(W.played),
       lairs: W.lairs.map((S, n) => (S.cleared ? [n, S.cleared] : null)).filter(Boolean),
@@ -470,11 +480,12 @@ const Quest = {
       rest: W.rest, landsSeen: W.landsSeen, explored: this.pack(W.explored), kills: N.kills, downs: N.downs, scrolls: W.scrolls, cleared: W.cleared,
       blood: W.blood.on ? { kills: W.blood.kills, fell: W.blood.fell } : null, marker: W.marker || null, savedAt: Date.now(),
     };
+    for (const f of this.ext) if (f.save) f.save(world, data);
     const ok = Store.set(this.key, data) === 'ok';
     if (!ok && !this.warned) { this.warned = true; UI.msg('Your journey could not be saved: this browser is not keeping data for the game (private browsing?).', 6000); }
     return ok;
   },
-  info() { const d = Store.get(this.key, null); return d && d.v === 1 && d.seed !== undefined ? d : null; },
+  info() { const d = Store.get(this.key, null); return d && (d.v === 1 || d.v === 2) && d.seed !== undefined ? d : null; },
   /** Puts a saved journey back into a freshly built world (built from the same seed). */
   apply(world, d) {
     const W = world.quest, N = world.ninja, hero = Ninja.hero(world), Q = world.map.quest;
@@ -500,6 +511,7 @@ const Quest = {
     W.land = Q.land[clamp(Math.floor(hero.y), 0, world.map.N - 1) * world.map.N + clamp(Math.floor(hero.x), 0, world.map.N - 1)];
     W.landsSeen[W.land] = true;
     W.village = -2; W.shrine = -2;   // worked out again on the first tick, without a welcome card for where you already are
+    for (const f of this.ext) if (f.apply) f.apply(world, d);
     this.explore(world, hero.x, hero.y);
     this.doze(world, hero);
   },
@@ -521,7 +533,12 @@ const Quest = {
     Quest.goHome(world, u);
     return false;
   };
-  Ninja.heroDown = function (world, u) { down.call(this, world, u); if (world.quest) Quest.heroDown(world, u); };
+  Ninja.heroDown = function (world, u) {
+    if (world.quest && u.id !== world.ninja.hero) { Party.down(world, u); return; }      // a partner falls
+    down.call(this, world, u);
+    u.downMax = CONFIG.ninja.respawnSeconds;
+    if (world.quest && !Party.takeOver(world, u)) Quest.heroDown(world, u);              // nobody left standing: back at the rest spot
+  };
   Ninja.respawn = function (world, u) { if (world.quest) Quest.respawn(world, u); else back.call(this, world, u); };
   Ninja.killed = function (world, u) { killed.call(this, world, u); if (world.quest) Quest.killed(world, u); };
   const aiInit = AI.init, aiThink = AI.think;
