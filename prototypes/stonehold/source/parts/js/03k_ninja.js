@@ -394,6 +394,7 @@ const Ninja = {
       const r = NinjaSkills.cast(world, u, I.cast);
       if (r !== 'busy' || world.tick - I.castTick > 0.8 * TPS) { I.cast = -1; I.castTick = undefined; }
     }
+    if (I.ride) { I.ride = false; NinjaSkills.toggleRide(world, u); }
     if ((I.taps > 0 || I.strike) && this.canStrike(u)) this.startStrike(world, u);
     if (u.act) this.actStep(world, u);
     const a = u.act, m = Math.min(1, Math.hypot(I.mx, I.my));
@@ -401,7 +402,7 @@ const Ninja = {
       if (m > 0.12) {
         let tx = (I.mx / 32 + I.my / 16) / 2, ty = (I.my / 16 - I.mx / 32) / 2;
         const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
-        const k = m * C.heroSpeed * (u.spd || 1) * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * DT;
+        const k = m * C.heroSpeed * (u.spd || 1) * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * (u.ride === 'kitsune' ? 1.7 : 1) * DT;
         u.vx += tx * k; u.vy += ty * k;
         if (!a) { u.ang = Math.atan2(ty, tx); Sim.setAnim(u, 'run'); }
         u.runPh = (u.runPh + k / 2.2) % 1;   // one running cycle per 2.2 tiles: long strides at speed
@@ -460,6 +461,8 @@ const Ninja = {
   cleave(world, u, def) {
     // inside the Spirit Colossus, the giant's sword sweeps far wider and harder
     if (u.colossus > 0) def = Object.assign({}, def, { reach: def.reach * 2.1, dmg: def.dmg * 2.4, arc: 260, shake: 4 });
+    // on the spirit fox, Strike is its bite: longer reach, far harder
+    else if (u.ride === 'kitsune') def = Object.assign({}, def, { reach: def.reach * 1.9, dmg: def.dmg * 2.2, arc: 160, shake: 3 });
     const N = world.ninja, ca = Math.cos(u.ang), sa = Math.sin(u.ang), half = (def.arc * Math.PI) / 360;
     let hits = 0;
     Sim.near(world, u.x, u.y, def.reach + 0.8, (v) => {
@@ -492,6 +495,7 @@ const Ninja = {
   heroHit(world, from, t, amount, kind) {
     if (t.down > 0 || t.npc) return true;
     if (t.safe > 0) return true;
+    if (t.ride === 'kitsune' && NinjaSkills.rideHit(world, t, from, amount)) return true;
     const shielded = NinjaSkills.shield(world, t, from, amount);
     if (shielded <= 0) return true;
     let dmg = Math.max(1, (shielded - Stats.armor(world, t, kind)) * (t.dmgTaken || 1));

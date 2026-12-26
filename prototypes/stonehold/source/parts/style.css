@@ -353,6 +353,8 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #nPad{position:absolute;right:calc(var(--sar) + 18px);bottom:calc(var(--sab) + 18px);width:300px;height:300px;pointer-events:none!important}
 #nPad>button{pointer-events:auto;position:absolute;border-radius:50%;touch-action:none;-webkit-tap-highlight-color:transparent}
 #nStrike{right:0;bottom:0;width:112px;height:112px;border:3px solid #2a1206;background:radial-gradient(circle at 40% 32%,#ff9a6a,#b42a16 62%,#5a0e04);color:#fff3e0;font:bold 19px system-ui,sans-serif;text-shadow:0 2px 3px #000;box-shadow:0 5px 12px rgba(0,0,0,.6),inset 0 3px 0 rgba(255,255,255,.25)}
+#nRide{right:196px;bottom:116px;width:68px;height:68px;border:3px solid #3a2208;background:radial-gradient(circle at 40% 32%,#fff2c8,#e8a040 60%,#7a3a08);color:#2a1206;font:bold 14px system-ui,sans-serif;box-shadow:0 4px 10px rgba(0,0,0,.6)}
+#nRide[hidden]{display:none}
 #nStrike.pressed{transform:scale(.94);filter:brightness(1.15)}
 .nSk{width:72px;height:72px;padding:0;border:3px solid #23150a;background:#14100c;box-shadow:0 4px 10px rgba(0,0,0,.6)}
 .nSk .ic{position:absolute;inset:0;border-radius:50%;overflow:hidden}

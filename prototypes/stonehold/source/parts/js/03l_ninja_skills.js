@@ -239,9 +239,10 @@ const NinjaSkills = (() => {
         sfx('mind');
       } },
     { id: 'foxSummon', name: 'Spirit Fox Summoning', group: 'Beast', ki: 45, cd: 20, dur: 0.6, at: 0.36, color: '#ffb84a',
-      desc: 'Calls the great nine-tailed spirit fox out of a ring of foxfire. It fights beside you for 45 seconds: it bites, sweeps monsters away with its tails and draws them away from the villagers. Use the art again to send it away in a puff of smoke.',
-      cost(w) { return S.fox(w) ? { ki: 0, cd: 0 } : this; },
+      desc: 'Calls the great nine-tailed spirit fox out of a ring of foxfire. It fights beside you for 90 seconds: it bites, sweeps monsters away with its tails and draws them away from the villagers. Tap Ride to climb on its back: it runs fast, Strike becomes its bite, and this art throws the Fox Orb, a great blast of foxfire. Off its back, use the art again to send it away.',
+      cost(w, u) { return u.ride === 'kitsune' ? { ki: 30, cd: 5 } : S.fox(w) ? { ki: 0, cd: 0 } : this; },
       fire(w, u) {
+        if (u.ride === 'kitsune') { S.foxOrb(w, u); return; }
         const f = S.fox(w);
         if (f) { S.foxGone(w, f, true); return; }
         let p = null;
@@ -371,7 +372,8 @@ const NinjaSkills = (() => {
     for (const o of w.ninja.sk) if (o.kind === 'dome' && Math.hypot(u.x - o.x, u.y - o.y) <= o.r) { amount *= 0.3; break; }
     return amount;
   };
-  S.heroDown = function (w, u) { u.colossus = 0; u.sub = 0; u.hidden = 0; u.ambush = false; };
+  S.heroDown = function (w, u) {
+    if (u.ride === 'kitsune') S.dismount(w, u); u.colossus = 0; u.sub = 0; u.hidden = 0; u.ambush = false; };
 
   /* ---------------------------------------------------------------- every tick */
   S.step = function (w) {
@@ -386,7 +388,7 @@ const NinjaSkills = (() => {
     }
     for (const u of w.units) {
       if (u.owner !== 0 || !u.alive) continue;
-      if (u.type === 'kitsune') { N.shades.push(u); if ((u.life -= DT) <= 0) S.foxGone(w, u, false); continue; }
+      if (u.type === 'kitsune') { if (!u.carried) N.shades.push(u); if ((u.life -= DT) <= 0) S.foxGone(w, u, false); continue; }
       if (u.type === 'shade' || u.type === 'decoy') {
         if (u.type === 'shade') N.shades.push(u);
         if ((u.life -= DT) <= 0) S.expire(w, u);
@@ -414,6 +416,8 @@ const NinjaSkills = (() => {
   S.fox = function (w) { const f = w.entities[w.ninja.foxId]; return f && f.type === 'kitsune' && f.alive && !f.gone ? f : null; };
   /** The fox goes back where it came from: smoke, foxfire and falling leaves. */
   S.foxGone = function (w, f, chosen) {
+    const h = hero(w);
+    if (h && h.ride === 'kitsune') S.dismount(w, h);
     fx(w, { kind: 'smoke', x: f.x, y: f.y, life: 0.9, r: 1.8 });
     fx(w, { kind: 'ring', x: f.x, y: f.y, life: 0.6, r: 2.4, color: '#ffd27a' });
     fx(w, { kind: 'foxVanish', x: f.x, y: f.y, life: 1.2 });
@@ -424,8 +428,49 @@ const NinjaSkills = (() => {
     sfx('poof');
   };
   /** The spirit fox: bites the monsters nearest Ren, sweeps crowds away with its tails, and follows him. */
+  /** Ren climbs onto the fox's back, or gets down beside it. */
+  S.toggleRide = function (w, h) {
+    if (h.ride === 'kitsune') { S.dismount(w, h); return; }
+    const f = S.fox(w);
+    if (!f || f.rise > 0 || h.down > 0 || h.act || Math.hypot(f.x - h.x, f.y - h.y) > 4) return;
+    h.ride = 'kitsune'; f.carried = true; f.act = null; f.vx = f.vy = 0;
+    h.x = h.px = f.x; h.y = h.py = f.y; h.ang = f.ang;
+    fx(w, { kind: 'ring', x: f.x, y: f.y, life: 0.4, r: 1.6, color: '#ffe0a0' }); sfx('poof');
+  };
+  S.dismount = function (w, h) {
+    const f = w.entities[w.ninja.foxId];
+    h.ride = null;
+    if (!f || f.type !== 'kitsune') return;
+    f.carried = false;
+    f.x = f.px = h.x; f.y = f.py = h.y; f.ang = h.ang;
+    for (const turn of [Math.PI / 2, -Math.PI / 2, Math.PI]) { const x = h.x + Math.cos(h.ang + turn) * 1.4, y = h.y + Math.sin(h.ang + turn) * 1.4; if (Nav.okAt(x, y)) { h.x = h.px = x; h.y = h.py = y; break; } }
+  };
+  /** A blow at Ren while he rides: the fox takes it. True when dealt with. */
+  S.rideHit = function (w, h, from, amount) {
+    const f = S.fox(w);
+    if (!f) { h.ride = null; return false; }
+    const dmg = Math.max(1, amount - 3);
+    f.hp -= dmg; f.hurtAt = w.tick; h.hurtAt = w.tick;
+    if (w === Fog.w) w.ninja.nums.push({ x: h.x, y: h.y, v: Math.round(dmg), t: 0, hero: true, seed: Math.random() });
+    if (f.hp <= 0) { f.hp = 1; S.foxGone(w, f, false); UI.msg('The spirit fox is spent and fades away.', 2600); }
+    return true;
+  };
+  /** The Fox Orb: the fox gathers foxfire in its jaws and hurls it at the thickest crowd. */
+  S.foxOrb = function (w, u) {
+    const p = cluster(w, u, 11, 3);
+    face(u, p);
+    const d = Math.max(0.5, Math.hypot(p.x - u.x, p.y - u.y));
+    add(w, { kind: 'foxOrb', x: u.x + Math.cos(u.ang) * 1.2, y: u.y + Math.sin(u.ang) * 1.2, dx: Math.cos(u.ang), dy: Math.sin(u.ang), tx: p.x, ty: p.y, left: d, life: 3, sp: 9, boom: -1 });
+    shake(w, 3); sfx('fireball');
+  };
   S.foxThink = function (w, u) {
     const h = hero(w);
+    if (u.carried) {
+      if (!h || h.ride !== 'kitsune') { u.carried = false; return true; }
+      u.x = u.px = h.x; u.y = u.py = h.y; u.ang = h.ang; u.vx = u.vy = 0;
+      if (u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.004 * DT);
+      return true;
+    }
     if (u.rise > 0) { u.rise -= DT; u.vx = u.vy = 0; return true; }
     if (u.sweepT > 0) u.sweepT -= DT;
     const a = u.act;
@@ -497,10 +542,27 @@ const NinjaSkills = (() => {
 
   /* ---------------------------------------------------------------- arts that last a while */
   const UPD = {
+    foxOrb(w, o) {
+      if (o.boom >= 0) { o.boom += DT; if (o.boom > 0.7) o.done = true; o.x = o.bx; o.y = o.by; return; }
+      const s = o.sp * DT; o.x += o.dx * s; o.y += o.dy * s; o.left -= s;
+      let hitOne = o.left <= 0 || (!Nav.okAt(o.x, o.y) && w.map.heightAt(o.x, o.y) > 3);
+      if (!hitOne) foes(w, o.x, o.y, 0.5, () => { hitOne = true; });
+      if (!hitOne && o.t < 2.5) return;
+      o.boom = 0; o.bx = o.x; o.by = o.y; o.life = o.t + 0.75;
+      foes(w, o.x, o.y, 3.2, (v) => {
+        const d = Math.hypot(v.x - o.x, v.y - o.y) || 1;
+        hit(w, v, 170 * (1 - Math.min(0.5, d / 6.4)));
+        push(v, (v.x - o.x) / d, (v.y - o.y) / d, 1.4); give(v, 'stun', 1.2);
+      });
+      fx(w, { kind: 'quake', x: o.x, y: o.y, life: 0.8, r: 3.2 });
+      fx(w, { kind: 'ring', x: o.x, y: o.y, life: 0.6, r: 3.4, color: '#ffcf6a' });
+      fx(w, { kind: 'smoke', x: o.x, y: o.y, life: 1.0, r: 2.2 });
+      shake(w, 10); sfx('rumble'); sfx('fireball');
+    },
     foxCircle(w, o) {
       if (o.made || o.t < 0.8) return;
       o.made = true;
-      const f = w.addUnit('kitsune', 0, o.x, o.y, { d3: 'kitsune', variant: 'white', ang: o.ang, act: null, runPh: 0, life: 45, rise: 0.9, stance: 'passive' });
+      const f = w.addUnit('kitsune', 0, o.x, o.y, { d3: 'kitsune', variant: 'white', ang: o.ang, act: null, runPh: 0, life: 90, rise: 0.9, stance: 'passive' });
       f.dir = ((Math.round(o.ang / (Math.PI / 4)) % 8) + 8) % 8;
       w.ninja.foxId = f.id;
       fx(w, { kind: 'smoke', x: o.x, y: o.y, life: 0.8, r: 1.9 });

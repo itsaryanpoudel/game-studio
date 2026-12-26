@@ -99,6 +99,7 @@ const NinjaUI = {
     const st = $('nStrike');
     st.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!Ninja.active()) return; I.taps = Math.min(2, I.taps + 1); I.strike = true; st.classList.add('pressed'); try { st.setPointerCapture(e.pointerId); } catch (err) { /* optional */ } });
     const stEnd = () => { I.strike = false; st.classList.remove('pressed'); };
+    onTap($('nRide'), () => { if (Ninja.active() && !Game.isPaused()) I.ride = true; });
     st.addEventListener('pointerup', stEnd); st.addEventListener('pointercancel', stEnd);
     // the art buttons: tap to use, press and hold for the list of all arts
     for (let k = 0; k < 5; k++) {
@@ -310,6 +311,10 @@ const NinjaUI = {
   set(id, prop, v) { const key = id + prop; if (this.last[key] === v) return; this.last[key] = v; const el = $(id); if (prop === 'text') el.textContent = v; else if (prop === 'hidden') el.hidden = v; else el.style.setProperty(prop, v); },
   update(w, h) {
     const N = w.ninja, C = CONFIG.ninja;
+    // Ride / Get off: shown while the spirit fox is out and close
+    const fox = NinjaSkills.fox(w), canRide = h.ride === 'kitsune' || (fox && !(fox.rise > 0) && Math.hypot(fox.x - h.x, fox.y - h.y) < 4 && !(h.down > 0));
+    this.set('nRide', 'hidden', !canRide);
+    this.set('nRideTxt', 'text', h.ride === 'kitsune' ? 'Get off' : 'Ride');
     this.set('nHpFill', '--f', (h.hp / h.maxHp).toFixed(3));
     this.set('nHpTxt', 'text', `${Math.ceil(Math.max(0, h.hp))} / ${h.maxHp}`);
     this.set('nKiFill', '--f', (N.ki / C.kiMax).toFixed(3));

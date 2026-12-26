@@ -892,7 +892,7 @@ const Sim = {
     const units = world.units, N = world.map.N, sp = CONFIG.timing.spacing;
     for (let q = 0; q < units.length; q++) {
       const u = units[q];
-      if (u.gone || u.dead || u.carcass || u.inside >= 0) continue;
+      if (u.gone || u.dead || u.carcass || u.inside >= 0 || u.carried) continue;
       const mu = this.mobility(u);
       if (mu <= 0) continue;
       const ci = Math.floor(u.x), cj = Math.floor(u.y);
@@ -900,7 +900,7 @@ const Sim = {
         for (let r = this.head[j * N + i]; r >= 0; r = this.nextU[r]) {
           if (r === q) continue;
           const v = units[r];
-          if (u.naval !== v.naval) continue;
+          if (u.naval !== v.naval || v.carried) continue;
           let dx = u.x - v.x, dy = u.y - v.y;
           const minD = (u.radius + v.radius) * (u.animal || v.animal ? 1 : sp / 0.4);
           const d2 = dx * dx + dy * dy;

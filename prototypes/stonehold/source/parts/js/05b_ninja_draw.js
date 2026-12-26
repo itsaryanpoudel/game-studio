@@ -13,6 +13,14 @@ const NinjaDraw = (() => {
   /** A ninja on a giant beast: the beast and its rider are one picture. */
   D.ridePose = function (u, w) {
     const a = u.act, ang = u.ang ?? Math.PI / 4;
+    if (u.ride === 'kitsune') {
+      const P = { kind: 'kitsune', variant: `white.${u.variant || 'L0'}`, scale: 1, anim: 'idle', frame: 0, dir: idx(ang, 16) };
+      if (a && a.kind === 'strike') { P.anim = 'attack'; P.frame = Math.min(3, Math.floor((a.t / a.dur) * 4)); }
+      else if (a) { P.anim = 'attack'; P.frame = a.t < a.at ? 0 : 1; }
+      else if (u.anim === 'run') { P.anim = 'run'; P.frame = Math.floor(u.runPh * 8) % 8; }
+      else P.frame = Math.floor((now() + u.id * 0.31) * 2) % 4;
+      return P;
+    }
     const P = { kind: 'beast', variant: `${u.ride}.${u.variant || 'L0'}`, scale: 1, anim: 'idle', frame: 0, dir: idx(ang, 16) };
     if (a && (a.kind === 'bite' || a.kind === 'strike')) { P.anim = 'attack'; P.frame = a.t < a.dur * 0.4 ? 0 : 1; }
     else if (u.anim === 'run') { P.anim = 'walk'; P.frame = Math.floor(u.runPh * 4) % 4; }
@@ -106,6 +114,7 @@ const NinjaDraw = (() => {
     const def = CONFIG.units[u.type], lh = u.st && u.st.lh > 0 ? u.st.lh * 16 : 0;   // Mind Lift holds monsters up in the air
     const sx = u.sx, gy = u.sy, sy = gy - lh;
     if (u.d3 === 'decoy') { this.decoy(ctx, u, w, sx, sy); return; }
+    if (u.carried) return;
     const P = this.pose(u, w), b = this.bucket(), t = now();
     let alpha = 1;
     if (u.state === 'corpse') alpha = clamp(u.timer / 3, 0, 1);
@@ -421,6 +430,22 @@ const NinjaDraw = (() => {
         case 'grove': this.grove(ctx, w, o, X, Y, t); break;
         case 'palm': this.palm(ctx, w, o, X, Y); break;
         case 'hawk': this.hawk(ctx, o, X, Y, t); break;
+        case 'foxOrb': {
+          if (o.boom >= 0) {
+            // the blast: a dome of gold light that swells and fades
+            const k = o.boom / 0.7, R = 30 + k * 130;
+            glow(ctx, X, Y - 20, R, 'rgba(255,240,190,0.95)', 1 - k);
+            glow(ctx, X, Y - 20, R * 0.6, 'rgba(255,120,40,0.9)', (1 - k) * 0.9);
+            break;
+          }
+          const r = 15 + Math.sin(t * 30) * 2, Y2 = Y - 40;
+          glow(ctx, X, Y2, r * 3.2, 'rgba(255,150,40,0.7)');
+          for (let q = 0; q < 6; q++) { const a = t * 9 + q; ctx.strokeStyle = 'rgba(255,220,140,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y2, r * 1.4, a, a + 0.9); ctx.stroke(); }
+          const g = ctx.createRadialGradient(X - 4, Y2 - 4, 2, X, Y2, r);
+          g.addColorStop(0, '#fff6d0'); g.addColorStop(0.35, '#ffb040'); g.addColorStop(0.75, '#b8200c'); g.addColorStop(1, '#2a0606');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y2, r, 0, TAU); ctx.fill();
+          break;
+        }
         case 'lift': {
           // threads of teal light from Ren's raised hand to everything he holds
           const h = Ninja.hero(w);

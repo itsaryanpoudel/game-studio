@@ -91,7 +91,7 @@ const NinjaCall = {
   cutUntil: 0, lastCut: -1e9,
   /** An art has just been used. */
   art(world, def) {
-    const N = world.ninja, call = ART_CALLS[def.id];
+    const N = world.ninja, h = Ninja.hero(world), call = def.id === 'foxSummon' && h && h.ride === 'kitsune' ? ['狐玉', 'きつねだま', 'Kitsunedama'] : ART_CALLS[def.id];
     if (!N || !call) return;
     const now = performance.now(), girl = !!(N3.LOOKS[N.look] || {}).girl;
     N.say = { k: call[0], r: call[2], at: now, seed: (Math.random() * 1000) | 0 };
