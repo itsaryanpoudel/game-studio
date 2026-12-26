@@ -294,7 +294,6 @@ const Party = {
     const call = ART_CALLS[id], N = world.ninja;
     if (call && world === Fog.w) {
       N.say = { k: call[0], r: call[2], at: performance.now(), seed: (Math.random() * 1000) | 0, u: u.id };
-      NinjaVoice.say(call, !!(N3.LOOKS[u.look] || {}).girl);
     }
   },
   /** Every tick: partners rest in villages too. */

@@ -13902,7 +13902,6 @@ const Party = {
     const call = ART_CALLS[id], N = world.ninja;
     if (call && world === Fog.w) {
       N.say = { k: call[0], r: call[2], at: performance.now(), seed: (Math.random() * 1000) | 0, u: u.id };
-      NinjaVoice.say(call, !!(N3.LOOKS[u.look] || {}).girl);
     }
   },
   /** Every tick: partners rest in villages too. */
@@ -25577,7 +25576,6 @@ const NinjaCall = {
     if (!N || !call) return;
     const now = performance.now(), girl = !!(N3.LOOKS[N.look] || {}).girl;
     N.say = { k: call[0], r: call[2], at: now, seed: (Math.random() * 1000) | 0 };
-    NinjaVoice.say(call, girl);
     if (BIG_CALLS.has(def.id) && now - this.lastCut > 6000 && !Game.isPaused()) this.cut(def, call, now);
   },
   /** The close-up: the ninja's face and the art's name across the screen, the world in slow motion. */
@@ -28110,7 +28108,7 @@ const Game = {
   openGameMenu() {
     const nin = !!(this.world && this.world.ninja);
     $('gmSave').hidden = $('gmLoad').hidden = nin;
-    $('gmVoice').hidden = !nin; $('gmVoice').textContent = `Ninja voice: ${NinjaVoice.on ? 'On' : 'Off'}`;
+    $('gmVoice').hidden = true; $('gmVoice').textContent = `Ninja voice: ${NinjaVoice.on ? 'On' : 'Off'}`;
     const quest = !!(this.world && this.world.quest);
     $('gmQuit').textContent = nin && !quest ? 'Quit to menu' : 'Save and quit';
     $('gmRestart').textContent = nin ? 'Start again' : 'Restart this map';

@@ -95,7 +95,6 @@ const NinjaCall = {
     if (!N || !call) return;
     const now = performance.now(), girl = !!(N3.LOOKS[N.look] || {}).girl;
     N.say = { k: call[0], r: call[2], at: now, seed: (Math.random() * 1000) | 0 };
-    NinjaVoice.say(call, girl);
     if (BIG_CALLS.has(def.id) && now - this.lastCut > 6000 && !Game.isPaused()) this.cut(def, call, now);
   },
   /** The close-up: the ninja's face and the art's name across the screen, the world in slow motion. */

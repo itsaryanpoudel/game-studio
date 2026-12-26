@@ -327,7 +327,7 @@ const Game = {
   openGameMenu() {
     const nin = !!(this.world && this.world.ninja);
     $('gmSave').hidden = $('gmLoad').hidden = nin;
-    $('gmVoice').hidden = !nin; $('gmVoice').textContent = `Ninja voice: ${NinjaVoice.on ? 'On' : 'Off'}`;
+    $('gmVoice').hidden = true; $('gmVoice').textContent = `Ninja voice: ${NinjaVoice.on ? 'On' : 'Off'}`;
     const quest = !!(this.world && this.world.quest);
     $('gmQuit').textContent = nin && !quest ? 'Quit to menu' : 'Save and quit';
     $('gmRestart').textContent = nin ? 'Start again' : 'Restart this map';
