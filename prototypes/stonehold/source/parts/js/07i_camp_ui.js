@@ -35,8 +35,8 @@ Object.assign(MINI, {
   /** A list panel: rows of text with buttons that act and then redraw the panel. */
   UIx.panel = function (title, sub, fill) {
     const list = $('sCampList'); list.replaceChildren();
-    $('sCampT').textContent = title; $('sCampSub').textContent = sub;
-    const redraw = () => { if (!$('sCamp').hidden) this.panel(title, typeof sub === 'function' ? sub() : sub, fill); };
+    $('sCampT').textContent = title; $('sCampSub').textContent = typeof sub === 'function' ? sub() : sub;
+    const redraw = () => { if (!$('sCamp').hidden) this.panel(title, sub, fill); };
     const head = (t) => { const e = document.createElement('h4'); e.className = 'sBagH'; e.textContent = t; list.appendChild(e); };
     const row = (t1, t2, btns) => {
       const r = document.createElement('div'); r.className = 'qsRow';

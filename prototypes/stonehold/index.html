@@ -16868,6 +16868,262 @@ const Weather = {
     return r;
   };
 }
+/* ============================== NINJA QUEST · SHOPS AND INNS ============================== */
+/* Shops and inns stand along the roads of every land, and each village has an inn. Shops: the
+   general store (food, rope, wood, torches, salt, seeds, a gourd), the herbalist (ready-made
+   remedies), the blacksmith (iron tools, arrows, needles, repairs) and the animal trader (dog,
+   hawk, warm cloak; pays best for meat and furs). Every shop buys what you hunt. Inns: a safe
+   night's sleep in a warm bed (wake rested, warm and healed), a hot meal and a bath. Prices rise
+   the further the land. Monsters leave you alone near them. Survival journeys only. */
+
+const SITE_KINDS = {
+  inn: ['Inn', '\ud83c\udfe8', 'A warm bed for the night, a hot meal and a bath.'],
+  general: ['General store', '\ud83c\udfea', 'Food, rope, wood, torches, salt, seeds and gourds.'],
+  herbal: ['Herbalist', '\ud83c\udf3f', 'Ready-made remedies for wounds, fevers, poison and more.'],
+  smith: ['Blacksmith', '\u2692\ufe0f', 'Iron tools, arrows, needles, and tool repairs.'],
+  trader: ['Animal trader', '\ud83d\udc3e', 'Hunting dogs, hawks and warm cloaks. Pays best for meat and furs.'],
+};
+const SITE_NAMES = {
+  inn: ['The Sleeping Fox', 'Lantern Rest', 'The Stone Bridge Inn', 'Willow House', 'The Copper Kettle', 'Reedwater Lodge', 'The Red Dune Rest', 'Ember Hall', 'Frostpeak Lodge', 'The Warm Hearth', 'Last Light Inn', 'The Quiet Moon', 'Pinecone Lodge', 'The Wanderer\u2019s Bed', 'Cedar Lantern Inn', 'The Owl\u2019s Nest'],
+  general: ['Crossroads Store', 'The Full Basket', 'Wayside Goods', 'Barrow & Sack', 'The Traveller\u2019s Pack', 'Road\u2019s End Store'],
+  herbal: ['Green Mortar', 'The Healing Leaf', 'Root & Remedy', 'The Bitter Cup', 'Moss and Thistle', 'Dewdrop Herbs'],
+  smith: ['Anvil Rock', 'The Red Forge', 'Hammer & Tongs', 'Sparkstone Smithy', 'Iron Hollow', 'Bellows Forge'],
+  trader: ['Paw & Feather', 'The Hound Yard', 'Wild Wings', 'Fur and Fang', 'The Tame Den', 'Hawk Hill Trader'],
+};
+const KEEPERS = ['Old Bramm', 'Widow Tessa', 'Marlo', 'Isra', 'Tavi', 'Big Odo', 'Brin', 'Selka', 'Poll', 'Yaro', 'Grandma Fennel', 'Hobb', 'Lune', 'Dorra', 'Quill', 'Mother Ash', 'Pell', 'Garrow', 'Nim', 'Rusk', 'Ottilie', 'Fenn', 'Sabble', 'Corin', 'Wenna', 'Tobble', 'Mags', 'Ulric', 'Pip', 'Hester'];
+// ready-made cures: name, coins, which problems they cure, what the shop says
+const REMEDIES = {
+  bandage: ['Clean bandage', 12, ['cut', 'deep'], 'Binds cuts and deep wounds: the bleeding stops.'],
+  antidote: ['Antidote', 25, ['venom', 'spider', 'foodPois'], 'Cures snake venom, spider bites and food poisoning.'],
+  feverTea: ['Willow-bark tea', 18, ['fever', 'cough', 'chill', 'heat', 'headHurt'], 'Cures fever, cough, chills, heatstroke and a sore head.'],
+  salve: ['Soothing salve', 16, ['burn', 'frost', 'rash'], 'Cures burns, frostbite and rashes.'],
+  tonic: ['Bitter tonic', 18, ['worms', 'infected', 'ache'], 'Cures worms, infected wounds and stomach ache.'],
+  eyeDrops: ['Eye drops', 10, ['eye'], 'Clears a hurt eye.'],
+  splintKit: ['Splint kit', 14, ['armBreak', 'legBreak', 'sprain'], 'Sets a broken bone in a splint and heals sprains.'],
+};
+const SITECFG = { gap: 42, villageGap: 32, siteGap: 28, perLand: 7, landPrice: [1, 1.1, 1.2, 1.35, 1.5], night: 12, meal: 7, bath: 4, safeR: 6, nearR: 2.6, buyBack: 0.8, traderBack: 1.3 };
+const SITE_ORDER = ['inn', 'general', 'herbal', 'smith', 'trader', 'general', 'inn'];
+
+const Sites = {
+  /** Every shop and inn of this world, worked out once from the world's seed. */
+  list(world) {
+    if (world.sites) return world.sites;
+    const Q = world.map.quest, N = world.map.N, out = [], seed = (world.setup.seed >>> 0) % 9973;
+    if (!Q) return (world.sites = out);
+    const free = (x, y) => { const i = Math.floor(x), j = Math.floor(y); if (i < 2 || j < 2 || i >= N - 2 || j >= N - 2) return false; const k = j * N + i; return Nav.okAt(x, y) && world.map.terrain[k] !== T.SHALLOW && world.map.anchor[k] < 0 && !(Q.road && Q.road[k]); };
+    const roomy = (x, y) => free(x, y) && free(x + 1, y) && free(x, y + 1) && free(x - 1, y) && free(x, y - 1);
+    const name = (kind, n) => SITE_NAMES[kind][n % SITE_NAMES[kind].length];
+    const keeper = (n) => KEEPERS[(n * 7 + seed) % KEEPERS.length];
+    let innN = 0; const kindN = { general: 0, herbal: 0, smith: 0, trader: 0 };
+    // an inn in every village
+    Q.villages.forEach((v, n) => {
+      for (let t = 0; t < 40; t++) {
+        const a = hash2(n, t, seed) * TAU, r = 5 + hash2(t, n, seed + 1) * 4, x = Math.floor(v.x + Math.cos(a) * r) + 0.5, y = Math.floor(v.y + Math.sin(a) * r) + 0.5;
+        if (!roomy(x, y)) continue;
+        out.push({ id: out.length, kind: 'inn', x, y, land: v.land, village: n, name: name('inn', innN++), keeper: keeper(out.length) });
+        return;
+      }
+    });
+    // shops and inns along the roads, away from villages and from each other
+    const perLand = [0, 0, 0, 0, 0];
+    Q.roads.forEach((road, rn) => {
+      let acc = SITECFG.gap * (0.4 + hash2(rn, 1, seed) * 0.5);
+      for (let q = 1; q < road.length; q++) {
+        const [x0, y0] = road[q - 1], [x1, y1] = road[q];
+        acc += Math.hypot(x1 - x0, y1 - y0);
+        if (acc < SITECFG.gap) continue;
+        const L = Q.land[Math.floor(y1) * N + Math.floor(x1)];
+        if (L === undefined || perLand[L] >= SITECFG.perLand) continue;
+        if (Q.villages.some((v) => Math.hypot(v.x - x1, v.y - y1) < SITECFG.villageGap)) continue;
+        if (out.some((s) => Math.hypot(s.x - x1, s.y - y1) < SITECFG.siteGap)) continue;
+        const a = Math.atan2(y1 - y0, x1 - x0);
+        let spot = null;
+        for (const d of [3, 4, 5, 6]) { for (const sd of [1, -1]) { const x = Math.floor(x1 + Math.cos(a + sd * Math.PI / 2) * d) + 0.5, y = Math.floor(y1 + Math.sin(a + sd * Math.PI / 2) * d) + 0.5; if (roomy(x, y)) { spot = { x, y }; break; } } if (spot) break; }
+        if (!spot) continue;
+        const kind = SITE_ORDER[perLand[L] % SITE_ORDER.length];
+        out.push({ id: out.length, kind, x: spot.x, y: spot.y, land: L, village: -1, name: kind === 'inn' ? name('inn', innN++) : name(kind, kindN[kind]++), keeper: keeper(out.length) });
+        perLand[L]++; acc = 0;
+      }
+    });
+    return (world.sites = out);
+  },
+  on(world) { return !!(world && world.quest && Survival.on(world)); },
+  near(world, h, r = SITECFG.nearR) { if (!this.on(world) || !h) return null; let best = null, bd = r; for (const s of this.list(world)) { const d = Math.hypot(s.x - h.x, s.y - h.y); if (d < bd) { bd = d; best = s; } } return best; },
+  safe(world, h) { return this.on(world) && !!h && this.list(world).some((s) => Math.hypot(s.x - h.x, s.y - h.y) < SITECFG.safeR); },
+  /** What something costs at this site: further lands are dearer. */
+  price(s, base) { return Math.max(1, Math.round(base * (SITECFG.landPrice[s.land] || 1))); },
+  seen(world) { const S = Survival.S(world); return S && (S.sites || (S.sites = {})); },
+  pay(world, n) { const W = world.quest; if ((W.coins || 0) < n) return `You need ${n - (W.coins || 0)} more coins.`; W.coins -= n; return true; },
+
+  /* ---------------------------------------------------------------- shops */
+  /** What a shop sells: id, name, price, what it does. */
+  stock(world, s) {
+    const S = Survival.S(world), X = WorldS.X(world), g = Forage.F(world).gourd, out = [];
+    const add = (id, name, base, say, ok = true) => out.push({ id, name, cost: this.price(s, base), say, ok });
+    switch (s.kind) {
+      case 'general':
+        for (const id of ['riceBall', 'driedFish', 'plum']) add('food:' + id, SCFG.food[id].name, SCFG.food[id].cost, SCFG.food[id].say);
+        add('rope', 'Rope', 6, 'For shelters, snares, tools and splints.');
+        add('wood', 'Bundle of wood (3)', 5, 'Dry firewood, ready to burn or build with.');
+        add('torch', 'Torch', 6, 'Lights a night around you and keeps you warmer.');
+        add('buy:salt', 'Salt', BUY.salt[1], BUY.salt[2]);
+        add('buy:seeds', 'Seeds', BUY.seeds[1], BUY.seeds[2]);
+        if (!g.has) add('gourd', 'Gourd', FCFG.gourdCost, `Carries ${FCFG.gourd} drinks of water.`);
+        break;
+      case 'herbal':
+        for (const id in REMEDIES) add('rem:' + id, REMEDIES[id][0], REMEDIES[id][1], REMEDIES[id][3]);
+        break;
+      case 'smith':
+        add('buy:ironKnife', BUY.ironKnife[0], BUY.ironKnife[1], BUY.ironKnife[2], !X.iron.knife);
+        add('buy:ironAxe', BUY.ironAxe[0], BUY.ironAxe[1], BUY.ironAxe[2], !X.iron.axe);
+        add('buy:arrows', BUY.arrows[0], BUY.arrows[1], BUY.arrows[2]);
+        add('buy:needle', BUY.needle[0], BUY.needle[1], BUY.needle[2]);
+        { const c = this.repairCost(world); add('repair', 'Repair all your tools', c || 1, c ? 'Every worn tool made as good as new.' : 'Your tools are all in good shape.', c > 0); }
+        break;
+      case 'trader':
+        if (!X.pet) { add('buy:dog', BUY.dog[0], BUY.dog[1], BUY.dog[2]); add('buy:hawk', BUY.hawk[0], BUY.hawk[1], BUY.hawk[2]); }
+        if (!X.cloak) add('buy:cloak', BUY.cloak[0], BUY.cloak[1], BUY.cloak[2]);
+        add('part:smokedMeat', PARTS.smokedMeat[0], 10, 'Never rots. Ready to eat.');
+        add('part:smokedFish', PARTS.smokedFish[0], 9, 'Never rots. Ready to eat.');
+        break;
+    }
+    void S;
+    return out;
+  },
+  repairCost(world) {
+    const C = Camp.C(world), X = WorldS.X(world); let n = 0;
+    for (const id in C.tools) { const T = TOOLS[id]; if (!T || !T[1] || id === 'arrows' || id === 'torch' || !(C.tools[id] > 0)) continue; const max = T[1] * (X.iron[id] ? 3 : 1); n += Math.max(0, max - C.tools[id]); }
+    return Math.ceil(n * 0.25);
+  },
+  buy(world, s, it) {
+    if (!it.ok) return 'Not for sale to you.';
+    const W = world.quest, S = Survival.S(world), C = Camp.C(world), [k, id] = it.id.includes(':') ? it.id.split(':') : [it.id, ''];
+    if ((W.coins || 0) < it.cost) return `You need ${it.cost - (W.coins || 0)} more coins.`;
+    if (k === 'buy') {
+      // the village market's goods, at this shop's price
+      const B = BUY[id], wasV = W.village, extra = it.cost - B[1];
+      W.village = Math.max(0, W.village); W.coins -= extra;
+      const r = WorldS.buy(world, id);
+      W.village = wasV; if (r !== true) W.coins += extra;
+      if (r === true) Sound.play('trade');
+      return r;
+    }
+    W.coins -= it.cost;
+    switch (k) {
+      case 'food': S.bag[id] = (S.bag[id] || 0) + 1; break;
+      case 'rope': Camp.give(world, 'm_rope', 1); break;
+      case 'wood': Camp.give(world, 'm_wood', 3); break;
+      case 'torch': C.tools.torch = (C.tools.torch || 0) + 1; break;
+      case 'gourd': { const g = Forage.F(world).gourd; g.has = true; g.n = 0; break; }
+      case 'rem': S.bag['r_' + id] = (S.bag['r_' + id] || 0) + 1; break;
+      case 'part': Hunt.give(world, id, 1); break;
+      case 'repair': { const X = WorldS.X(world); for (const t in C.tools) { const T = TOOLS[t]; if (T && T[1] && t !== 'arrows' && t !== 'torch' && C.tools[t] > 0) C.tools[t] = T[1] * (X.iron[t] ? 3 : 1); } break; }
+    }
+    Sound.play('trade'); UI.msg(`${it.name} \u00b7 \u2212${it.cost} coins`, 1400);
+    return true;
+  },
+  /** What a shop pays for one of a part. */
+  sellPrice(s, id) { return Math.max(1, Math.round((SELL[id] || 0) * (s.kind === 'trader' ? SITECFG.traderBack : SITECFG.buyBack) * (SITECFG.landPrice[s.land] || 1))); },
+  sell(world, s, key, n) {
+    const S = Survival.S(world), W = world.quest, id = key.slice(2), p = this.sellPrice(s, id);
+    if (!SELL[id] || !(S.bag[key] > 0)) return 'Nothing to sell.';
+    n = Math.min(n, S.bag[key]);
+    for (let q = 0; q < n; q++) Forage.take1(world, key);
+    W.coins = (W.coins || 0) + p * n;
+    Sound.play('trade'); UI.msg(`+${p * n} coins`, 1400);
+    return true;
+  },
+  /** Uses a remedy from the Bag on every problem it cures. */
+  useRemedy(world, id) {
+    const S = Survival.S(world), R = REMEDIES[id], M = Medicine.M(world);
+    if (!(S.bag['r_' + id] > 0)) return 'You have none.';
+    const hit = M.list.filter((p) => R[2].includes(p.k));
+    if (!hit.length) return `${R[0]} cures: ${R[2].map((k) => ILLS[k][0].toLowerCase()).join(', ')}. You have none of those.`;
+    S.bag['r_' + id]--;
+    for (const p of hit) {
+      if (id === 'splintKit' && (p.k === 'armBreak' || p.k === 'legBreak')) { p.set = true; p.setT = world.quest.time; continue; }
+      Medicine.cure(world, p);
+    }
+    Sound.play('heal');
+    NinjaUI.tip(id === 'splintKit' && hit.some((p) => p.set) ? 'The bone is set in a splint: it mends in a day.' : `${R[0]}: ${hit.map((p) => ILLS[p.k][0].toLowerCase()).join(', ')} cured.`, 3000);
+    return true;
+  },
+
+  /* ---------------------------------------------------------------- inns */
+  night(world, s) {
+    const S = Survival.S(world), h = Ninja.hero(world), cost = this.price(s, SITECFG.night);
+    if (S.sleep >= 90 && !Quest.sky(world).night) return 'You are not tired yet. Come back in the evening.';
+    if ((world.quest.coins || 0) < cost) return `A room costs ${cost} coins.`;
+    h.x = h.px = s.x + 0.6; h.y = h.py = s.y + 0.6;
+    S.sleep = Math.min(S.sleep, 89);
+    const r = Survival.sleep(world);
+    if (r !== true) return r;
+    world.quest.coins -= cost;
+    S.sleeping.safe = true; S.sleeping.inn = s.id;
+    Sound.play('chime'); NinjaUI.tip(`${s.keeper} shows you to a warm room at ${s.name}. Sleep well.`, 3000);
+    return true;
+  },
+  meal(world, s) {
+    const S = Survival.S(world), cost = this.price(s, SITECFG.meal);
+    if (S.hunger >= 95) return 'You are full.';
+    const r = this.pay(world, cost); if (r !== true) return r;
+    Forage.feed(world, [45, 18, 12, 14, 14, 10, 20]);
+    S.warmth = clamp(S.warmth + 15, 0, 100); S.morale = clamp(S.morale + 8, 0, 100);
+    Sound.play('heal'); NinjaUI.tip('A hot bowl of stew, bread and tea. You feel much better.', 2600);
+    return true;
+  },
+  bath(world, s) {
+    const S = Survival.S(world), cost = this.price(s, SITECFG.bath), M = Medicine.M(world);
+    const r = this.pay(world, cost); if (r !== true) return r;
+    S.morale = clamp(S.morale + 20, 0, 100); S.warmth = clamp(S.warmth + 20, 0, 100);
+    const rash = M.list.find((p) => p.k === 'rash'); if (rash) Medicine.cure(world, rash);
+    Sound.play('water'); NinjaUI.tip(`A hot bath. Your spirits lift${rash ? ' and the rash is gone' : ''}.`, 2600);
+    return true;
+  },
+  step(world, h) {
+    if (!this.on(world) || !h) return;
+    const S = Survival.S(world), seen = this.seen(world);
+    // the first visit to each place
+    const s = this.near(world, h, 7);
+    if (s && !seen[s.id]) { seen[s.id] = 1; if (!S.tips.sites) { S.tips.sites = 1; NinjaUI.tip(`${SITE_KINDS[s.kind][1]} ${s.name} (${SITE_KINDS[s.kind][0].toLowerCase()}). Walk up to it and tap the button. Monsters keep away from shops and inns.`, 4600); } else UI.msg(`${SITE_KINDS[s.kind][1]} ${s.name}`, 1800); }
+    // a night at the inn: a warm bed, and you wake healed
+    if (S.sleeping && S.sleeping.inn !== undefined) {
+      S.sleep = Math.min(100, S.sleep + (60 / SCFG.sleepFill) * DT);
+      S.warmth = Math.min(100, S.warmth + 2 * DT);
+      S.innNight = S.sleeping.inn;
+    } else if (S.innNight !== undefined && !S.sleeping) {
+      const inn = this.list(world)[S.innNight]; S.innNight = undefined;
+      for (const u of [h, ...Party.partners(world)]) if (u.alive && u.down <= 0) u.hp = u.maxHp;
+      S.morale = clamp(S.morale + 20, 0, 100); S.warmth = 100;
+      NinjaUI.tip(`Good morning! You wake rested, warm and healed at ${inn ? inn.name : 'the inn'}.`, 3200);
+      Quest.save(world);
+    }
+  },
+};
+
+/* ---------------------------------------------------------------- hooks */
+{
+  Quest.ext.push({ step: (w, h) => Sites.step(w, h) });
+  // which places you have found is kept with the journey
+  const sv = Survival.save;
+  Survival.save = function (world, d) { sv.call(this, world, d); const S = this.S(world); if (d.surv && S && S.sites) d.surv.sites = S.sites; };
+  // monsters leave you alone near a shop or an inn, and sleeping there is safe
+  const safe = Camp.safe;
+  Camp.safe = function (world, h) { return safe.call(this, world, h) || Sites.safe(world, h); };
+  // shop and inn lanterns light the night
+  const lights = Camp.lights;
+  Camp.lights = function (world) { const out = lights.call(this, world); if (Sites.on(world)) for (const s of Sites.list(world)) out.push({ x: s.x, y: s.y, r: 200 }); return out; };
+  // shops and inns are drawn with the camp
+  const refresh = Camp.refresh;
+  Camp.refresh = function (world) {
+    refresh.call(this, world);
+    if (!Sites.on(world)) return;
+    for (const s of Sites.list(world)) { const pr = isoProject(s.x, s.y, world.map.heightAt(s.x, s.y)); world.campObjs.push({ kind: KIND.CAMP, c: { type: 'site', site: s }, x: s.x, y: s.y, sx: pr[0], sy: pr[1], depth: s.x + s.y + 0.5, id: 'site' + s.id }); }
+  };
+  // remedies are things in the Bag
+  const item = Forage.item;
+  Forage.item = function (key) { if (key && key.startsWith('r_') && REMEDIES[key.slice(2)]) return { name: REMEDIES[key.slice(2)][0], days: 99 }; return item.call(this, key); };
+}
 /* ========================== RENDERER · ART =========================== */
 /* Everything is drawn in code once, at start-up, onto offscreen canvases.
    Sprites are drawn at 2x so they stay sharp on Retina screens.
@@ -26476,6 +26732,117 @@ const WeatherDraw = (() => {
   const over = QuestDraw.over;
   QuestDraw.over = function (ctx, world, ...rest) { over.call(this, ctx, world, ...rest); if (Survival.on(world)) WeatherDraw.draw(ctx, world); };
 }
+/* ============================== NINJA QUEST · SHOP AND INN PICTURES ============================== */
+/* Painted once per kind: a timber inn with a tiled roof, a hanging sign and lit windows; shops as
+   roofed stalls with a striped awning, goods on the counter and a sign for their trade. A lantern
+   glows on each at night, and a keeper stands behind the counter. */
+const SiteDraw = (() => {
+  const cache = new Map(), S = 2;
+  const AWN = { general: ['#c0392b', '#f4e6c8'], herbal: ['#3f7d3a', '#e8f0d0'], smith: ['#3a4a5a', '#d8d0c0'], trader: ['#a0601a', '#f0dcb0'] };
+  function paint(kind) {
+    const W = 220, H = 230, c = mkCanvas(W * S, H * S), g = c.getContext('2d');
+    g.scale(S, S); const x0 = W / 2, y0 = H - 30;
+    const poly = (pts, col, line, lw = 1.2) => { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = lw; g.stroke(); } };
+    const iso = (x, y, z = 0) => [x0 + (x - y) * 1.0, y0 + (x + y) * 0.5 - z];
+    const box = (x, y, w, d, h, cTop, cL, cR, line) => {
+      const A = iso(x, y), B = iso(x + w, y), C = iso(x + w, y + d), D = iso(x, y + d);
+      poly([D, C, [C[0], C[1] - h], [D[0], D[1] - h]], cL, line);
+      poly([C, B, [B[0], B[1] - h], [C[0], C[1] - h]], cR, line);
+      if (cTop) poly([[A[0], A[1] - h], [B[0], B[1] - h], [C[0], C[1] - h], [D[0], D[1] - h]], cTop, line);
+    };
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x0, y0 + 4, 74, 30, 0, 0, TAU); g.fill();
+    if (kind === 'inn') {
+      // stone footing, timber walls, a steep tiled roof with a chimney
+      box(-34, -26, 68, 52, 8, null, '#8a8478', '#a39c8e', '#4a463e');
+      const wl = '#e8d8b0', wr = '#d4c094', beam = '#5a3a1e';
+      { const D = iso(-34, 26, 8), C = iso(34, 26, 8), B = iso(34, -26, 8);
+        poly([D, C, [C[0], C[1] - 52], [D[0], D[1] - 52]], wl, beam, 1.6);
+        poly([C, B, [B[0], B[1] - 52], [C[0], C[1] - 52]], wr, beam, 1.6);
+        g.strokeStyle = beam; g.lineWidth = 2.4;
+        for (const t of [0.25, 0.5, 0.75]) { const P = [D[0] + (C[0] - D[0]) * t, D[1] + (C[1] - D[1]) * t]; g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(P[0], P[1] - 52); g.stroke(); }
+        for (const t of [0.33, 0.66]) { const P = [C[0] + (B[0] - C[0]) * t, C[1] + (B[1] - C[1]) * t]; g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(P[0], P[1] - 52); g.stroke(); }
+        g.beginPath(); g.moveTo(D[0], D[1] - 26); g.lineTo(C[0], C[1] - 26); g.lineTo(B[0], B[1] - 26); g.stroke();
+        // windows (lit) and a door
+        g.fillStyle = '#ffd27a';
+        for (const t of [0.13, 0.38, 0.63, 0.87]) { const P = [D[0] + (C[0] - D[0]) * t, D[1] + (C[1] - D[1]) * t]; g.fillRect(P[0] - 4, P[1] - 46, 8, 9); if (t !== 0.38) g.fillRect(P[0] - 4, P[1] - 20, 8, 9); }
+        for (const t of [0.17, 0.5, 0.83]) { const P = [C[0] + (B[0] - C[0]) * t, C[1] + (B[1] - C[1]) * t]; g.fillRect(P[0] - 3, P[1] - 46, 7, 9); }
+        const Dp = [D[0] + (C[0] - D[0]) * 0.38, D[1] + (C[1] - D[1]) * 0.38];
+        g.fillStyle = '#4a2a12'; g.fillRect(Dp[0] - 6, Dp[1] - 20, 12, 20); g.fillStyle = '#c89a40'; g.fillRect(Dp[0] + 3, Dp[1] - 11, 2, 2);
+        // roof
+        const A2 = iso(-38, -30, 60), B2 = iso(38, -30, 60), C2 = iso(38, 30, 60), D2 = iso(-38, 30, 60), rA = iso(-38, 0, 96), rB = iso(38, 0, 96);
+        poly([D2, C2, rB, rA], '#8a3a2a', '#3a1a10', 1.6);
+        poly([C2, B2, rB], '#6a2a1e', '#3a1a10', 1.6);
+        g.strokeStyle = 'rgba(40,15,8,.45)'; g.lineWidth = 1;
+        for (let q = 1; q < 6; q++) { const t = q / 6; g.beginPath(); g.moveTo(D2[0] + (rA[0] - D2[0]) * t, D2[1] + (rA[1] - D2[1]) * t); g.lineTo(C2[0] + (rB[0] - C2[0]) * t, C2[1] + (rB[1] - C2[1]) * t); g.stroke(); }
+        void A2;
+        // chimney
+        const ch = iso(20, -6, 96); g.fillStyle = '#7a7266'; g.fillRect(ch[0] - 5, ch[1] - 22, 10, 26); g.fillStyle = '#5a544a'; g.fillRect(ch[0] - 6, ch[1] - 24, 12, 4);
+        // hanging sign with a bed
+        const sg = iso(-34, 30, 40); g.strokeStyle = beam; g.lineWidth = 2.5; g.beginPath(); g.moveTo(sg[0], sg[1]); g.lineTo(sg[0] - 18, sg[1] + 9); g.stroke();
+        g.fillStyle = '#3a2410'; g.fillRect(sg[0] - 30, sg[1] + 10, 22, 16); g.fillStyle = '#f0d890'; g.fillRect(sg[0] - 28, sg[1] + 12, 18, 12);
+        g.fillStyle = '#6a3a1a'; g.fillRect(sg[0] - 26, sg[1] + 18, 14, 3); g.fillRect(sg[0] - 26, sg[1] + 15, 4, 3); g.fillRect(sg[0] - 26, sg[1] + 21, 2, 2); g.fillRect(sg[0] - 14, sg[1] + 21, 2, 2);
+      }
+    } else {
+      const [aw, aw2] = AWN[kind];
+      // a wooden stall: back wall, counter, posts and a striped awning
+      box(-30, -22, 60, 10, 46, null, '#9a6a3a', '#7a522a', '#3a2410');
+      box(-30, 4, 60, 14, 18, '#b8854a', '#a0703a', '#805a2a', '#3a2410');
+      g.strokeStyle = '#4a2e14'; g.lineWidth = 3;
+      for (const [x, y] of [[-30, 18], [30, 18], [30, -22]]) { const P = iso(x, y), Q2 = iso(x, y, 56); g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(Q2[0], Q2[1]); g.stroke(); }
+      const a1 = iso(-34, -24, 62), a2 = iso(34, -24, 62), a3 = iso(34, 24, 50), a4 = iso(-34, 24, 50);
+      for (let q = 0; q < 8; q++) {
+        const t0 = q / 8, t1 = (q + 1) / 8, L = (p, r, t) => [p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t];
+        poly([L(a4, a3, t0), L(a4, a3, t1), L(a1, a2, t1), L(a1, a2, t0)], q % 2 ? aw2 : aw);
+      }
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a4[0], a4[1]); g.lineTo(a3[0], a3[1]); g.lineTo(a2[0], a2[1]); g.lineTo(a1[0], a1[1]); g.closePath(); g.stroke();
+      // scalloped edge
+      for (let q = 0; q < 8; q++) { const t = (q + 0.5) / 8, P = [a4[0] + (a3[0] - a4[0]) * t, a4[1] + (a3[1] - a4[1]) * t]; g.fillStyle = q % 2 ? aw2 : aw; g.beginPath(); g.arc(P[0], P[1], 4.2, 0, Math.PI); g.fill(); }
+      // goods on the counter
+      const top = (x, y) => iso(x, y, 18);
+      const goods = {
+        general: (P, q) => { g.fillStyle = ['#c8a050', '#e8e0c8', '#8a5a2a', '#d0b070'][q % 4]; g.beginPath(); g.ellipse(P[0], P[1] - 4, 6, 5, 0, 0, TAU); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 1; g.stroke(); },
+        herbal: (P, q) => { g.fillStyle = ['#6aa84a', '#a8c060', '#4a8a5a', '#c0d080'][q % 4]; g.beginPath(); g.arc(P[0], P[1] - 5, 5, 0, TAU); g.fill(); g.fillStyle = '#8a6a9a'; g.fillRect(P[0] - 2, P[1] - 13, 4, 6); },
+        smith: (P, q) => { g.strokeStyle = '#c8ccd0'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(P[0] - 6, P[1] - 2); g.lineTo(P[0] + 6, P[1] - 8 - q % 2 * 3); g.stroke(); g.fillStyle = '#5a3a1a'; g.fillRect(P[0] - 8, P[1] - 3, 4, 3); },
+        trader: (P, q) => { g.fillStyle = ['#8a5a3a', '#b08050', '#d0c0a0', '#6a4a2a'][q % 4]; g.beginPath(); g.ellipse(P[0], P[1] - 3, 7, 4, 0.2, 0, TAU); g.fill(); },
+      }[kind];
+      [[-22, 9], [-8, 9], [6, 9], [20, 9]].forEach(([x, y], q) => goods(top(x, y), q));
+      if (kind === 'smith') { const an = iso(-46, 14); g.fillStyle = '#3a3a40'; g.fillRect(an[0] - 10, an[1] - 14, 20, 6); g.fillRect(an[0] - 5, an[1] - 8, 10, 8); g.fillStyle = '#ff8a2a'; g.beginPath(); g.arc(an[0] + 22, an[1] - 4, 5, 0, TAU); g.fill(); }
+      if (kind === 'trader') { const pen = iso(-50, 0); g.strokeStyle = '#6a4a22'; g.lineWidth = 2; for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(pen[0] + q * 8, pen[1] + q * 4); g.lineTo(pen[0] + q * 8, pen[1] + q * 4 - 14); g.stroke(); } g.beginPath(); g.moveTo(pen[0], pen[1] - 10); g.lineTo(pen[0] + 24, pen[1] + 2); g.stroke(); }
+      // the trade sign on a pole
+      const sp = iso(34, 26), sq = iso(34, 26, 74); g.strokeStyle = '#4a2e14'; g.lineWidth = 3; g.beginPath(); g.moveTo(sp[0], sp[1]); g.lineTo(sq[0], sq[1]); g.stroke();
+      g.fillStyle = '#3a2410'; g.beginPath(); g.arc(sq[0], sq[1], 12, 0, TAU); g.fill(); g.fillStyle = '#f0dca0'; g.beginPath(); g.arc(sq[0], sq[1], 10, 0, TAU); g.fill();
+      g.font = '13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SITE_KINDS[kind][1], sq[0], sq[1] + 1);
+    }
+    return { c, w: W * S, h: H * S, ax: x0 * S, ay: y0 * S, s: S };
+  }
+  const get = (kind) => { let sp = cache.get(kind); if (!sp) { sp = paint(kind); cache.set(kind, sp); } return sp; };
+  function draw(ctx, e, world, t) {
+    const s = e.c.site, sp = get(s.kind), k = s.kind === 'inn' ? 0.95 : 0.8;
+    ctx.drawImage(sp.c, e.sx - (sp.ax / sp.s) * k, e.sy - (sp.ay / sp.s) * k, (sp.w / sp.s) * k, (sp.h / sp.s) * k);
+    // the keeper behind the counter
+    if (s.kind !== 'inn') { const kx = e.sx + 2, ky = e.sy - 30; ctx.fillStyle = '#e8c8a0'; ctx.beginPath(); ctx.arc(kx, ky - 10, 4, 0, TAU); ctx.fill(); ctx.fillStyle = ['#5a6a8a', '#8a5a4a', '#5a7a4a', '#7a6a4a'][s.id % 4]; ctx.fillRect(kx - 5, ky - 6, 10, 10); }
+    // the lantern, glowing at night
+    const night = Quest.sky(world).dark;
+    const lx = e.sx + (s.kind === 'inn' ? -30 : 24), ly = e.sy - (s.kind === 'inn' ? 34 : 50);
+    if (night > 0.05) { const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 26); gl.addColorStop(0, `rgba(255,200,110,${(0.6 * night).toFixed(2)})`); gl.addColorStop(1, 'rgba(255,160,60,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 26, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = night > 0.05 ? '#ffd27a' : '#c8a060'; ctx.strokeStyle = '#2a1a08'; ctx.lineWidth = 1;
+    ctx.fillRect(lx - 2.5, ly - 3.5, 5, 7); ctx.strokeRect(lx - 2.5, ly - 3.5, 5, 7);
+    // its name floats above when you come close
+    const h = Ninja.hero(world);
+    if (h && Math.hypot(h.x - s.x, h.y - s.y) < 6) {
+      const txt = `${SITE_KINDS[s.kind][1]} ${s.name}`, y = e.sy - (s.kind === 'inn' ? 118 : 88);
+      ctx.font = 'bold 12px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const w = ctx.measureText(txt).width + 14; ctx.fillStyle = 'rgba(30,18,6,.82)'; ctx.fillRect(e.sx - w / 2, y - 10, w, 20);
+      ctx.fillStyle = '#ffe9b0'; ctx.fillText(txt, e.sx, y + 1);
+    }
+    void t;
+  }
+  return { get, draw };
+})();
+{
+  const draw = CampDraw.draw;
+  CampDraw.draw = function (ctx, e, world, t) { if (e.c && e.c.type === 'site') return SiteDraw.draw(ctx, e, world, t); return draw.call(this, ctx, e, world, t); };
+}
 /* ================================ INPUT ================================ */
 /* Fingers only. One finger: tap to select or command, drag to pan (with a little glide).
    Two fingers: pinch to zoom around the pinch centre, move together to pan.
@@ -30010,8 +30377,8 @@ Object.assign(MINI, {
   /** A list panel: rows of text with buttons that act and then redraw the panel. */
   UIx.panel = function (title, sub, fill) {
     const list = $('sCampList'); list.replaceChildren();
-    $('sCampT').textContent = title; $('sCampSub').textContent = sub;
-    const redraw = () => { if (!$('sCamp').hidden) this.panel(title, typeof sub === 'function' ? sub() : sub, fill); };
+    $('sCampT').textContent = title; $('sCampSub').textContent = typeof sub === 'function' ? sub() : sub;
+    const redraw = () => { if (!$('sCamp').hidden) this.panel(title, sub, fill); };
     const head = (t) => { const e = document.createElement('h4'); e.className = 'sBagH'; e.textContent = t; list.appendChild(e); };
     const row = (t1, t2, btns) => {
       const r = document.createElement('div'); r.className = 'qsRow';
@@ -30452,6 +30819,92 @@ SLIB.push(
   { ch: 'Camp', t: 'Snares', p: 'Build a snare (1 wood, 1 rope) out in the wild: it is checked a few times a day and may catch a hare (meat and fur) or a bird (meat and feathers). A yellow ! shows when it holds something: stand by it and tap Snare, then Take. Leave a catch more than a day and a fox steals it. Each snare lasts six catches.', tip: 'Snares catch less near villages, near a lit fire, in the Shadow Lands and in winter. Set several around your camp.' },
   { ch: 'Camp', t: 'Fish traps', p: 'Stand at the edge of shallow water and build a fish trap (3 wood, 1 rope): it goes into the water and may catch one or two fish at each check. Take the catch within a day or an otter robs it. Each trap lasts six catches.', tip: 'Cook or smoke the fish: raw fish can make you sick.' },
   { ch: 'World', t: 'Weather', p: 'The weather changes through the day, by land and season (the chip under your bars shows it). Rain: your gourd fills with clean water, you lose warmth in the open, fires burn faster. Fog: animals see much less, so stalking is easier. Snow: cold. Storm: cold, thunder, and fires burn very fast. A shelter, a lit fire or a village keeps the cold off.', tip: 'Misty Swamp is often rainy and foggy, Red Canyon is nearly always dry, Snowy Peaks often snows, and in winter rain turns to snow.' },
+);
+/* ============================== NINJA QUEST · SHOP AND INN SCREENS ============================== */
+/* The button by a shop or inn, their panels (buy, sell, rooms, meals, baths), remedies in the Bag,
+   shop and inn icons on the round map and the world map, and their library pages. */
+{
+  const UIx = SurvivalUI;
+  const cost = (n) => `${n} coins`;
+  UIx.openSite = function (s) {
+    const w = Game.world, W = w.quest, K = SITE_KINDS[s.kind];
+    const sub = () => `${s.keeper} \u00b7 ${K[2]} \u00b7 You have ${W.coins || 0} coins`;
+    this.panel(`${K[1]} ${s.name}`, sub, (row, head) => {
+      if (s.kind === 'inn') {
+        const S = Survival.S(w), night = Sites.price(s, SITECFG.night), meal = Sites.price(s, SITECFG.meal), bath = Sites.price(s, SITECFG.bath);
+        head('Rooms and food');
+        row('Stay the night', `A warm, safe bed. You wake rested, warm and fully healed, with your team. ${cost(night)}.${S.sleep >= 90 && !Quest.sky(w).night ? ' (You are not tired yet.)' : ''}`, [[`Room \u00b7 ${night}`, (W.coins || 0) >= night, () => { const r = Sites.night(w, s); if (r === true) this.close('sCamp'); return r; }]]);
+        row('Hot meal', `Stew, bread and tea: very filling, warming and good for you. ${cost(meal)}.`, [[`Eat \u00b7 ${meal}`, (W.coins || 0) >= meal, () => Sites.meal(w, s)]]);
+        row('Hot bath', `Lifts your spirits, warms you and clears a rash. ${cost(bath)}.`, [[`Bath \u00b7 ${bath}`, (W.coins || 0) >= bath, () => Sites.bath(w, s)]]);
+        if (Forage.F(w).gourd.has) row('Fill your gourd', 'Clean well water, free for guests.', [['Fill', Forage.F(w).gourd.n < Camp.gourdCap(w), () => { const g = Forage.F(w).gourd; g.n = Camp.gourdCap(w); g.raw = false; Sound.play('water'); return true; }]]);
+      } else {
+        head('Buy');
+        for (const it of Sites.stock(w, s)) row(it.name, it.say, [[it.ok ? `Buy \u00b7 ${it.cost}` : 'Owned', it.ok && (W.coins || 0) >= it.cost, () => Sites.buy(w, s, it)]]);
+        if (s.kind === 'herbal') {
+          const M = Medicine.M(w);
+          if (M.list.length) {
+            head('What ails you');
+            for (const p of M.list) { const fix = Object.keys(REMEDIES).find((id) => REMEDIES[id][2].includes(p.k)); row(ILLS[p.k][0], fix ? `${s.keeper} suggests: ${REMEDIES[fix][0]}.` : 'No remedy for that here.', []); }
+          }
+        }
+      }
+      // every shop and inn buys what you hunt
+      const S = Survival.S(w), sell = Object.keys(SELL).filter((id) => S.bag['a_' + id] > 0);
+      if (sell.length) {
+        head(s.kind === 'trader' ? 'Sell (best prices here)' : 'Sell');
+        for (const id of sell) { const n = S.bag['a_' + id], p = Sites.sellPrice(s, id); row(`${PARTS[id][0]} \u00d7 ${n}`, `${p} coins each.`, [['Sell 1', true, () => Sites.sell(w, s, 'a_' + id, 1), 'plain'], [`All \u00b7 ${p * n}`, true, () => Sites.sell(w, s, 'a_' + id, n)]]); }
+      }
+    });
+  };
+  // the button: a shop or inn close by comes before most other things
+  const up = UIx.update;
+  UIx.update = function (w, h) {
+    up.call(this, w, h);
+    const S = Survival.S(w);
+    if (!Survival.on(w) || !h || h.down > 0 || (S && S.sleeping) || Hunt.carcass(w, h)) return;
+    const s = Sites.near(w, h);
+    if (!s) return;
+    this.act = () => { this.openSite(s); return true; };
+    this.set('sGather', 'hidden', false); this.set('sGatherTxt', 'text', `${SITE_KINDS[s.kind][1]} ${s.kind === 'inn' ? 'Inn' : SITE_KINDS[s.kind][0]}`);
+  };
+  // remedies in the Bag
+  (UIx.bagParts || (UIx.bagParts = [])).push(function (w, row, head) {
+    const S = Survival.S(w), have = Object.keys(REMEDIES).filter((id) => S.bag['r_' + id] > 0);
+    if (!have.length) return;
+    head('Remedies');
+    for (const id of have) { const R = REMEDIES[id]; row(`${R[0]} \u00d7 ${S.bag['r_' + id]}`, R[3], [['Use', true, () => Sites.useRemedy(w, id)]]); }
+  });
+  // icons on the round map
+  const icon = (g, x, y, kind, r) => {
+    g.fillStyle = kind === 'inn' ? '#7a3a8a' : '#b8742a'; g.strokeStyle = '#fff4d8'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke();
+    g.font = `${Math.round(r * 1.25)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SITE_KINDS[kind][1], x, y + 1);
+  };
+  const mini = QuestUI.drawMini;
+  QuestUI.drawMini = function (w, h) {
+    mini.call(this, w, h);
+    const cv = $('qMini'); if (cv.hidden || !h || !Sites.on(w)) return;
+    const g = cv.getContext('2d'), S = cv.width, [hx, hy] = this.toPic(h.x, h.y), span = 130, k = S / span;
+    g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 4, 0, TAU); g.clip();
+    for (const s of Sites.list(w)) {
+      if (!Quest.explored(w, s.x, s.y)) continue;
+      const [X, Y] = this.toPic(s.x, s.y), p = [(X - hx) * k + S / 2, (Y - hy) * k + S / 2];
+      if (Math.hypot(p[0] - S / 2, p[1] - S / 2) < S / 2 - 8) icon(g, p[0], p[1], s.kind, 7);
+    }
+    g.restore();
+  };
+  // icons on the world map
+  const mapIcons = QuestUI2.mapIcons;
+  QuestUI2.mapIcons = function (g, w, S, s) {
+    mapIcons.call(this, g, w, S, s);
+    if (!Sites.on(w)) return;
+    for (const st of Sites.list(w)) { if (!Quest.explored(w, st.x, st.y)) continue; const p = QuestUI.mapAt(st.x, st.y, S); icon(g, p[0], p[1], st.kind, Math.max(6, 6 * s)); }
+  };
+}
+SLIB.push(
+  { ch: 'World', t: 'Shops along the roads', p: 'Follow the roads: every land has shops beside them, shown on your maps once you have been near. The General store sells food, rope, wood, torches, salt, seeds and gourds. The Herbalist sells ready-made remedies. The Blacksmith sells iron tools, arrows and needles, and repairs all your tools. The Animal trader sells dogs, hawks, warm cloaks and smoked food, and pays the best price for meat, furs and hides. Every shop buys what you hunt. Walk up to the counter and tap the button.', tip: 'Prices rise the further you go: the Shadow Lands are half again as dear as the Green Valley. Monsters keep away from shops and inns.' },
+  { ch: 'World', t: 'Inns', p: 'Every village has an inn, and more stand along the roads. Pay for a room to sleep in a warm, safe bed: you wake rested, warm and fully healed, with your partners healed too. Buy a hot meal (very filling and good for every nutrient), take a hot bath (spirits, warmth, clears a rash), and fill your gourd with clean water for free.', tip: 'A roadside inn is the safest place to spend the night far from a village.' },
+  { ch: 'Body', t: 'Remedies', p: 'Herbalists sell ready-made remedies. Use them from the Bag: each cures every problem it treats. Clean bandage: cuts and deep wounds. Antidote: venom, spider bites, food poisoning. Willow-bark tea: fever, cough, chills, heatstroke, sore head. Soothing salve: burns, frostbite, rash. Bitter tonic: worms, infected wounds, stomach ache. Eye drops: a hurt eye. Splint kit: sets a broken bone and heals a sprain.', tip: 'Remedies are the easy way; mixing your own cures from plants and animal parts is free.' },
 );
 /* ================================= AUDIO ================================= */
 /* All sounds are made with Web Audio when they play. iPad Safari only allows sound
