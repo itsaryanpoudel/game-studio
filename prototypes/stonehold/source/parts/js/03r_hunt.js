@@ -63,7 +63,7 @@ const WILD = [
 ].map((a) => ({ key: a[0], name: a[1], lands: a[2], form: a[3], size: a[4], col: a[5], hp: a[6], walk: a[7], run: a[8], sense: a[9], way: a[10], bite: a[11], pack: a[12], when: a[13], weight: a[14], parts: a[15] }));
 const WILD_BY = Object.fromEntries(WILD.map((d) => [d.key, d]));
 const FISH = [['Silverfin', [0, 3]], ['Mudcarp', [1]], ['Stonebass', [2, 4]]];
-const HCFG = { cap: 9, near: 24, far: 44, gone: 62, bleedAt: 0.5, bleed: 0.012, fishWait: 20 };
+const HCFG = { cap: 9, near: 24, far: 44, gone: 62, bleedAt: 0.6, bleed: 0.012, fishWait: 14, senseK: 0.85 };
 const PREDATOR = new Set(['pack', 'guard', 'ambush', 'dive']);
 for (const d of WILD) {
   CONFIG.units['w_' + d.key] = { name: d.name, hp: d.hp, attack: d.bite, range: 0, speed: d.walk, armor: { melee: d.way === 'slip' ? 4 : d.key === 'bear' ? 2 : 0, pierce: 0 }, radius: Math.max(0.16, d.size * 0.32), reload: 1.7, sight: d.sense[0], cls: ['wild'], noPop: true, monster: false, d3: 'wild', fps: 8, aggro: 0 };
@@ -86,7 +86,7 @@ const Hunt = {
     const wa = this.wind(world), wx = Math.cos(wa), wy = Math.sin(wa);
     const down = ((u.x - h.x) * wx + (u.y - h.y) * wy) / (dist || 1);       // 1 when the animal is straight downwind of the ninja
     const smell = down > 0.4 ? D.sense[2] * down : 0;
-    return dist < Math.max(sight, sound, smell, 1.4);
+    return dist < Math.max(Math.max(sight, sound, smell) * HCFG.senseK, 1.4);   // animals notice a little less than their senses say
   },
 
   /* ---------------------------------------------------------------- spawning near the ninja */

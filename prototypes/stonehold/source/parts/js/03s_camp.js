@@ -25,6 +25,8 @@ const TOOLS = {
   flask: ['Bamboo flask', 0, [['p' + PIDX['Bamboo'], 2]], 'Your gourd carries six drinks instead of three.'],
   torch: ['Torch', 1, [['m_wood', 1], ['m_resin', 1]], 'Lights one night around you, and keeps you warmer.'],
 };
+// tools last a quarter longer than their listed uses (arrows, torch and flask are counts, not wear)
+for (const t of Object.values(TOOLS)) if (t[1] >= 10) t[1] = Math.round(t[1] * 1.25);
 // buildings: name, cost, what it does, what it needs first
 const CAMP = {
   fire: ['Fire pit', [['m_stone', 4], ['m_wood', 2]], 'Light it with tinder (Flintgrass). Feed it wood. Warms, cooks, boils water, keeps monsters away.'],
@@ -38,7 +40,7 @@ const CAMP = {
   garden: ['Garden', [['m_wood', 4]], 'Plant a food plant from your Bag; in two days it gives three.'],
   hive: ['Beehive', [['m_wood', 6], ['p' + PIDX['Honeyreed'], 1]], 'Bees move in and make honey every day (mind the stings).'],
 };
-const CCFG = { fireWood: 4, woodBurn: 0.25, fireR: 3.2, safeR: 6, chopWait: 1, stoneWait: 15, rackTime: 0.5, gardenTime: 2, honeyDay: 1 };
+const CCFG = { fireWood: 4, woodBurn: 0.25, fireR: 3.2, safeR: 6, chopWait: 1, stoneWait: 8, rackTime: 0.5, gardenTime: 2, honeyDay: 1 };
 KIND.CAMP = 32;
 
 const Camp = {
@@ -102,7 +104,7 @@ const Camp = {
     SurvivalUI.mini(axe ? 'chopAxe' : 'chop', 'tree', (grade) => {
       if (!grade) { NinjaUI.tip('Your blows glance off. Try again.', 1600); return; }
       this.C(world).chopped[e.id] = world.quest.time;
-      const n = grade + (axe ? 1 : 0);
+      const n = grade + 1 + (axe ? 1 : 0);
       this.give(world, 'm_wood', n); if (axe) this.wear(world, 'axe');
       Sound.play('chop'); UI.msg(`+${n} wood`, 1400);
     });
@@ -117,7 +119,7 @@ const Camp = {
   stones(world) {
     const C = this.C(world);
     if (C.stoneT > 0) return `You have picked this ground clean. Wait ${Math.ceil(C.stoneT)} s or move on.`;
-    const n = 1 + (Math.random() < 0.5 ? 1 : 0);
+    const n = 1 + (Math.random() < 0.75 ? 1 : 0);
     this.give(world, 'm_stone', n); C.stoneT = CCFG.stoneWait;
     Sound.play('mine'); UI.msg(`+${n} stone`, 1400);
     return true;

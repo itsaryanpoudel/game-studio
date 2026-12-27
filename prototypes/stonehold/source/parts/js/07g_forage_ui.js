@@ -11,12 +11,16 @@ const MINI = {
   bees: { title: 'Mind the bees', how: 'Tap in the green while the bees look away. Each miss stings.', hits: 3, miss: 3, speed: 1.4, zone: 0.17, icon: '\ud83d\udc1d' },
   crack: { title: 'Crack the shell', how: 'Two clean strikes in the green. Miss and you crush the nut.', hits: 2, miss: 1, speed: 1.6, zone: 0.14, icon: '\ud83e\udea8' },
 };
+/** Every timing game is a little gentler than its numbers above: a wider green, a slower marker,
+   one more miss allowed, a smaller speed-up after each hit, and a little grace for the marker's width. */
+const MINI_EASE = { zone: 1.3, speed: 0.85, miss: 1, ramp: 0.05, grace: 0.015, maxZone: 0.6 };
 
 {
   const UIx = SurvivalUI;
   /* ---------------------------------------------------------------- the timing game */
   UIx.mini = function (kind, name, cb) {
-    const M = MINI[kind], el = $('sMini'), bar = $('sMiniBar'), mk = $('sMiniMk'), zone = $('sMiniZone'), perf = $('sMiniPerf');
+    const M0 = MINI[kind], E = MINI_EASE, el = $('sMini'), bar = $('sMiniBar'), mk = $('sMiniMk'), zone = $('sMiniZone'), perf = $('sMiniPerf');
+    const M = Object.assign({}, M0, { zone: Math.min(E.maxZone, M0.zone * E.zone), speed: M0.speed * E.speed, miss: M0.miss + E.miss });
     const st = { hits: 0, miss: 0, x: 0, dir: 1, z: 0.5, last: performance.now(), done: false, perfect: 0 };
     const place = () => { st.z = 0.15 + Math.random() * 0.7; const w = M.zone; zone.style.left = `${(st.z - w / 2) * 100}%`; zone.style.width = `${w * 100}%`; perf.style.left = `${(st.z - w / 6) * 100}%`; perf.style.width = `${(w / 3) * 100}%`; };
     $('sMiniT').textContent = `${M.icon} ${M.title}: ${name}`; $('sMiniHow').textContent = M.how;
@@ -28,19 +32,24 @@ const MINI = {
       const grade = !ok ? 0 : st.miss === 0 ? (st.perfect >= M.hits - 1 ? 3 : 2) : st.miss === 1 ? 2 : 1;
       cb(grade, st.miss);
     };
+    // moves the marker up to this moment (also called at the tap itself, so a tap is judged where the marker really is)
+    const move = (now) => {
+      const dt = Math.min(0.05, Math.max(0, (now - st.last) / 1000)); st.last = now;
+      st.x += st.dir * dt * M.speed * (1 + st.hits * E.ramp);
+      if (st.x > 1) { st.x = 1; st.dir = -1; } if (st.x < 0) { st.x = 0; st.dir = 1; }
+    };
     const tick = (now) => {
       if (st.done) return;
-      const dt = Math.min(0.05, (now - st.last) / 1000); st.last = now;
-      st.x += st.dir * dt * M.speed * (1 + st.hits * 0.12);
-      if (st.x > 1) { st.x = 1; st.dir = -1; } if (st.x < 0) { st.x = 0; st.dir = 1; }
+      move(now);
       mk.style.left = `${st.x * 100}%`;
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
     UIx.miniTap = () => {
       if (st.done) return;
+      move(performance.now());
       const d = Math.abs(st.x - st.z);
-      if (d <= M.zone / 2) {
+      if (d <= M.zone / 2 + E.grace) {
         st.hits++; if (d <= M.zone / 6) st.perfect++;
         Sound.play(kind === 'dig' ? 'mine' : kind === 'crack' ? 'hitWood' : 'tap');
         bar.classList.remove('bad'); bar.classList.add('good'); setTimeout(() => bar.classList.remove('good'), 160);
@@ -62,7 +71,13 @@ const MINI = {
     if (this.built) return;
     init.call(this);
     onTap($('sGather'), () => { const w = Game.world, s = this.gatherSpot; if (this.act) this.res(this.act()); else if (s) this.res(Forage.gather(w, s)); });
-    onTap($('sMiniTap'), () => this.miniTap && this.miniTap());
+    // the timing tap counts the moment a finger touches (not when it lifts), anywhere on the game but Give up
+    $('sMini').addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#sMiniQuit')) return;
+      e.preventDefault(); e.stopPropagation();
+      const b = $('sMiniTap'); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 110);
+      if (this.miniTap) this.miniTap();
+    });
     onTap($('sMiniQuit'), () => this.miniQuit && this.miniQuit());
     onTap($('sJourBtn'), () => this.openJournal());
     onTap($('sJourClose'), () => this.close('sJour'));

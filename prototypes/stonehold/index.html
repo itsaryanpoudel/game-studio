@@ -15379,7 +15379,7 @@ const WILD = [
 ].map((a) => ({ key: a[0], name: a[1], lands: a[2], form: a[3], size: a[4], col: a[5], hp: a[6], walk: a[7], run: a[8], sense: a[9], way: a[10], bite: a[11], pack: a[12], when: a[13], weight: a[14], parts: a[15] }));
 const WILD_BY = Object.fromEntries(WILD.map((d) => [d.key, d]));
 const FISH = [['Silverfin', [0, 3]], ['Mudcarp', [1]], ['Stonebass', [2, 4]]];
-const HCFG = { cap: 9, near: 24, far: 44, gone: 62, bleedAt: 0.5, bleed: 0.012, fishWait: 20 };
+const HCFG = { cap: 9, near: 24, far: 44, gone: 62, bleedAt: 0.6, bleed: 0.012, fishWait: 14, senseK: 0.85 };
 const PREDATOR = new Set(['pack', 'guard', 'ambush', 'dive']);
 for (const d of WILD) {
   CONFIG.units['w_' + d.key] = { name: d.name, hp: d.hp, attack: d.bite, range: 0, speed: d.walk, armor: { melee: d.way === 'slip' ? 4 : d.key === 'bear' ? 2 : 0, pierce: 0 }, radius: Math.max(0.16, d.size * 0.32), reload: 1.7, sight: d.sense[0], cls: ['wild'], noPop: true, monster: false, d3: 'wild', fps: 8, aggro: 0 };
@@ -15402,7 +15402,7 @@ const Hunt = {
     const wa = this.wind(world), wx = Math.cos(wa), wy = Math.sin(wa);
     const down = ((u.x - h.x) * wx + (u.y - h.y) * wy) / (dist || 1);       // 1 when the animal is straight downwind of the ninja
     const smell = down > 0.4 ? D.sense[2] * down : 0;
-    return dist < Math.max(sight, sound, smell, 1.4);
+    return dist < Math.max(Math.max(sight, sound, smell) * HCFG.senseK, 1.4);   // animals notice a little less than their senses say
   },
 
   /* ---------------------------------------------------------------- spawning near the ninja */
@@ -15737,6 +15737,8 @@ const TOOLS = {
   flask: ['Bamboo flask', 0, [['p' + PIDX['Bamboo'], 2]], 'Your gourd carries six drinks instead of three.'],
   torch: ['Torch', 1, [['m_wood', 1], ['m_resin', 1]], 'Lights one night around you, and keeps you warmer.'],
 };
+// tools last a quarter longer than their listed uses (arrows, torch and flask are counts, not wear)
+for (const t of Object.values(TOOLS)) if (t[1] >= 10) t[1] = Math.round(t[1] * 1.25);
 // buildings: name, cost, what it does, what it needs first
 const CAMP = {
   fire: ['Fire pit', [['m_stone', 4], ['m_wood', 2]], 'Light it with tinder (Flintgrass). Feed it wood. Warms, cooks, boils water, keeps monsters away.'],
@@ -15750,7 +15752,7 @@ const CAMP = {
   garden: ['Garden', [['m_wood', 4]], 'Plant a food plant from your Bag; in two days it gives three.'],
   hive: ['Beehive', [['m_wood', 6], ['p' + PIDX['Honeyreed'], 1]], 'Bees move in and make honey every day (mind the stings).'],
 };
-const CCFG = { fireWood: 4, woodBurn: 0.25, fireR: 3.2, safeR: 6, chopWait: 1, stoneWait: 15, rackTime: 0.5, gardenTime: 2, honeyDay: 1 };
+const CCFG = { fireWood: 4, woodBurn: 0.25, fireR: 3.2, safeR: 6, chopWait: 1, stoneWait: 8, rackTime: 0.5, gardenTime: 2, honeyDay: 1 };
 KIND.CAMP = 32;
 
 const Camp = {
@@ -15814,7 +15816,7 @@ const Camp = {
     SurvivalUI.mini(axe ? 'chopAxe' : 'chop', 'tree', (grade) => {
       if (!grade) { NinjaUI.tip('Your blows glance off. Try again.', 1600); return; }
       this.C(world).chopped[e.id] = world.quest.time;
-      const n = grade + (axe ? 1 : 0);
+      const n = grade + 1 + (axe ? 1 : 0);
       this.give(world, 'm_wood', n); if (axe) this.wear(world, 'axe');
       Sound.play('chop'); UI.msg(`+${n} wood`, 1400);
     });
@@ -15829,7 +15831,7 @@ const Camp = {
   stones(world) {
     const C = this.C(world);
     if (C.stoneT > 0) return `You have picked this ground clean. Wait ${Math.ceil(C.stoneT)} s or move on.`;
-    const n = 1 + (Math.random() < 0.5 ? 1 : 0);
+    const n = 1 + (Math.random() < 0.75 ? 1 : 0);
     this.give(world, 'm_stone', n); C.stoneT = CCFG.stoneWait;
     Sound.play('mine'); UI.msg(`+${n} stone`, 1400);
     return true;
@@ -16117,8 +16119,8 @@ const METHODS = {
   fermented: ['Fermented', 'eat', 1.4, 'honey', 'Ferment with honey: strong, and doubles Strengthening.'],
   salve: ['Salve', 'on', 1.5, 'fat', 'Mix with fat into a salve for the hurt place: the strongest.'],
 };
-const MCFG = { bleedCut: 0.0005, bleedDeep: 0.0035, fever: 0.0007, venom: 0.0025, infected: 0.0006, chillHp: 0.0012, slots: 4 };
-Object.assign(TOOLS, { needle: ['Thorn needle', 12, [['p' + PIDX['Iron Thorn'], 1]], 'Stitch deep wounds (needs sinew or Hempvine as thread).'] });
+const MCFG = { bleedCut: 0.0005, bleedDeep: 0.0035, fever: 0.0007, venom: 0.0025, infected: 0.0006, chillHp: 0.0012, slots: 4, need: 0.85, learn: 0.75 };
+Object.assign(TOOLS, { needle: ['Thorn needle', 15, [['p' + PIDX['Iron Thorn'], 1]], 'Stitch deep wounds (needs sinew or Hempvine as thread).'] });
 Object.assign(PARTS, { stew: ['Stew', [48, 0, 0, 0, 0, 0, 12], 1, 'Hot and filling: warms you through.'] });
 
 const Medicine = {
@@ -16196,7 +16198,7 @@ const Medicine = {
     const got = {}; for (const n in sum) got[n] = n === 'Toxic' ? sum[n] : sum[n] * f;
     const tox = (got.Toxic || 0) >= 2 + (I[3].Toxic || 0);
     const bad = I[4].find((n) => (got[n] || 0) >= 0.5) || null;
-    const ok = !tox && !bad && Object.entries(I[3]).every(([n, v]) => (got[n] || 0) + 1e-6 >= v);
+    const ok = !tox && !bad && Object.entries(I[3]).every(([n, v]) => (got[n] || 0) + 1e-6 >= v * MCFG.need);
     return { ok, got, tox, bad, anti };
   },
   /** Mix and use: returns a message, or true if it cured. */
@@ -16213,7 +16215,7 @@ const Medicine = {
     const ev = this.evaluate(world, p.k, keys, m), got = ev.got, anti = ev.anti;
     for (const k of keys) Forage.take1(world, k);
     // learning by doing: you may notice what helped
-    for (const key of keys) if (key[0] === 'p') { const id = +key.slice(1); for (const n of Object.keys(I[3])) if ((world.forage.props[id] || []).includes(P_(n)) && Math.random() < 0.6) Forage.learn(world, id, P_(n), 'cure'); }
+    for (const key of keys) if (key[0] === 'p') { const id = +key.slice(1); for (const n of Object.keys(I[3])) if ((world.forage.props[id] || []).includes(P_(n)) && Math.random() < MCFG.learn) Forage.learn(world, id, P_(n), 'cure'); }
     Sound.play('heal');
     // too much poison, or the wrong thing
     if (ev.tox) { Forage.poison(world, 60, 'Too much poison in the mix! You are sick.'); return 'It made you sick.'; }
@@ -16533,7 +16535,7 @@ const WorldS = {
     if (X.pet) return `You already have a ${X.pet.kind}.`;
     if (!(S.bag.a_meat > 0)) return 'Wild dogs come to raw meat.';
     Forage.take1(world, 'a_meat');
-    if (Math.random() < 0.3 + 0.1 * this.level(world, 'hunt')) { X.pet = { kind: 'dog', x: u.x, y: u.y, name: 'Kuro' }; Quest.vanish(world, u); NinjaUI.tip('The wild dog eats from your hand and stays with you. You have a hunting dog: Kuro!', 3600); Sound.play('fanfare'); this.gain(world, 'hunt', 6); }
+    if (Math.random() < 0.4 + 0.1 * this.level(world, 'hunt')) { X.pet = { kind: 'dog', x: u.x, y: u.y, name: 'Kuro' }; Quest.vanish(world, u); NinjaUI.tip('The wild dog eats from your hand and stays with you. You have a hunting dog: Kuro!', 3600); Sound.play('fanfare'); this.gain(world, 'hunt', 6); }
     else NinjaUI.tip('The dog snatches the meat and backs away. Try again.', 2400);
     return true;
   },
@@ -16640,7 +16642,7 @@ const WorldS = {
     if (world.quest && Survival.on(world) && WorldS.level(world, 'med') > 1) {
       const f = 1 + 0.06 * (WorldS.level(world, 'med') - 1), I = ILLS[k];
       for (const n in r.got) if (n !== 'Toxic') r.got[n] *= f;
-      r.ok = !r.tox && !r.bad && Object.entries(I[3]).every(([n, v]) => (r.got[n] || 0) + 1e-6 >= v);
+      r.ok = !r.tox && !r.bad && Object.entries(I[3]).every(([n, v]) => (r.got[n] || 0) + 1e-6 >= v * MCFG.need);
     }
     return r;
   };
@@ -29396,12 +29398,16 @@ const MINI = {
   bees: { title: 'Mind the bees', how: 'Tap in the green while the bees look away. Each miss stings.', hits: 3, miss: 3, speed: 1.4, zone: 0.17, icon: '\ud83d\udc1d' },
   crack: { title: 'Crack the shell', how: 'Two clean strikes in the green. Miss and you crush the nut.', hits: 2, miss: 1, speed: 1.6, zone: 0.14, icon: '\ud83e\udea8' },
 };
+/** Every timing game is a little gentler than its numbers above: a wider green, a slower marker,
+   one more miss allowed, a smaller speed-up after each hit, and a little grace for the marker's width. */
+const MINI_EASE = { zone: 1.3, speed: 0.85, miss: 1, ramp: 0.05, grace: 0.015, maxZone: 0.6 };
 
 {
   const UIx = SurvivalUI;
   /* ---------------------------------------------------------------- the timing game */
   UIx.mini = function (kind, name, cb) {
-    const M = MINI[kind], el = $('sMini'), bar = $('sMiniBar'), mk = $('sMiniMk'), zone = $('sMiniZone'), perf = $('sMiniPerf');
+    const M0 = MINI[kind], E = MINI_EASE, el = $('sMini'), bar = $('sMiniBar'), mk = $('sMiniMk'), zone = $('sMiniZone'), perf = $('sMiniPerf');
+    const M = Object.assign({}, M0, { zone: Math.min(E.maxZone, M0.zone * E.zone), speed: M0.speed * E.speed, miss: M0.miss + E.miss });
     const st = { hits: 0, miss: 0, x: 0, dir: 1, z: 0.5, last: performance.now(), done: false, perfect: 0 };
     const place = () => { st.z = 0.15 + Math.random() * 0.7; const w = M.zone; zone.style.left = `${(st.z - w / 2) * 100}%`; zone.style.width = `${w * 100}%`; perf.style.left = `${(st.z - w / 6) * 100}%`; perf.style.width = `${(w / 3) * 100}%`; };
     $('sMiniT').textContent = `${M.icon} ${M.title}: ${name}`; $('sMiniHow').textContent = M.how;
@@ -29413,19 +29419,24 @@ const MINI = {
       const grade = !ok ? 0 : st.miss === 0 ? (st.perfect >= M.hits - 1 ? 3 : 2) : st.miss === 1 ? 2 : 1;
       cb(grade, st.miss);
     };
+    // moves the marker up to this moment (also called at the tap itself, so a tap is judged where the marker really is)
+    const move = (now) => {
+      const dt = Math.min(0.05, Math.max(0, (now - st.last) / 1000)); st.last = now;
+      st.x += st.dir * dt * M.speed * (1 + st.hits * E.ramp);
+      if (st.x > 1) { st.x = 1; st.dir = -1; } if (st.x < 0) { st.x = 0; st.dir = 1; }
+    };
     const tick = (now) => {
       if (st.done) return;
-      const dt = Math.min(0.05, (now - st.last) / 1000); st.last = now;
-      st.x += st.dir * dt * M.speed * (1 + st.hits * 0.12);
-      if (st.x > 1) { st.x = 1; st.dir = -1; } if (st.x < 0) { st.x = 0; st.dir = 1; }
+      move(now);
       mk.style.left = `${st.x * 100}%`;
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
     UIx.miniTap = () => {
       if (st.done) return;
+      move(performance.now());
       const d = Math.abs(st.x - st.z);
-      if (d <= M.zone / 2) {
+      if (d <= M.zone / 2 + E.grace) {
         st.hits++; if (d <= M.zone / 6) st.perfect++;
         Sound.play(kind === 'dig' ? 'mine' : kind === 'crack' ? 'hitWood' : 'tap');
         bar.classList.remove('bad'); bar.classList.add('good'); setTimeout(() => bar.classList.remove('good'), 160);
@@ -29447,7 +29458,13 @@ const MINI = {
     if (this.built) return;
     init.call(this);
     onTap($('sGather'), () => { const w = Game.world, s = this.gatherSpot; if (this.act) this.res(this.act()); else if (s) this.res(Forage.gather(w, s)); });
-    onTap($('sMiniTap'), () => this.miniTap && this.miniTap());
+    // the timing tap counts the moment a finger touches (not when it lifts), anywhere on the game but Give up
+    $('sMini').addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#sMiniQuit')) return;
+      e.preventDefault(); e.stopPropagation();
+      const b = $('sMiniTap'); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 110);
+      if (this.miniTap) this.miniTap();
+    });
     onTap($('sMiniQuit'), () => this.miniQuit && this.miniQuit());
     onTap($('sJourBtn'), () => this.openJournal());
     onTap($('sJourClose'), () => this.close('sJour'));
@@ -29706,8 +29723,8 @@ SLIB.push({ ch: 'Animals A\u2013Z', t: 'River fish', p: 'Silverfin (Green Valley
 /* The Camp panel (materials, building, crafting and repairing tools), the panel for each camp
    building, the action button for chopping, stones and shooting, and the camp library pages. */
 Object.assign(MINI, {
-  chop: { title: 'Chop', how: 'Tap in the green, in rhythm, to cut the tree.', hits: 4, miss: 3, speed: 1.1, zone: 0.2, icon: '\ud83e\ude93' },
-  chopAxe: { title: 'Chop with your axe', how: 'Tap in the green, in rhythm.', hits: 3, miss: 3, speed: 1.0, zone: 0.28, icon: '\ud83e\ude93' },
+  chop: { title: 'Chop', how: 'Tap in the green, in rhythm, to cut the tree.', hits: 3, miss: 3, speed: 1.0, zone: 0.24, icon: '\ud83e\ude93' },
+  chopAxe: { title: 'Chop with your axe', how: 'Tap in the green, in rhythm.', hits: 3, miss: 3, speed: 0.9, zone: 0.32, icon: '\ud83e\ude93' },
   cook: { title: 'Cook', how: 'Take it off the fire at the right moment: tap in the green (gold is perfect). Miss and some burns.', hits: 1, miss: 1, speed: 0.6, zone: 0.22, icon: '\ud83c\udf56' },
   throw: { title: 'Shoot', how: 'Hold steady: tap when the marker is in the green to hit.', hits: 1, miss: 1, speed: 1.5, zone: 0.16, icon: '\ud83c\udff9' },
 });

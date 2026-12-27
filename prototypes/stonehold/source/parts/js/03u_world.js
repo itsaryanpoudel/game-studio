@@ -127,7 +127,7 @@ const WorldS = {
     if (X.pet) return `You already have a ${X.pet.kind}.`;
     if (!(S.bag.a_meat > 0)) return 'Wild dogs come to raw meat.';
     Forage.take1(world, 'a_meat');
-    if (Math.random() < 0.3 + 0.1 * this.level(world, 'hunt')) { X.pet = { kind: 'dog', x: u.x, y: u.y, name: 'Kuro' }; Quest.vanish(world, u); NinjaUI.tip('The wild dog eats from your hand and stays with you. You have a hunting dog: Kuro!', 3600); Sound.play('fanfare'); this.gain(world, 'hunt', 6); }
+    if (Math.random() < 0.4 + 0.1 * this.level(world, 'hunt')) { X.pet = { kind: 'dog', x: u.x, y: u.y, name: 'Kuro' }; Quest.vanish(world, u); NinjaUI.tip('The wild dog eats from your hand and stays with you. You have a hunting dog: Kuro!', 3600); Sound.play('fanfare'); this.gain(world, 'hunt', 6); }
     else NinjaUI.tip('The dog snatches the meat and backs away. Try again.', 2400);
     return true;
   },
@@ -234,7 +234,7 @@ const WorldS = {
     if (world.quest && Survival.on(world) && WorldS.level(world, 'med') > 1) {
       const f = 1 + 0.06 * (WorldS.level(world, 'med') - 1), I = ILLS[k];
       for (const n in r.got) if (n !== 'Toxic') r.got[n] *= f;
-      r.ok = !r.tox && !r.bad && Object.entries(I[3]).every(([n, v]) => (r.got[n] || 0) + 1e-6 >= v);
+      r.ok = !r.tox && !r.bad && Object.entries(I[3]).every(([n, v]) => (r.got[n] || 0) + 1e-6 >= v * MCFG.need);
     }
     return r;
   };

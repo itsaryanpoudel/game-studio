@@ -43,8 +43,8 @@ const METHODS = {
   fermented: ['Fermented', 'eat', 1.4, 'honey', 'Ferment with honey: strong, and doubles Strengthening.'],
   salve: ['Salve', 'on', 1.5, 'fat', 'Mix with fat into a salve for the hurt place: the strongest.'],
 };
-const MCFG = { bleedCut: 0.0005, bleedDeep: 0.0035, fever: 0.0007, venom: 0.0025, infected: 0.0006, chillHp: 0.0012, slots: 4 };
-Object.assign(TOOLS, { needle: ['Thorn needle', 12, [['p' + PIDX['Iron Thorn'], 1]], 'Stitch deep wounds (needs sinew or Hempvine as thread).'] });
+const MCFG = { bleedCut: 0.0005, bleedDeep: 0.0035, fever: 0.0007, venom: 0.0025, infected: 0.0006, chillHp: 0.0012, slots: 4, need: 0.85, learn: 0.75 };
+Object.assign(TOOLS, { needle: ['Thorn needle', 15, [['p' + PIDX['Iron Thorn'], 1]], 'Stitch deep wounds (needs sinew or Hempvine as thread).'] });
 Object.assign(PARTS, { stew: ['Stew', [48, 0, 0, 0, 0, 0, 12], 1, 'Hot and filling: warms you through.'] });
 
 const Medicine = {
@@ -122,7 +122,7 @@ const Medicine = {
     const got = {}; for (const n in sum) got[n] = n === 'Toxic' ? sum[n] : sum[n] * f;
     const tox = (got.Toxic || 0) >= 2 + (I[3].Toxic || 0);
     const bad = I[4].find((n) => (got[n] || 0) >= 0.5) || null;
-    const ok = !tox && !bad && Object.entries(I[3]).every(([n, v]) => (got[n] || 0) + 1e-6 >= v);
+    const ok = !tox && !bad && Object.entries(I[3]).every(([n, v]) => (got[n] || 0) + 1e-6 >= v * MCFG.need);
     return { ok, got, tox, bad, anti };
   },
   /** Mix and use: returns a message, or true if it cured. */
@@ -139,7 +139,7 @@ const Medicine = {
     const ev = this.evaluate(world, p.k, keys, m), got = ev.got, anti = ev.anti;
     for (const k of keys) Forage.take1(world, k);
     // learning by doing: you may notice what helped
-    for (const key of keys) if (key[0] === 'p') { const id = +key.slice(1); for (const n of Object.keys(I[3])) if ((world.forage.props[id] || []).includes(P_(n)) && Math.random() < 0.6) Forage.learn(world, id, P_(n), 'cure'); }
+    for (const key of keys) if (key[0] === 'p') { const id = +key.slice(1); for (const n of Object.keys(I[3])) if ((world.forage.props[id] || []).includes(P_(n)) && Math.random() < MCFG.learn) Forage.learn(world, id, P_(n), 'cure'); }
     Sound.play('heal');
     // too much poison, or the wrong thing
     if (ev.tox) { Forage.poison(world, 60, 'Too much poison in the mix! You are sick.'); return 'It made you sick.'; }

@@ -2,8 +2,8 @@
 /* The Camp panel (materials, building, crafting and repairing tools), the panel for each camp
    building, the action button for chopping, stones and shooting, and the camp library pages. */
 Object.assign(MINI, {
-  chop: { title: 'Chop', how: 'Tap in the green, in rhythm, to cut the tree.', hits: 4, miss: 3, speed: 1.1, zone: 0.2, icon: '\ud83e\ude93' },
-  chopAxe: { title: 'Chop with your axe', how: 'Tap in the green, in rhythm.', hits: 3, miss: 3, speed: 1.0, zone: 0.28, icon: '\ud83e\ude93' },
+  chop: { title: 'Chop', how: 'Tap in the green, in rhythm, to cut the tree.', hits: 3, miss: 3, speed: 1.0, zone: 0.24, icon: '\ud83e\ude93' },
+  chopAxe: { title: 'Chop with your axe', how: 'Tap in the green, in rhythm.', hits: 3, miss: 3, speed: 0.9, zone: 0.32, icon: '\ud83e\ude93' },
   cook: { title: 'Cook', how: 'Take it off the fire at the right moment: tap in the green (gold is perfect). Miss and some burns.', hits: 1, miss: 1, speed: 0.6, zone: 0.22, icon: '\ud83c\udf56' },
   throw: { title: 'Shoot', how: 'Hold steady: tap when the marker is in the green to hit.', hits: 1, miss: 1, speed: 1.5, zone: 0.16, icon: '\ud83c\udff9' },
 });
