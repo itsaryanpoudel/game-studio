@@ -217,7 +217,7 @@ const Party = {
       if (u.down <= 0) { if (lead && lead.down <= 0) this.rise(world, u); else u.down = 0.5; }
       return true;
     }
-    if (world.tick - (u.hurtAt ?? -1e9) > 5 * TPS && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.03 * DT);
+    if (world.tick - (u.hurtAt ?? -1e9) > 5 * TPS && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.03 * DT * (Ninja.hero(world)?.regenK ?? 1));
     if (u.act) Ninja.actStep(world, u);
     const a = u.act;
     if (a && a.lock) { u.dir = ((Math.round(u.ang / (Math.PI / 4)) % 8) + 8) % 8; return true; }
@@ -302,7 +302,8 @@ const Party = {
     if (W.village < 0) return;
     const h = Ninja.hero(world);
     if (!h || Quest.foesNear(world, h, 9)) return;
-    for (const p of this.partners(world)) if (p.alive && p.down <= 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.08 * DT);
+    const k = h.regenK === 0 ? 0 : 1;      // nobody heals while the team starves (survival)
+    for (const p of this.partners(world)) if (p.alive && p.down <= 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.08 * DT * k);
   },
 };
 

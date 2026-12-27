@@ -215,6 +215,7 @@ const QuestDraw = (() => {
         const sx = (o.x - o.y) * 32, sy = (o.x + o.y) * 16; hole(sx, sy - 10, 120, 0.7);
       }
       for (const L of world.ninja.lairs) { const sx = (L.x - L.y) * 32, sy = (L.x + L.y) * 16 - world.map.heightAt(L.x, L.y) * 16; hole(sx, sy, 70, 0.45); }
+      if (typeof Camp !== 'undefined' && Survival.on(world)) for (const c of Camp.lights(world)) { const sx = (c.x - c.y) * 32, sy = (c.x + c.y) * 16 - world.map.heightAt(c.x, c.y) * 16; hole(sx, sy - 14, c.r, 0.92); }
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(dark, 0, 0, w * f, h * f);
       if (sky.blood) {

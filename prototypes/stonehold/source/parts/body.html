@@ -111,6 +111,7 @@
         <div class="bar xp" id="qXp" hidden><i id="qXpFill"></i></div>
       </div>
     </div>
+    <div id="sBars" class="wood" hidden aria-label="Hunger, thirst, sleep, warmth, stamina and morale"><div class="sRow" id="sR_hunger"><i>🍖</i><b><i id="sB_hunger"></i></b></div><div class="sRow" id="sR_thirst"><i>💧</i><b><i id="sB_thirst"></i></b></div><div class="sRow" id="sR_sleep"><i>🌙</i><b><i id="sB_sleep"></i></b></div><div class="sRow" id="sR_warmth"><i>🔥</i><b><i id="sB_warmth"></i></b></div><div class="sRow" id="sR_stamina"><i>⚡</i><b><i id="sB_stamina"></i></b></div><div class="sRow" id="sR_morale"><i>🙂</i><b><i id="sB_morale"></i></b></div></div>
     <div id="qTeam" hidden>
       <button class="qMate" id="qMate0"><canvas width="96" height="96"></canvas><i class="hp"><i id="qMateHp0"></i></i><b id="qMateDn0"></b></button>
       <button class="qMate" id="qMate1"><canvas width="96" height="96"></canvas><i class="hp"><i id="qMateHp1"></i></i><b id="qMateDn1"></b></button>
@@ -128,10 +129,26 @@
       <button class="btn gold" id="qShopBtn" hidden>Shop</button>
       <button class="btn" id="qLogBtn" aria-label="Quest log" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.6"/><path d="M6 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2" fill="#b89a6a" stroke="#3a2614" stroke-width="1.6"/><path d="M9 8h7M9 12h7M9 16h5" stroke="#3a2614" stroke-width="1.6"/></svg></button>
       <button class="btn" id="qTeamBtn" aria-label="Team" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="8" cy="9" r="3.2" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.5"/><circle cx="16" cy="9" r="3.2" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.5"/><path d="M2.5 20c0-4 2.5-6 5.5-6s5.5 2 5.5 6M10.5 20c0-4 2.5-6 5.5-6s5.5 2 5.5 6" fill="#b4281e" stroke="#3a2614" stroke-width="1.5"/></svg></button>
+      <button class="btn" id="sBagBtn" hidden>Bag</button>
+      <button class="btn" id="sBookBtn" hidden>Book</button>
+      <button class="btn" id="sCampBtn" hidden>Camp</button>
+      <button class="btn" id="sBodyBtn" hidden>Body<i id="sBodyN" hidden></i></button>
       <button class="btn" id="qMapBtn" aria-label="World map" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#e8d6a8" stroke="#3a2614" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#3a2614" stroke-width="1.4"/><circle cx="17.5" cy="10" r="1.8" fill="#b4281e"/></svg></button>
       <button class="btn" id="nPause" aria-label="Pause"><i class="ico" data-icon="pause"></i></button>
       <button class="btn" id="nMenu" aria-label="Menu"><i class="ico" data-icon="menu"></i></button>
     </div>
+    <button id="sSprint" hidden aria-label="Sprint">Sprint</button>
+    <button id="sDrink" hidden aria-label="Drink">Drink</button>
+    <button id="sGather" hidden aria-label="Gather"><span id="sGatherTxt">Gather</span></button>
+    <div id="sChips"><b id="sWind" hidden title="Wind: your scent drifts this way">🌬 <i id="sWindA">➜</i></b><b id="sSick" hidden></b><b id="sFed" hidden>Well fed</b><b id="sSeason" hidden></b><b id="sHeavy" hidden></b><b id="sPet" hidden>🐾 <i id="sPetA">➜</i> <span id="sPetT"></span></b></div>
+    <div id="sLesson" class="parch" hidden><small id="sLessonH"></small><span id="sLessonT"></span><button class="btn plain" id="sLessonSkip">Skip</button></div>
+    <div id="sMini" hidden>
+      <div class="sMiniBox parch"><b id="sMiniT"></b><p id="sMiniHow"></p>
+        <div id="sMiniBar"><i id="sMiniZone"></i><i id="sMiniPerf"></i><i id="sMiniMk"></i></div>
+        <div id="sMiniDots"></div>
+        <button id="sMiniTap">TAP</button><button class="btn" id="sMiniQuit">Give up</button></div>
+    </div>
+    <div id="sSleepy" hidden><b id="sSleepTxt">Sleeping…</b><button class="btn big" id="sWake">Wake up</button></div>
     <div id="nJoy"><div id="nJoyBase"><div id="nJoyKnob"></div></div><span class="hint">Run</span></div>
     <div id="nPad">
       <button id="nStrike" aria-label="Strike"><span>Strike</span></button>
@@ -176,6 +193,49 @@
       <div class="panel parch">
         <div class="phead"><div><h2>Your team</h2><p id="qTeamSub"></p></div><button class="btn big" id="qTeamClose">Close</button></div>
         <div id="qTeamList"></div>
+      </div>
+    </div>
+    <div id="sBag" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Bag</h2><p id="sBagSub"></p></div><div><button class="btn big gold" id="sJourBtn">Journal</button> <button class="btn big" id="sBagClose">Close</button></div></div>
+        <div id="sBagList"></div>
+      </div>
+    </div>
+    <div id="sCamp" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2 id="sCampT">Camp</h2><p id="sCampSub"></p></div><button class="btn big" id="sCampClose">Close</button></div>
+        <div id="sCampList"></div>
+      </div>
+    </div>
+    <div id="sBody" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Body</h2><p id="sBodySub"></p></div><button class="btn big" id="sBodyClose">Close</button></div>
+        <div class="sBodyWrap"><canvas id="sBodyFig" width="240" height="400"></canvas><div id="sBodyList"></div></div>
+      </div>
+    </div>
+    <div id="sMix" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2 id="sMixT">Treat</h2><p id="sMixNeed"></p></div><button class="btn big" id="sMixClose">Back</button></div>
+        <div id="sMixSlots"></div>
+        <p id="sMixSum"></p>
+        <div id="sMixItems"></div>
+        <div id="sMixMeth"></div>
+        <p id="sMixHow"></p>
+        <p id="sMixOut"></p>
+        <button class="btn gold big" id="sMixGo">Make and use</button>
+      </div>
+    </div>
+    <div id="sJour" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Survival journal</h2><p id="sJourSub"></p></div><button class="btn big" id="sJourClose">Close</button></div>
+        <div id="sJourList"></div>
+      </div>
+    </div>
+    <div id="sBook" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>How to Play</h2><p>Everything about surviving. Tap a page, or search.</p></div><button class="btn big" id="sBookClose">Close</button></div>
+        <div class="sBookTop"><input id="sSearch" type="search" placeholder="Search (e.g. thirst, sleep, partners)" autocomplete="off"><button class="btn gold" id="sStuck">I’m stuck</button></div>
+        <div class="sBookBody"><div id="sBookList"></div><div id="sPage"><div id="sPgPic"></div><small id="sPgCh"></small><h3 id="sPgT"></h3><p id="sPgP"></p><p class="tip" id="sPgTip"></p></div></div>
       </div>
     </div>
     <div id="qShop" class="qPanel" hidden>

@@ -386,11 +386,12 @@ const Ninja = {
       return true;
     }
     if (u.safe > 0) u.safe -= DT;
+    if (u.sleepy) { I.cast = -1; I.taps = 0; I.strike = false; u.act = null; return true; }      // asleep (Ninja Quest's survival rules)
     if (u.comboT > 0) u.comboT -= DT;
     if (u.flinch > 0) u.flinch -= DT;
     N.ki = Math.min(C.kiMax, N.ki + C.kiRegen * DT * (u.kiBoost > 0 ? 2 : 1));
     // out of the fight for a while: wounds close
-    if (world.tick - (u.hurtAt ?? -1e9) > 5 * TPS && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.03 * DT);
+    if (world.tick - (u.hurtAt ?? -1e9) > 5 * TPS && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.03 * DT * (u.regenK ?? 1));
     if (I.cast >= 0) {
       if (I.castTick === undefined) I.castTick = world.tick;
       const r = NinjaSkills.cast(world, u, I.cast);
@@ -404,7 +405,7 @@ const Ninja = {
       if (m > 0.12) {
         let tx = (I.mx / 32 + I.my / 16) / 2, ty = (I.my / 16 - I.mx / 32) / 2;
         const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
-        const k = m * C.heroSpeed * (u.spd || 1) * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * (u.ride === 'kitsune' ? 1.7 : 1) * DT;
+        const k = m * C.heroSpeed * (u.spd || 1) * (a ? a.move ?? 0.25 : 1) * (u.haste > 0 ? 1.35 : 1) * (u.ride === 'kitsune' ? 1.7 : 1) * (u.survSpd ?? 1) * DT;
         u.vx += tx * k; u.vy += ty * k;
         if (!a) { u.ang = Math.atan2(ty, tx); Sim.setAnim(u, 'run'); }
         u.runPh = (u.runPh + k / 2.2) % 1;   // one running cycle per 2.2 tiles: long strides at speed

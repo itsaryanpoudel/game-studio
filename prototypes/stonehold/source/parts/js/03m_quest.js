@@ -106,7 +106,7 @@ const Quest = {
     if (live) this.night(world, hero);
     // resting in a village: wounds close and Ki flows
     if (live && W.village >= 0 && !this.foesNear(world, hero, 9)) {
-      hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * 0.08 * DT);
+      hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * 0.08 * DT * (hero.regenK === 0 ? 0 : 1));      // no healing on an empty stomach (survival)
       N.ki = Math.min(CONFIG.ninja.kiMax, N.ki + CONFIG.ninja.kiRegen * DT);
     }
     // the village people potter about their yards

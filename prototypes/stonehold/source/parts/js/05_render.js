@@ -510,6 +510,7 @@ const Renderer = {
     const map = world.map, N = map.N, ents = world.entities, list = this.list, fish = this.fish, water = this.water, farms = this.farms;
     const fogOn = Fog.on && Fog.w === world, vis0 = Fog.vis[0];
     list.length = 0; fish.length = 0; water.length = 0; farms.length = 0;
+    const pa = world.quest && world.plantAt && Survival.on(world) ? world.plantAt : null, pl = world.plants;      // survival plants
     const dMin = Math.max(0, Math.floor((y0 - 80) / 16) - 1), dMax = Math.min(2 * N - 2, Math.ceil((y1 + 260) / 16) + 1);
     const eMin = Math.max(-(N - 1), Math.floor((x0 - 160) / 32) - 1), eMax = Math.min(N - 1, Math.ceil((x1 + 160) / 32) + 1);
     for (let d = dMin; d <= dMax; d++) {
@@ -521,9 +522,12 @@ const Renderer = {
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
         const kk = j * N + i, id = map.anchor[kk];
         if (id >= 0) { const en = ents[id]; if (!en.dead && (!fogOn || Fog.shows(en, kk))) (en.kind === KIND.FISH ? fish : en.type === 'farm' ? farms : list).push(en); }
+        if (pa && pa[kk] >= 0 && (!fogOn || vis0[kk])) list.push(pl[pa[kk]]);
         if (waterRow && map.terrain[kk] <= T.SHALLOW) { const cx = e * 32; if (cx > x0 - 40 && cx < x1 + 40) water.push(kk); }
       }
     }
+    // a survival camp: fire pit, shelters and the rest
+    if (pa && world.campObjs) for (const c of world.campObjs) if (c.sx > x0 - 80 && c.sx < x1 + 80 && c.sy > y0 - 20 && c.sy < y1 + 140) list.push(c);
     // buildings that have fallen out of sight still show as you last saw them
     if (fogOn) for (const g of world.ghosts) if (g.seen & 1 && g.sx > x0 - 200 && g.sx < x1 + 200 && g.sy > y0 - 60 && g.sy < y1 + 300) list.push(g);
     const sel = this.sel;
@@ -872,6 +876,8 @@ const Renderer = {
   },
   drawEntity(ctx, e, world, time) {
     if (e.kind === KIND.QUEST) { QuestDraw.entity(ctx, e, world, time); return; }
+    if (e.kind === KIND.PLANT) { PlantDraw.plant(ctx, e, world, time); return; }
+    if (e.kind === KIND.CAMP) { CampDraw.draw(ctx, e, world, time); return; }
     const sp = Art.spriteFor(e, world), s = sp.s;
     if (this.sel.has(e.id)) {
       if (e.kind === KIND.BUILDING) {

@@ -41,6 +41,7 @@ const NinjaDraw = (() => {
     const a = u.act, ang = u.ang ?? Math.PI / 4, variant = u.variant || '';
     const P = { kind: 'ninja', variant, scale: 1, anim: 'idle', frame: 0, dir: idx(ang, 16) };
     const set = (anim, frame, dirs) => { P.anim = anim; P.frame = frame; P.dir = idx(ang, dirs); };
+    if (u.sleepy) { set('death', 2, 8); return P; }      // asleep on the ground
     if (u.down > 0 || u.state === 'dying' || u.state === 'corpse') {
       const t = u.down > 0 ? (u.downMax || CONFIG.ninja.respawnSeconds) - u.down : u.at;
       set('death', clamp(Math.floor((t / 0.5) * 3), 0, 2), 8);
@@ -110,6 +111,7 @@ const NinjaDraw = (() => {
 
   /* ---------------------------------------------------------------- a figure */
   D.unit = function (ctx, u, w) {
+    if (u.wild) { AnimalDraw.unit(ctx, u, w); return; }
     if (!N3.ok) return;
     const def = CONFIG.units[u.type], lh = u.st && u.st.lh > 0 ? u.st.lh * 16 : 0;   // Mind Lift holds monsters up in the air
     const sx = u.sx, gy = u.sy, sy = gy - lh;
@@ -151,6 +153,7 @@ const NinjaDraw = (() => {
     blit(ctx, s, sx, sy, alpha * (u.type === 'shade' ? 0.92 : 1));
     if (u.alive && w.tick - (u.hurtAt ?? -99) < 2) { ctx.globalCompositeOperation = 'lighter'; blit(ctx, s, sx, sy, 0.45); ctx.globalCompositeOperation = 'source-over'; }
     const top = sy - (s.oy / s.b) * 0.78;
+    if (u.sleepy) { ctx.font = 'bold 13px system-ui,sans-serif'; ctx.fillStyle = '#e8f0ff'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { const ph = (t * 0.6 + k / 3) % 1, x = sx + 8 + ph * 14, y = sy - 18 - ph * 26; ctx.globalAlpha = 1 - ph; ctx.strokeText('z', x, y); ctx.fillText('z', x, y); } ctx.globalAlpha = 1; }
     if (u.st && u.alive) this.status(ctx, u, sx, sy, top, t, s);
     if (frozen) {
       ctx.globalAlpha = 0.55; ctx.fillStyle = '#bfefff';
