@@ -708,3 +708,8 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #nCut.combo #nCutK{text-shadow:0 0 18px rgba(90,200,255,.95),0 4px 0 #02040e}
 #nCut.combo .band::after{content:'COMBO';position:absolute;right:9%;top:14px;font:900 30px/1 Georgia,serif;letter-spacing:6px;color:#ffd84a;-webkit-text-stroke:1.5px #1a0a04;text-shadow:0 3px 0 #1a0a04;transform:skewY(6deg) rotate(-4deg)}
 #nCut.combo.new .band::after{content:'NEW COMBO!'}
+
+/* backup */
+#saves .bkfoot{align-items:center}
+#bkNote.bad{color:#9a1a10;font-weight:bold}
+#setBackup,#setRestore{white-space:nowrap}

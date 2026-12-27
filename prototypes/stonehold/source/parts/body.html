@@ -341,6 +341,10 @@
         <div class="toggle" id="sFullRow" hidden><span>Full screen</span><button class="btn" id="sFull">Off</button></div>
         <h3 class="sethead">Help</h3>
         <div class="toggle"><span>Touch tutorial</span><button class="btn" id="sTut">Show again</button></div>
+        <h3 class="sethead">Backup</h3>
+        <div class="toggle"><span>Save every game and journey<br><small>in one file you keep (Files, iCloud Drive)</small></span><button class="btn" id="setBackup">Backup file</button></div>
+        <div class="toggle"><span>Bring them back<br><small>replaces what is saved here</small></span><button class="btn" id="setRestore">Restore from file</button></div>
+        <p class="optNote" id="bkNote" hidden></p>
       </section>
     </div>
     <div class="foot"><button class="btn gold big" id="settingsClose">Done</button></div>
@@ -443,6 +447,12 @@
       <li><b>Coins</b> buy things in any village: tap <b>Shop</b> for healing tea, better swords and better armour. Tap the teapot to drink tea.</li>
       <li><b>Treasure</b>: walk up to a chest to open it (beat nearby monsters first). A <b>golden chest</b> is sealed: light the four stone torches around it within 20 seconds of each other, and watch out for its guardians. Some chests hold a piece of a <b>treasure map</b>: find all three pieces of a land&rsquo;s map and a red X shows where to stand and dig.</li>
     </ul>
+    <h4>Keeping your saves safe</h4>
+    <ul>
+      <li>Games and journeys are saved inside the browser on this iPad. Safari can clear them if the game is not opened for a while, so make a backup now and then: <b>Settings</b> or <b>Load Game</b>, then <b>Backup file</b>. On an iPad choose <b>Save to Files</b> and keep it in iCloud Drive.</li>
+      <li><b>Restore from file</b> brings everything back from a backup, on this iPad or another device. It replaces what is saved there.</li>
+      <li>Adding the game to your Home Screen (Share, then Add to Home Screen) also helps Safari keep your saves.</li>
+    </ul>
     <div class="foot"><button class="btn gold big" id="howtoClose">Got it</button></div>
   </div>
 </div>
@@ -487,7 +497,7 @@
     <p class="svNote" id="svNote"></p>
     <div class="slots" id="svList"></div>
     <p class="svNote done" id="svDone" hidden></p>
-    <div class="foot"><button class="btn gold big" id="svBack">Done</button></div>
+    <div class="foot bkfoot"><button class="btn" id="svBackup">⬇︎ Backup file</button><button class="btn" id="svRestore">⬆︎ Restore from file</button><button class="btn gold big" id="svBack">Done</button></div>
   </div>
 </div>
 
