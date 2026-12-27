@@ -713,3 +713,20 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #saves .bkfoot{align-items:center}
 #bkNote.bad{color:#9a1a10;font-weight:bold}
 #setBackup,#setRestore{white-space:nowrap}
+
+/* herb guide */
+#sBody .pbtns,#sHerb .pbtns{display:flex;gap:8px;align-items:center;flex:none}
+#sHerb .panel{max-width:860px}
+#sHerbList{overflow-y:auto;max-height:68vh;padding-right:4px}
+#sHerbList .qsRow{display:flex;align-items:center;gap:10px}
+#sHerbList .qsRow.sHave{background:rgba(90,140,50,.14);border-color:rgba(70,120,40,.45)}
+#sHerbList .qsRow.sGood{box-shadow:inset 4px 0 0 #4a9a2a;background:rgba(90,150,50,.16)}
+#sHerbList .qsRow.sMaybe{box-shadow:inset 4px 0 0 #c8901a}
+#sHerbList .sBagH{margin-top:14px}
+.sHerbNote{margin:4px 2px 8px;font-size:14px;color:#4a3520;line-height:1.35}
+.sHerbNote.sWarn{color:#8a2a14;font-weight:bold}
+.sHerbNote.sTip{color:#3a5a1a;font-style:italic}
+.sHerbNote.sSmall{font-size:13px;margin-top:0}
+.sMixTools{display:flex;gap:8px;margin:4px 0 2px;flex-wrap:wrap}
+#sMixOut.ok{color:#2a6a1a}
+.herbBtn{white-space:nowrap}

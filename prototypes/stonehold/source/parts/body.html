@@ -221,13 +221,14 @@
     </div>
     <div id="sBody" class="qPanel" hidden>
       <div class="panel parch">
-        <div class="phead"><div><h2>Body</h2><p id="sBodySub"></p></div><button class="btn big" id="sBodyClose">Close</button></div>
+        <div class="phead"><div><h2>Body</h2><p id="sBodySub"></p></div><div class="pbtns"><button class="btn gold" id="sBodyHerb">🌿 Herb guide</button><button class="btn big" id="sBodyClose">Close</button></div></div>
         <div class="sBodyWrap"><canvas id="sBodyFig" width="240" height="400"></canvas><div id="sBodyList"></div></div>
       </div>
     </div>
     <div id="sMix" class="qPanel" hidden>
       <div class="panel parch">
         <div class="phead"><div><h2 id="sMixT">Treat</h2><p id="sMixNeed"></p></div><button class="btn big" id="sMixClose">Back</button></div>
+        <div class="sMixTools"><button class="btn gold" id="sMixSuggest">✨ Suggest a cure</button><button class="btn plain" id="sMixGuide">🌿 Herb guide</button></div>
         <div id="sMixSlots"></div>
         <p id="sMixSum"></p>
         <div id="sMixItems"></div>
@@ -235,6 +236,12 @@
         <p id="sMixHow"></p>
         <p id="sMixOut"></p>
         <button class="btn gold big" id="sMixGo">Make and use</button>
+      </div>
+    </div>
+    <div id="sHerb" class="qPanel" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2 id="sHerbT">Herb guide</h2><p id="sHerbSub"></p></div><div class="pbtns"><button class="btn plain" id="sHerbAll">All herbs</button><button class="btn big" id="sHerbClose">Back</button></div></div>
+        <div id="sHerbList"></div>
       </div>
     </div>
     <div id="sJour" class="qPanel" hidden>
