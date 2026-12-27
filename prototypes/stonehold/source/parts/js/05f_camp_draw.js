@@ -52,6 +52,27 @@ const CampDraw = (() => {
         poly([[A[0] + 4, A[1] - 7], [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - 7], [(D[0] + C[0]) / 2, (D[1] + C[1]) / 2 - 8], [D[0] + 4, D[1] - 8]], '#a05a3a');
         break;
       }
+      case 'snare': {
+        // a bent sapling with a cord loop pegged to the ground
+        g.strokeStyle = woodD; g.lineWidth = 3.4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x0 - 22, y0 + 3); g.quadraticCurveTo(x0 - 28, y0 - 44, x0 + 4, y0 - 50); g.stroke();
+        g.strokeStyle = '#e8d8a0'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x0 + 4, y0 - 50); g.lineTo(x0 + 6, y0 - 10); g.stroke();
+        g.beginPath(); g.ellipse(x0 + 6, y0 - 4, 10, 5.5, 0, 0, TAU); g.stroke();
+        log(x0 + 18, y0 + 2, x0 + 18, y0 - 10, 3, woodL); log(x0 - 6, y0 + 3, x0 - 6, y0 - 7, 3, woodL);
+        break;
+      }
+      case 'fishtrap': {
+        // a woven cone basket half sunk in the water, tied to a stake
+        g.fillStyle = 'rgba(160,210,230,.35)'; g.beginPath(); g.ellipse(x0, y0, 26, 9, 0, 0, TAU); g.fill();
+        const grd = g.createLinearGradient(x0 - 22, 0, x0 + 18, 0); grd.addColorStop(0, '#c8a458'); grd.addColorStop(1, '#8a6a30');
+        g.fillStyle = grd; g.beginPath(); g.moveTo(x0 - 20, y0 - 9); g.quadraticCurveTo(x0 + 2, y0 - 16, x0 + 18, y0 - 4); g.quadraticCurveTo(x0 + 2, y0 + 2, x0 - 20, y0 + 1); g.closePath(); g.fill();
+        g.strokeStyle = '#6a4a1a'; g.lineWidth = 0.8;
+        for (let q = 0; q < 6; q++) { const x = x0 - 16 + q * 6; g.beginPath(); g.moveTo(x, y0 - 10 + q * 0.6); g.lineTo(x + 1, y0 + 1 - q * 0.4); g.stroke(); }
+        g.fillStyle = '#3a2a10'; g.beginPath(); g.ellipse(x0 - 20, y0 - 4, 3, 5, 0, 0, TAU); g.fill();
+        log(x0 + 20, y0 + 2, x0 + 22, y0 - 20, 2.4, woodD);
+        g.strokeStyle = '#d8c490'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 + 21, y0 - 16); g.lineTo(x0 + 14, y0 - 6); g.stroke();
+        break;
+      }
       case 'box': {
         const A = iso(-10, -7), B = iso(10, -7), C = iso(10, 7), D = iso(-10, 7), h = 12;
         poly([[D[0], D[1]], [C[0], C[1]], [C[0], C[1] - h], [D[0], D[1] - h]], woodL, woodD);
@@ -113,6 +134,14 @@ const CampDraw = (() => {
       if (c.type === 'garden' && c.plant >= 0) {
         const ripe = world.quest.time - c.at >= CCFG.gardenTime * QCFG.dayLen, ps = PlantDraw.get(PLANTS[c.plant], ripe), kk = ripe ? 0.55 : 0.32;
         for (const dx of [-12, 0, 12]) ctx.drawImage(ps.c, e.sx + dx - (ps.ax / ps.s) * kk, e.sy - 2 - (ps.ay / ps.s) * kk, (ps.w / ps.s) * kk, (ps.h / ps.s) * kk);
+      }
+      if (c.caught && (c.type === 'snare' || c.type === 'fishtrap')) {
+        // something is in it: a small body and a bobbing marker so it can be seen from afar
+        if (c.type === 'snare') { ctx.fillStyle = c.caught === 'bird' ? '#8a5a3a' : '#a08060'; ctx.beginPath(); ctx.ellipse(e.sx + 3, e.sy - 3, 6, 3.5, 0, 0, TAU); ctx.fill(); }
+        else { ctx.fillStyle = '#b8c8d0'; ctx.beginPath(); ctx.ellipse(e.sx - 2, e.sy - 8, 5, 2, 0.2, 0, TAU); ctx.fill(); }
+        const b = Math.sin(t * 4) * 2; ctx.fillStyle = '#ffe07a'; ctx.strokeStyle = '#3a2a10'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(e.sx, e.sy - 40 + b, 6, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#3a2a10'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('!', e.sx, e.sy - 37 + b);
       }
       if (c.type === 'hive') for (let q = 0; q < 5; q++) { const a = t * 3 + q * 1.3; ctx.fillStyle = '#2a1a0a'; ctx.beginPath(); ctx.arc(e.sx + Math.cos(a) * (10 + q), e.sy - 30 + Math.sin(a * 1.3) * 7, 1.1, 0, TAU); ctx.fill(); }
     },

@@ -86,7 +86,7 @@ const Hunt = {
     const wa = this.wind(world), wx = Math.cos(wa), wy = Math.sin(wa);
     const down = ((u.x - h.x) * wx + (u.y - h.y) * wy) / (dist || 1);       // 1 when the animal is straight downwind of the ninja
     const smell = down > 0.4 ? D.sense[2] * down : 0;
-    return dist < Math.max(Math.max(sight, sound, smell) * HCFG.senseK, 1.4);   // animals notice a little less than their senses say
+    return dist < Math.max(Math.max(sight, sound, smell) * HCFG.senseK * Survival.D(world).sense * Weather.senseK(world), 1.4);   // animals notice a little less than their senses say
   },
 
   /* ---------------------------------------------------------------- spawning near the ninja */

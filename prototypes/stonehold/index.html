@@ -673,6 +673,8 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #sLesson{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 296px);max-width:min(330px,34vw);padding:7px 12px 8px;border-radius:10px;font-size:13.5px;line-height:1.3;box-shadow:0 3px 10px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:3px}
 #sLesson small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#7a5a30}#sLessonSkip{align-self:flex-end;padding:3px 10px;font-size:12px}
 #sLesson{padding-right:70px}#sLessonSkip{position:absolute;right:8px;bottom:8px;min-height:0!important;min-width:0!important;height:auto;padding:3px 10px!important;font-size:12px!important}
+
+#sWeather[hidden]{display:none}#sWeather{background:#2a3a5a!important;color:#e0ecff!important}
 </style>
 </head>
 <body>
@@ -818,7 +820,7 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
     <button id="sSprint" hidden aria-label="Sprint">Sprint</button>
     <button id="sDrink" hidden aria-label="Drink">Drink</button>
     <button id="sGather" hidden aria-label="Gather"><span id="sGatherTxt">Gather</span></button>
-    <div id="sChips"><b id="sWind" hidden title="Wind: your scent drifts this way">🌬 <i id="sWindA">➜</i></b><b id="sSick" hidden></b><b id="sFed" hidden>Well fed</b><b id="sSeason" hidden></b><b id="sHeavy" hidden></b><b id="sPet" hidden>🐾 <i id="sPetA">➜</i> <span id="sPetT"></span></b></div>
+    <div id="sChips"><b id="sWind" hidden title="Wind: your scent drifts this way">🌬 <i id="sWindA">➜</i></b><b id="sSick" hidden></b><b id="sFed" hidden>Well fed</b><b id="sSeason" hidden></b><b id="sWeather" hidden></b><b id="sHeavy" hidden></b><b id="sPet" hidden>🐾 <i id="sPetA">➜</i> <span id="sPetT"></span></b></div>
     <div id="sLesson" class="parch" hidden><small id="sLessonH"></small><span id="sLessonT"></span><button class="btn plain" id="sLessonSkip">Skip</button></div>
     <div id="sMini" hidden>
       <div class="sMiniBox parch"><b id="sMiniT"></b><p id="sMiniHow"></p>
@@ -14615,7 +14617,19 @@ const SCFG = {
 };
 const SOLD = { clock: { dayLen: QCFG.dayLen, dawn: QCFG.dawn, dusk: QCFG.dusk, night: QCFG.night, startAt: QCFG.startAt }, heroSpeed: CONFIG.ninja.heroSpeed };
 
+/** How hard survival is, chosen apart from the monsters and changeable at any time in the Bag:
+   how fast the bars fall, what hunger, thirst and cold take from health, how fast you lose warmth,
+   the size of the green in timing games, how sharp animals' senses are, and how strong a cure must be. */
+const SDIFF = {
+  gentle: { name: 'Gentle', drain: 0.7, harm: 0.6, cold: 0.7, mini: 1.15, sense: 0.9, cure: 0.88, say: 'Bars fall slowly, hunger and cold hurt less, timing games are wider, animals are easier to reach and cures need less.' },
+  normal: { name: 'Normal', drain: 1, harm: 1, cold: 1, mini: 1, sense: 1, cure: 1, say: 'The journey as it is meant to be.' },
+  harsh: { name: 'Harsh', drain: 1.25, harm: 1.3, cold: 1.2, mini: 0.88, sense: 1.1, cure: 1.18, say: 'Bars fall fast, hunger and cold hurt more, timing games are tighter, animals are warier and cures must be full strength.' },
+};
+
 const Survival = {
+  /** The survival difficulty in play: chosen in the Bag, else it follows the journey's difficulty. */
+  diffKey(world) { const S = this.S(world); return (S && SDIFF[S.diff] && S.diff) || ({ easy: 'gentle', hard: 'harsh' }[world && world.setup && world.setup.difficulty] || 'normal'); },
+  D(world) { return SDIFF[this.diffKey(world)]; },
   /** True when this journey plays by the survival rules. */
   on(world) { return !!(world && world.quest && world.quest.surv && world.quest.surv.on); },
   S(world) { return world && world.quest && world.quest.surv; },
@@ -14629,13 +14643,14 @@ const Survival = {
   },
   init(world) {
     world.quest.surv = this.fresh();
+    world.quest.surv.diff = this.diffKey(world);
     world.quest.time = SCFG.clock.startAt;
     this.clock(true);
   },
   save(world, d) {
     const S = this.S(world);
     if (!S) return;
-    d.surv = S.on ? { on: true, hunger: +S.hunger.toFixed(1), thirst: +S.thirst.toFixed(1), sleep: +S.sleep.toFixed(1), warmth: +S.warmth.toFixed(1), stamina: Math.round(S.stamina), morale: +S.morale.toFixed(1), bag: S.bag, fallen: S.fallen, tips: S.tips, camp: S.camp, hunt: S.hunt, med: S.med, stews: S.stews, world: S.world } : { on: false };
+    d.surv = S.on ? { on: true, hunger: +S.hunger.toFixed(1), thirst: +S.thirst.toFixed(1), sleep: +S.sleep.toFixed(1), warmth: +S.warmth.toFixed(1), stamina: Math.round(S.stamina), morale: +S.morale.toFixed(1), bag: S.bag, fallen: S.fallen, tips: S.tips, diff: S.diff, camp: S.camp, hunt: S.hunt, med: S.med, stews: S.stews, world: S.world } : { on: false };
   },
   apply(world, d) {
     const S = this.S(world);
@@ -14672,12 +14687,13 @@ const Survival = {
     // sprinting: only while moving and with breath left
     const sprint = !!I.sprint && moving && S.stamina > 0 && !S.sleeping && !h.ride;
     if (I.sprint && S.stamina <= 0) I.sprint = false;
-    const sleepK = S.sleeping ? 0.6 : 1;
+    const Dk = this.D(world), sleepK = (S.sleeping ? 0.6 : 1) * Dk.drain;
     S.hunger -= (100 / SCFG.empty.hunger) * DT * sleepK * (sprint ? 1.5 : 1);
     S.thirst -= (100 / SCFG.empty.thirst) * DT * sleepK * (sprint ? 1.6 : 1) * (W.land === 2 && !sky.night ? 1.5 : 1);
     if (S.sleeping) S.sleep += (100 / SCFG.sleepFill) * DT;
-    else S.sleep -= (100 / SCFG.empty.sleep) * DT * (sprint ? 1.3 : 1);
-    S.warmth += (home ? SCFG.warm.home : (sky.night ? SCFG.warm.night : SCFG.warm.day)[W.land] || 0) * DT - (S.sleeping && !home ? 0.1 * DT : 0);
+    else S.sleep -= (100 / SCFG.empty.sleep) * DT * (sprint ? 1.3 : 1) * Dk.drain;
+    const wr = (home ? SCFG.warm.home : (sky.night ? SCFG.warm.night : SCFG.warm.day)[W.land] || 0) - (S.sleeping && !home ? 0.1 : 0);
+    S.warmth += wr * DT * (wr < 0 ? Dk.cold : 1);
     S.stamina += sprint ? -(100 / SCFG.stamina.use) * DT : (100 / SCFG.stamina.back) * DT * (S.hunger < 25 || S.thirst < 25 ? 0.5 : 1) * (S.warmth < 25 ? 0.5 : 1);
     // morale drifts: high at home, lower alone in the wild, lowest out in the dark
     const want = (home ? 90 : sky.night ? 35 : 62) - (S.hunger < 25 ? 15 : 0) - (S.thirst < 25 ? 15 : 0) - (S.warmth < 25 ? 15 : 0);
@@ -14690,7 +14706,7 @@ const Survival = {
     h.regenK = S.hunger > 40 && S.thirst > 40 ? 0.35 : 0;
     h.moraleK = S.morale < 20 ? 0.85 : 1;
     if (low) N.ki = Math.max(0, N.ki - CONFIG.ninja.kiRegen * DT * (h.kiBoost > 0 ? 2 : 1));     // no Ki comes back on an empty stomach
-    const bleed = (S.hunger <= 0 ? SCFG.starve : 0) + (S.thirst <= 0 ? SCFG.parched : 0) + (S.warmth <= 0 ? SCFG.freeze : 0);
+    const bleed = ((S.hunger <= 0 ? SCFG.starve : 0) + (S.thirst <= 0 ? SCFG.parched : 0) + (S.warmth <= 0 ? SCFG.freeze : 0)) * Dk.harm;
     if (bleed > 0) {
       for (const u of [h, ...Party.partners(world)]) {
         if (!u.alive || u.down > 0) continue;
@@ -15402,7 +15418,7 @@ const Hunt = {
     const wa = this.wind(world), wx = Math.cos(wa), wy = Math.sin(wa);
     const down = ((u.x - h.x) * wx + (u.y - h.y) * wy) / (dist || 1);       // 1 when the animal is straight downwind of the ninja
     const smell = down > 0.4 ? D.sense[2] * down : 0;
-    return dist < Math.max(Math.max(sight, sound, smell) * HCFG.senseK, 1.4);   // animals notice a little less than their senses say
+    return dist < Math.max(Math.max(sight, sound, smell) * HCFG.senseK * Survival.D(world).sense * Weather.senseK(world), 1.4);   // animals notice a little less than their senses say
   },
 
   /* ---------------------------------------------------------------- spawning near the ninja */
@@ -16198,7 +16214,7 @@ const Medicine = {
     const got = {}; for (const n in sum) got[n] = n === 'Toxic' ? sum[n] : sum[n] * f;
     const tox = (got.Toxic || 0) >= 2 + (I[3].Toxic || 0);
     const bad = I[4].find((n) => (got[n] || 0) >= 0.5) || null;
-    const ok = !tox && !bad && Object.entries(I[3]).every(([n, v]) => (got[n] || 0) + 1e-6 >= v * MCFG.need);
+    const ok = !tox && !bad && Object.entries(I[3]).every(([n, v]) => (got[n] || 0) + 1e-6 >= v * MCFG.need * Survival.D(world).cure);
     return { ok, got, tox, bad, anti };
   },
   /** Mix and use: returns a message, or true if it cured. */
@@ -16341,7 +16357,7 @@ const Medicine = {
     if (shake && Math.random() < DT * 2) N.shake = Math.max(N.shake, shake);
     h.blur = blur;
     if (bleed > 0 && !S.sleeping) {
-      h.hp -= h.maxHp * bleed * DT; h.hurtAt = world.tick;
+      h.hp -= h.maxHp * bleed * DT * Survival.D(world).harm; h.hurtAt = world.tick;
       if (h.hp <= 0) { h.hp = 0; Ninja.heroDown(world, h); }
     }
     if (drip && (world.tick + h.id) % 12 === 0) (world.blood || (world.blood = [])).push({ x: h.x + (Math.random() - 0.5) * 0.3, y: h.y + (Math.random() - 0.5) * 0.3, t: 90, r: 0.5 + Math.random() * 0.5 });
@@ -16551,7 +16567,7 @@ const WorldS = {
     if (se !== X.season) { if (X.season >= 0) NinjaUI.tip(`${SEASONS[se][1]} ${SEASONS[se][0]} has come. ${SEASONS[se][2]}`, 4200); X.season = se; }
     HCFG.cap = se === 3 ? 6 : se === 0 ? 11 : 9;
     if (!home) {
-      if (se === 3) S.warmth = Math.max(0, S.warmth - (X.cloak ? 0.05 : 0.12) * DT);
+      if (se === 3) S.warmth = Math.max(0, S.warmth - (X.cloak ? 0.05 : 0.12) * DT * Survival.D(world).cold);
       if (se === 1 && !sky.night) S.warmth = Math.min(100, S.warmth + 0.08 * DT);
       if (se === 1 && W.land === 2 && !sky.night) S.thirst = Math.max(0, S.thirst - 0.05 * DT);
       if (X.cloak && sky.night) S.warmth = Math.min(100, S.warmth + 0.1 * DT);
@@ -16564,7 +16580,7 @@ const WorldS = {
     for (const p of Party.partners(world)) {
       const look = p.look; if (look === undefined) continue;
       let v = X.ph[look] ?? 100;
-      v = Math.max(0, v - (100 / (dl * WCFG.partnerDay)) * DT * (S.sleeping ? 0.5 : 1));
+      v = Math.max(0, v - (100 / (dl * WCFG.partnerDay)) * DT * (S.sleeping ? 0.5 : 1) * Survival.D(world).drain);
       X.ph[look] = v;
       if (v < WCFG.partnerEatAt && X.autoFeed && (world.tick + look) % 40 === 0) { if (this.feedPartner(world, look) === true) UI.msg(`${N3.LOOKS[look].name} eats`, 1200); }
       p.feedK = X.ph[look] < 15 ? 0.6 : 1;
@@ -16642,7 +16658,7 @@ const WorldS = {
     if (world.quest && Survival.on(world) && WorldS.level(world, 'med') > 1) {
       const f = 1 + 0.06 * (WorldS.level(world, 'med') - 1), I = ILLS[k];
       for (const n in r.got) if (n !== 'Toxic') r.got[n] *= f;
-      r.ok = !r.tox && !r.bad && Object.entries(I[3]).every(([n, v]) => (r.got[n] || 0) + 1e-6 >= v * MCFG.need);
+      r.ok = !r.tox && !r.bad && Object.entries(I[3]).every(([n, v]) => (r.got[n] || 0) + 1e-6 >= v * MCFG.need * Survival.D(world).cure);
     }
     return r;
   };
@@ -16698,6 +16714,159 @@ const WorldS = {
   // a stone wall shelter counts as safe
   const safe = Camp.safe;
   Camp.safe = function (world, h) { const X = WorldS.X(world); if (X && X.wallT > 0 && Math.hypot(h.x - X.wallX, h.y - X.wallY) < 3) return true; return safe.call(this, world, h); };
+}
+/* ============================== NINJA QUEST · SNARES, FISH TRAPS AND WEATHER ============================== */
+/* Snares and fish traps catch food while you are away or asleep. The weather changes through the
+   day by land and season: rain (fills your gourd, burns fires faster), fog (animals see less),
+   snow (cold) and storms (cold, fast-burning fires, thunder). Survival difficulty lives in 03p. */
+
+Object.assign(CAMP, {
+  snare: ['Snare', [['m_wood', 1], ['m_rope', 1]], 'Set in the wild: by morning it may hold a hare or a bird. Check it every day, or a fox takes the catch.'],
+  fishtrap: ['Fish trap', [['m_wood', 3], ['m_rope', 1]], 'Set at the edge of shallow water: by morning it may hold a fish or two.'],
+});
+const TCFG = { every: 0.3, snare: 0.5, fish: 0.55, uses: 6, steal: 1, villageR: 12, fireR: 4 };
+
+const Traps = {
+  isTrap(c) { return c.type === 'snare' || c.type === 'fishtrap'; },
+  /** Shallow water next to the ninja, for a fish trap. */
+  waterNear(world, h) {
+    const N = world.map.N; let best = null, bd = 1.9;
+    for (let j = Math.floor(h.y) - 2; j <= Math.floor(h.y) + 2; j++) for (let i = Math.floor(h.x) - 2; i <= Math.floor(h.x) + 2; i++) {
+      if (i < 0 || j < 0 || i >= N || j >= N) continue;
+      const t = world.map.terrain[j * N + i]; if (t !== T.SHALLOW) continue;
+      const d = Math.hypot(i + 0.5 - h.x, j + 0.5 - h.y); if (d < bd) { bd = d; best = { x: i + 0.5, y: j + 0.5 }; }
+    }
+    return best;
+  },
+  /** The chance a trap holds something at its next check. */
+  chance(world, c) {
+    const W = world.quest, se = WorldS.season(world);
+    let p = c.type === 'snare' ? TCFG.snare : TCFG.fish;
+    p *= [1.2, 1, 1.05, 0.6][se] || 1;
+    if (c.type === 'snare' && W.land === 4) p *= 0.6;
+    if (c.type === 'snare' && Camp.lit(world, c, TCFG.fireR)) p *= 0.5;          // animals keep away from smoke
+    const Q = world.map.quest;
+    if (Q && Q.villages && Q.villages.some((v) => Math.hypot(v.x - c.x, v.y - c.y) < TCFG.villageR)) p *= 0.2;
+    return Math.min(0.85, p);
+  },
+  step(world, h) {
+    if (!Survival.on(world)) return;
+    const W = world.quest, C = Camp.C(world), dl = QCFG.dayLen;
+    for (const c of C.list) {
+      if (!this.isTrap(c)) continue;
+      if (c.next === undefined) c.next = W.time + TCFG.every * dl;
+      if (c.caught && W.time - c.at > TCFG.steal * dl) {             // left too long: something takes it
+        c.caught = null; c.stolen = 1;
+        if (h && Math.hypot(c.x - h.x, c.y - h.y) < 14) NinjaUI.tip(c.type === 'snare' ? 'A fox has stolen the catch from your snare.' : 'An otter has robbed your fish trap.', 2600);
+      }
+      if (W.time < c.next) continue;
+      c.next = W.time + TCFG.every * dl;
+      if (c.caught) continue;
+      if (Math.random() < this.chance(world, c)) {
+        c.caught = c.type === 'fishtrap' ? (Math.random() < 0.35 ? 'fish2' : 'fish') : Math.random() < 0.55 ? 'hare' : 'bird';
+        c.at = W.time;
+      }
+    }
+  },
+  catchName(k) { return { hare: 'a hare', bird: 'a bird', fish: 'a fish', fish2: 'two fish' }[k] || 'something'; },
+  /** Takes what the trap holds. */
+  take(world, c) {
+    if (!c.caught) return 'Nothing in it yet. Traps are checked a few times a day.';
+    const k = c.caught, got = [];
+    const give = (id, n) => { Hunt.give(world, id, n); got.push(`${n} ${PARTS[id][0].toLowerCase()}`); };
+    if (k === 'hare') { give('meat', 1); give('fur', 1); } else if (k === 'bird') { give('meat', 1); give('feathers', 2); } else give('fish', k === 'fish2' ? 2 : 1);
+    c.caught = null; c.used = (c.used || 0) + 1;
+    WorldS.gain(world, 'hunt', 2);
+    Sound.play(c.type === 'snare' ? 'butcher' : 'water');
+    let msg = `You take ${this.catchName(k)}: ${got.join(', ')}.`;
+    if (c.used >= TCFG.uses) {
+      const C = Camp.C(world); C.list.splice(C.list.indexOf(c), 1); Camp.refresh(world);
+      msg += ` The ${c.type === 'snare' ? 'snare' : 'trap'} is worn out: build a new one.`;
+    }
+    NinjaUI.tip(msg, 3200); Quest.save(world);
+    return true;
+  },
+};
+
+/* ---------------------------------------------------------------- weather */
+const WEATHER = {
+  clear: ['Clear', '\u2600\ufe0f'],
+  rain: ['Rain', '\ud83c\udf27\ufe0f'],
+  fog: ['Fog', '\ud83c\udf2b\ufe0f'],
+  snow: ['Snow', '\u2744\ufe0f'],
+  storm: ['Storm', '\u26c8\ufe0f'],
+};
+// chances by land: Green Valley, Misty Swamp, Red Canyon, Snowy Peaks, Shadow Lands
+const WX_ODDS = [
+  { clear: 55, rain: 25, fog: 10, storm: 10 },
+  { clear: 30, rain: 35, fog: 30, storm: 5 },
+  { clear: 85, rain: 5, storm: 10 },
+  { clear: 40, snow: 45, fog: 10, storm: 5 },
+  { clear: 45, fog: 35, rain: 15, storm: 5 },
+];
+const WXCFG = { min: 0.15, max: 0.35, rainCold: 0.12, snowCold: 0.2, stormCold: 0.25, gourdEvery: 40, fireRain: 1.6, fireStorm: 3 };
+
+const Weather = {
+  X(world) { const S = Survival.S(world); return S && (S.wx || (S.wx = { k: 'clear', until: 0, land: -1, g: 0 })); },
+  now(world) { const X = world && world.quest && Survival.on(world) ? this.X(world) : null; return X ? X.k : 'clear'; },
+  /** Rolls the next weather for this land and season. */
+  roll(world) {
+    const W = world.quest, se = WorldS.season(world), odds = Object.assign({}, WX_ODDS[W.land] || WX_ODDS[0]);
+    if (odds.rain) odds.rain *= [1.4, 0.6, 1.1, 1][se];
+    if (se === 3 && W.land !== 2 && odds.rain) { odds.snow = (odds.snow || 0) + odds.rain; delete odds.rain; }
+    let tot = 0; for (const k in odds) tot += odds[k];
+    let r = Math.random() * tot, k = 'clear';
+    for (const q in odds) { r -= odds[q]; if (r <= 0) { k = q; break; } }
+    return k;
+  },
+  step(world, h) {
+    if (!Survival.on(world) || !h) return;
+    const W = world.quest, S = Survival.S(world), X = this.X(world), dl = QCFG.dayLen;
+    if (W.time >= X.until || X.land !== W.land) {
+      const was = X.k;
+      X.k = X.land === -1 ? 'clear' : this.roll(world);
+      X.until = W.time + (WXCFG.min + Math.random() * (WXCFG.max - WXCFG.min)) * dl; X.land = W.land;
+      if (X.k !== was && X.k !== 'clear') {
+        const say = { rain: 'It starts to rain. Your gourd catches clean rainwater; fires burn faster.', fog: 'Fog rolls in. Animals see less: a good time to stalk.', snow: 'Snow begins to fall. Stay warm.', storm: 'A storm! Cold rain, wind and thunder: find shelter or a fire.' }[X.k];
+        if (!S.tips['wx_' + X.k]) { S.tips['wx_' + X.k] = 1; NinjaUI.tip(say, 4200); } else UI.msg(`${WEATHER[X.k][1]} ${WEATHER[X.k][0]}`, 1600);
+        if (X.k === 'storm') Sound.play('thunder');
+      }
+    }
+    if (S.over) return;
+    const home = W.village >= 0 || W.shrine >= 0, covered = home || Camp.shelter(world, h) || Camp.lit(world, h, CCFG.fireR);
+    const cold = { rain: WXCFG.rainCold, snow: WXCFG.snowCold, storm: WXCFG.stormCold }[X.k] || 0;
+    if (cold && !covered) S.warmth = Math.max(0, S.warmth - cold * DT * Survival.D(world).cold * (WorldS.X(world).cloak ? 0.5 : 1));
+    // rain fills the gourd with clean water
+    if ((X.k === 'rain' || X.k === 'storm') && !home) {
+      const g = Forage.F(world).gourd;
+      if (g.has && g.n < Camp.gourdCap(world) && (X.g += DT) >= WXCFG.gourdEvery) { X.g = 0; if (g.n === 0) g.raw = false; g.n++; UI.msg('\ud83d\udca7 Rain fills your gourd', 1400); }
+    }
+    // rain and storms burn camp fires faster
+    const fk = X.k === 'storm' ? WXCFG.fireStorm : X.k === 'rain' ? WXCFG.fireRain : 1;
+    if (fk > 1) for (const c of Camp.C(world).list) if (c.type === 'fire' && c.lit && !Camp.shelter(world, c)) c.wood -= (fk - 1) * DT / (dl * CCFG.woodBurn);
+    if (X.k === 'storm' && Math.random() < DT / 14) { X.flash = Game.visTime; setTimeout(() => Sound.play('thunder'), 300 + Math.random() * 900); }
+  },
+  /** How much the weather dulls animals' senses. */
+  senseK(world) { return { fog: 0.7, rain: 0.85, storm: 0.75, snow: 0.9 }[this.now(world)] || 1; },
+  left(world) { const X = this.X(world); return Math.max(0, X.until - world.quest.time); },
+};
+
+/* ---------------------------------------------------------------- hooks */
+{
+  Quest.ext.push({ step: (w, h) => { Traps.step(w, h); Weather.step(w, h); } });
+  // the weather is kept with the journey
+  const sv = Survival.save;
+  Survival.save = function (world, d) { sv.call(this, world, d); const S = this.S(world); if (d.surv && S && S.wx) d.surv.wx = S.wx; };
+  // a fish trap goes into the water, not in front of the ninja
+  const build = Camp.build;
+  Camp.build = function (world, type) {
+    let spot = null;
+    if (type === 'fishtrap') { spot = Traps.waterNear(world, Ninja.hero(world)); if (!spot) return 'Stand at the edge of shallow water to set a fish trap.'; }
+    const r = build.call(this, world, type);
+    if (r === true && spot) { const C = this.C(world), c = C.list[C.list.length - 1]; c.x = spot.x; c.y = spot.y; this.refresh(world); }
+    if (r === true && Traps.isTrap({ type })) NinjaUI.tip(type === 'snare' ? 'Snare set. Come back in a few hours: tap it to take what it caught.' : 'Fish trap set. Come back in a few hours to see what swam in.', 3200);
+    return r;
+  };
 }
 /* ========================== RENDERER · ART =========================== */
 /* Everything is drawn in code once, at start-up, onto offscreen canvases.
@@ -26107,6 +26276,27 @@ const CampDraw = (() => {
         poly([[A[0] + 4, A[1] - 7], [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - 7], [(D[0] + C[0]) / 2, (D[1] + C[1]) / 2 - 8], [D[0] + 4, D[1] - 8]], '#a05a3a');
         break;
       }
+      case 'snare': {
+        // a bent sapling with a cord loop pegged to the ground
+        g.strokeStyle = woodD; g.lineWidth = 3.4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x0 - 22, y0 + 3); g.quadraticCurveTo(x0 - 28, y0 - 44, x0 + 4, y0 - 50); g.stroke();
+        g.strokeStyle = '#e8d8a0'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x0 + 4, y0 - 50); g.lineTo(x0 + 6, y0 - 10); g.stroke();
+        g.beginPath(); g.ellipse(x0 + 6, y0 - 4, 10, 5.5, 0, 0, TAU); g.stroke();
+        log(x0 + 18, y0 + 2, x0 + 18, y0 - 10, 3, woodL); log(x0 - 6, y0 + 3, x0 - 6, y0 - 7, 3, woodL);
+        break;
+      }
+      case 'fishtrap': {
+        // a woven cone basket half sunk in the water, tied to a stake
+        g.fillStyle = 'rgba(160,210,230,.35)'; g.beginPath(); g.ellipse(x0, y0, 26, 9, 0, 0, TAU); g.fill();
+        const grd = g.createLinearGradient(x0 - 22, 0, x0 + 18, 0); grd.addColorStop(0, '#c8a458'); grd.addColorStop(1, '#8a6a30');
+        g.fillStyle = grd; g.beginPath(); g.moveTo(x0 - 20, y0 - 9); g.quadraticCurveTo(x0 + 2, y0 - 16, x0 + 18, y0 - 4); g.quadraticCurveTo(x0 + 2, y0 + 2, x0 - 20, y0 + 1); g.closePath(); g.fill();
+        g.strokeStyle = '#6a4a1a'; g.lineWidth = 0.8;
+        for (let q = 0; q < 6; q++) { const x = x0 - 16 + q * 6; g.beginPath(); g.moveTo(x, y0 - 10 + q * 0.6); g.lineTo(x + 1, y0 + 1 - q * 0.4); g.stroke(); }
+        g.fillStyle = '#3a2a10'; g.beginPath(); g.ellipse(x0 - 20, y0 - 4, 3, 5, 0, 0, TAU); g.fill();
+        log(x0 + 20, y0 + 2, x0 + 22, y0 - 20, 2.4, woodD);
+        g.strokeStyle = '#d8c490'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 + 21, y0 - 16); g.lineTo(x0 + 14, y0 - 6); g.stroke();
+        break;
+      }
       case 'box': {
         const A = iso(-10, -7), B = iso(10, -7), C = iso(10, 7), D = iso(-10, 7), h = 12;
         poly([[D[0], D[1]], [C[0], C[1]], [C[0], C[1] - h], [D[0], D[1] - h]], woodL, woodD);
@@ -26169,6 +26359,14 @@ const CampDraw = (() => {
         const ripe = world.quest.time - c.at >= CCFG.gardenTime * QCFG.dayLen, ps = PlantDraw.get(PLANTS[c.plant], ripe), kk = ripe ? 0.55 : 0.32;
         for (const dx of [-12, 0, 12]) ctx.drawImage(ps.c, e.sx + dx - (ps.ax / ps.s) * kk, e.sy - 2 - (ps.ay / ps.s) * kk, (ps.w / ps.s) * kk, (ps.h / ps.s) * kk);
       }
+      if (c.caught && (c.type === 'snare' || c.type === 'fishtrap')) {
+        // something is in it: a small body and a bobbing marker so it can be seen from afar
+        if (c.type === 'snare') { ctx.fillStyle = c.caught === 'bird' ? '#8a5a3a' : '#a08060'; ctx.beginPath(); ctx.ellipse(e.sx + 3, e.sy - 3, 6, 3.5, 0, 0, TAU); ctx.fill(); }
+        else { ctx.fillStyle = '#b8c8d0'; ctx.beginPath(); ctx.ellipse(e.sx - 2, e.sy - 8, 5, 2, 0.2, 0, TAU); ctx.fill(); }
+        const b = Math.sin(t * 4) * 2; ctx.fillStyle = '#ffe07a'; ctx.strokeStyle = '#3a2a10'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(e.sx, e.sy - 40 + b, 6, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#3a2a10'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('!', e.sx, e.sy - 37 + b);
+      }
       if (c.type === 'hive') for (let q = 0; q < 5; q++) { const a = t * 3 + q * 1.3; ctx.fillStyle = '#2a1a0a'; ctx.beginPath(); ctx.arc(e.sx + Math.cos(a) * (10 + q), e.sy - 30 + Math.sin(a * 1.3) * 7, 1.1, 0, TAU); ctx.fill(); }
     },
   };
@@ -26222,6 +26420,61 @@ const WorldDraw = (() => {
   const ground = NinjaDraw.ground, over = NinjaDraw.over;
   NinjaDraw.ground = function (ctx, w, alpha) { const r = ground.call(this, ctx, w, alpha); if (w.quest && Survival.on(w)) { WorldDraw.tracks(ctx, w); WorldDraw.wall(ctx, w); WorldDraw.pet(ctx, w, false); } return r; };
   NinjaDraw.over = function (ctx, w, alpha) { const r = over.call(this, ctx, w, alpha); if (w.quest && Survival.on(w)) WorldDraw.pet(ctx, w, true); return r; };
+}
+/* ============================== NINJA QUEST · WEATHER ON SCREEN ============================== */
+/* Rain streaks, drifting snow, banks of fog and storm flashes, faded in and out smoothly,
+   drawn over the world after the land's own mist and dust. */
+const WeatherDraw = (() => {
+  const amt = { rain: 0, fog: 0, snow: 0, storm: 0 };
+  let lastT = 0;
+  function draw(ctx, world) {
+    const t = Game.visTime, dt = Math.min(0.1, Math.max(0, t - (lastT || t))); lastT = t;
+    const k = typeof Weather !== 'undefined' ? Weather.now(world) : 'clear';
+    for (const q in amt) amt[q] += ((k === q ? 1 : 0) - amt[q]) * Math.min(1, dt * 0.6);
+    const cv = ctx.canvas, cw = cv.width, ch = cv.height, s = View.dpr;
+    const rainA = Math.max(amt.rain, amt.storm);
+    if (rainA < 0.02 && amt.fog < 0.02 && amt.snow < 0.02) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (rainA > 0.02) {
+      // a grey wash and slanted streaks; storms are heavier and windier
+      const heavy = amt.storm / Math.max(0.001, rainA), n = Math.round(((260 + 260 * heavy) * (cw * ch) / (1200 * 800 * s * s) + 40) * rainA);
+      ctx.fillStyle = `rgba(40,50,70,${(0.14 * rainA + 0.14 * amt.storm).toFixed(3)})`; ctx.fillRect(0, 0, cw, ch);
+      const slant = (0.25 + 0.35 * heavy), len = (18 + 10 * heavy) * s;
+      ctx.strokeStyle = `rgba(215,228,245,${(0.6 * rainA).toFixed(3)})`; ctx.lineWidth = 1.4 * s; ctx.beginPath();
+      for (let q = 0; q < n; q++) {
+        const sp = 0.9 + hash2(q, 1, 7) * 0.5, x = ((hash2(q, 2, 7) + t * 0.12 * slant * sp) % 1) * (cw + 200 * s) - 100 * s, y = ((hash2(q, 3, 7) + t * 1.1 * sp) % 1) * (ch + len) - len;
+        ctx.moveTo(x, y); ctx.lineTo(x - len * slant, y + len);
+      }
+      ctx.stroke();
+      // storm flash
+      const X = Weather.X(world), fl = X && X.flash ? t - X.flash : 9;
+      if (fl < 0.35) { ctx.fillStyle = `rgba(230,235,255,${(0.45 * (1 - fl / 0.35)).toFixed(3)})`; ctx.fillRect(0, 0, cw, ch); }
+    }
+    if (amt.snow > 0.02) {
+      ctx.fillStyle = `rgba(220,230,245,${(0.1 * amt.snow).toFixed(3)})`; ctx.fillRect(0, 0, cw, ch);
+      const n = Math.round(140 * amt.snow * (cw * ch) / (1200 * 800 * s * s) + 20);
+      ctx.fillStyle = `rgba(255,255,255,${(0.85 * amt.snow).toFixed(3)})`;
+      for (let q = 0; q < n; q++) {
+        const sp = 0.6 + hash2(q, 4, 9) * 0.6, r = (1.2 + hash2(q, 5, 9) * 2) * s;
+        const x = ((hash2(q, 6, 9) + Math.sin(t * 0.6 + q) * 0.01 + t * 0.01 * sp) % 1) * cw, y = ((hash2(q, 7, 9) + t * 0.08 * sp) % 1) * ch;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      }
+    }
+    if (amt.fog > 0.02) {
+      ctx.fillStyle = `rgba(210,215,220,${(0.22 * amt.fog).toFixed(3)})`; ctx.fillRect(0, 0, cw, ch);
+      for (let q = 0; q < 6; q++) {
+        const x = ((q * 0.29 + t * 0.008 * (1 + q * 0.2)) % 1.4 - 0.2) * cw, y = (0.1 + 0.8 * hash2(q, 8, 3)) * ch, r = (0.25 + 0.15 * hash2(q, 9, 3)) * Math.max(cw, ch);
+        const gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(225,228,232,${(0.32 * amt.fog).toFixed(3)})`); gr.addColorStop(1, 'rgba(225,228,232,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  return { draw, amt };
+})();
+{
+  const over = QuestDraw.over;
+  QuestDraw.over = function (ctx, world, ...rest) { over.call(this, ctx, world, ...rest); if (Survival.on(world)) WeatherDraw.draw(ctx, world); };
 }
 /* ================================ INPUT ================================ */
 /* Fingers only. One finger: tap to select or command, drag to pan (with a little glide).
@@ -29407,7 +29660,8 @@ const MINI_EASE = { zone: 1.3, speed: 0.85, miss: 1, ramp: 0.05, grace: 0.015, m
   /* ---------------------------------------------------------------- the timing game */
   UIx.mini = function (kind, name, cb) {
     const M0 = MINI[kind], E = MINI_EASE, el = $('sMini'), bar = $('sMiniBar'), mk = $('sMiniMk'), zone = $('sMiniZone'), perf = $('sMiniPerf');
-    const M = Object.assign({}, M0, { zone: Math.min(E.maxZone, M0.zone * E.zone), speed: M0.speed * E.speed, miss: M0.miss + E.miss });
+    const gw = Game.world, DK = gw && gw.quest && Survival.on(gw) ? Survival.D(gw).mini : 1;
+    const M = Object.assign({}, M0, { zone: Math.min(E.maxZone, M0.zone * E.zone * DK), speed: M0.speed * E.speed, miss: M0.miss + E.miss });
     const st = { hits: 0, miss: 0, x: 0, dir: 1, z: 0.5, last: performance.now(), done: false, perfect: 0 };
     const place = () => { st.z = 0.15 + Math.random() * 0.7; const w = M.zone; zone.style.left = `${(st.z - w / 2) * 100}%`; zone.style.width = `${w * 100}%`; perf.style.left = `${(st.z - w / 6) * 100}%`; perf.style.width = `${(w / 3) * 100}%`; };
     $('sMiniT').textContent = `${M.icon} ${M.title}: ${name}`; $('sMiniHow').textContent = M.how;
@@ -30158,6 +30412,46 @@ SLIB.push(
   { ch: 'World', t: 'Ninja arts for survival', p: 'Fire arts light a nearby fire pit without tinder. Water arts fill your gourd with clean water. Wind arts dry the meat on a nearby rack at once. Stone Wall raises a shelter where you stand: safe for half a day. Healing Lotus mends a cut, sprain, burn, rash or stomach ache. The Spirit Fox brings down a small animal for you.', tip: '' },
   { ch: 'World', t: 'Hunting dog', p: 'Buy a hunting dog in a village, or tame a wild dog: when a calm one is near and you carry raw meat, tap Tame dog (it may take a few tries). Your dog follows you, the paw chip points to the nearest prey, it growls when predators are close, and it bites what you hunt.', tip: '' },
   { ch: 'World', t: 'Hawk', p: 'Buy a hawk in a village. It circles above you and marks ripe plants near you with golden rings, and the nearest animal with a "!".', tip: 'You can have one companion: a dog or a hawk.' },
+);
+/* ============================== NINJA QUEST · DIFFICULTY, TRAPS AND WEATHER ON SCREEN ============================== */
+/* The survival difficulty choice in the Bag, the panel for a snare or fish trap, the weather chip,
+   and the library pages for all three. */
+{
+  const UIx = SurvivalUI;
+  // the Bag: survival difficulty, changeable at any time
+  (UIx.bagParts || (UIx.bagParts = [])).push(function (w, row, head) {
+    const key = Survival.diffKey(w), D = SDIFF[key], S = Survival.S(w);
+    head('Survival difficulty');
+    const pick = (k) => () => { S.diff = k; Quest.save(w); NinjaUI.tip(`Survival is now ${SDIFF[k].name}. ${SDIFF[k].say}`, 3600); Sound.play('tap'); return true; };
+    row(`Now: ${D.name}`, `${D.say} Monsters are not changed by this.`, Object.keys(SDIFF).map((k) => [SDIFF[k].name, k !== key, pick(k), k === key ? '' : 'plain']));
+  });
+  // the panel for a snare or fish trap
+  const ot = UIx.openThing;
+  UIx.openThing = function (c) {
+    if (!Traps.isTrap(c)) return ot.call(this, c);
+    const w = Game.world, B = CAMP[c.type];
+    this.panel(B[0], B[2], (row) => {
+      const left = Math.max(0, (c.next || 0) - w.quest.time), hrs = Math.max(1, Math.round(left / (QCFG.dayLen / 24)));
+      const uses = TCFG.uses - (c.used || 0);
+      if (c.caught) row(`It holds ${Traps.catchName(c.caught)}!`, 'Take it before a thief does (within a day).', [['Take', true, () => { const r = Traps.take(w, c); if (r === true) this.close('sCamp'); return r; }]]);
+      else row('Empty', `${c.stolen ? 'Something stole the last catch. ' : ''}Next check in about ${hrs} h. Chance: ${Math.round(Traps.chance(w, c) * 100)}% each check.`, []);
+      row('Wear', `Good for ${uses} more catch${uses === 1 ? '' : 'es'}.`, []);
+    });
+  };
+  // the weather chip
+  const up = UIx.update;
+  UIx.update = function (w, h) {
+    up.call(this, w, h);
+    const on = Survival.on(w), k = on ? Weather.now(w) : 'clear';
+    this.set('sWeather', 'hidden', !on || k === 'clear');
+    if (on && k !== 'clear') this.set('sWeather', 'text', `${WEATHER[k][1]} ${WEATHER[k][0]}`);
+  };
+}
+SLIB.push(
+  { ch: 'World', t: 'Survival difficulty', p: 'In the Bag, under Survival difficulty, choose Gentle, Normal or Harsh at any time. Gentle: your bars fall slowly, hunger, thirst, cold and sickness hurt less, timing games have a wider green, animals notice you later and cures need less strength. Harsh is the opposite. Monsters are not changed (that is the journey\u2019s own difficulty).', tip: 'A new journey starts Gentle on Easy, Normal on Normal and Harsh on Hard.' },
+  { ch: 'Camp', t: 'Snares', p: 'Build a snare (1 wood, 1 rope) out in the wild: it is checked a few times a day and may catch a hare (meat and fur) or a bird (meat and feathers). A yellow ! shows when it holds something: stand by it and tap Snare, then Take. Leave a catch more than a day and a fox steals it. Each snare lasts six catches.', tip: 'Snares catch less near villages, near a lit fire, in the Shadow Lands and in winter. Set several around your camp.' },
+  { ch: 'Camp', t: 'Fish traps', p: 'Stand at the edge of shallow water and build a fish trap (3 wood, 1 rope): it goes into the water and may catch one or two fish at each check. Take the catch within a day or an otter robs it. Each trap lasts six catches.', tip: 'Cook or smoke the fish: raw fish can make you sick.' },
+  { ch: 'World', t: 'Weather', p: 'The weather changes through the day, by land and season (the chip under your bars shows it). Rain: your gourd fills with clean water, you lose warmth in the open, fires burn faster. Fog: animals see much less, so stalking is easier. Snow: cold. Storm: cold, thunder, and fires burn very fast. A shelter, a lit fire or a village keeps the cold off.', tip: 'Misty Swamp is often rainy and foggy, Red Canyon is nearly always dry, Snowy Peaks often snows, and in winter rain turns to snow.' },
 );
 /* ================================= AUDIO ================================= */
 /* All sounds are made with Web Audio when they play. iPad Safari only allows sound

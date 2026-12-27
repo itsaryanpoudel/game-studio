@@ -143,7 +143,7 @@ const WorldS = {
     if (se !== X.season) { if (X.season >= 0) NinjaUI.tip(`${SEASONS[se][1]} ${SEASONS[se][0]} has come. ${SEASONS[se][2]}`, 4200); X.season = se; }
     HCFG.cap = se === 3 ? 6 : se === 0 ? 11 : 9;
     if (!home) {
-      if (se === 3) S.warmth = Math.max(0, S.warmth - (X.cloak ? 0.05 : 0.12) * DT);
+      if (se === 3) S.warmth = Math.max(0, S.warmth - (X.cloak ? 0.05 : 0.12) * DT * Survival.D(world).cold);
       if (se === 1 && !sky.night) S.warmth = Math.min(100, S.warmth + 0.08 * DT);
       if (se === 1 && W.land === 2 && !sky.night) S.thirst = Math.max(0, S.thirst - 0.05 * DT);
       if (X.cloak && sky.night) S.warmth = Math.min(100, S.warmth + 0.1 * DT);
@@ -156,7 +156,7 @@ const WorldS = {
     for (const p of Party.partners(world)) {
       const look = p.look; if (look === undefined) continue;
       let v = X.ph[look] ?? 100;
-      v = Math.max(0, v - (100 / (dl * WCFG.partnerDay)) * DT * (S.sleeping ? 0.5 : 1));
+      v = Math.max(0, v - (100 / (dl * WCFG.partnerDay)) * DT * (S.sleeping ? 0.5 : 1) * Survival.D(world).drain);
       X.ph[look] = v;
       if (v < WCFG.partnerEatAt && X.autoFeed && (world.tick + look) % 40 === 0) { if (this.feedPartner(world, look) === true) UI.msg(`${N3.LOOKS[look].name} eats`, 1200); }
       p.feedK = X.ph[look] < 15 ? 0.6 : 1;
@@ -234,7 +234,7 @@ const WorldS = {
     if (world.quest && Survival.on(world) && WorldS.level(world, 'med') > 1) {
       const f = 1 + 0.06 * (WorldS.level(world, 'med') - 1), I = ILLS[k];
       for (const n in r.got) if (n !== 'Toxic') r.got[n] *= f;
-      r.ok = !r.tox && !r.bad && Object.entries(I[3]).every(([n, v]) => (r.got[n] || 0) + 1e-6 >= v * MCFG.need);
+      r.ok = !r.tox && !r.bad && Object.entries(I[3]).every(([n, v]) => (r.got[n] || 0) + 1e-6 >= v * MCFG.need * Survival.D(world).cure);
     }
     return r;
   };

@@ -27,7 +27,19 @@ const SCFG = {
 };
 const SOLD = { clock: { dayLen: QCFG.dayLen, dawn: QCFG.dawn, dusk: QCFG.dusk, night: QCFG.night, startAt: QCFG.startAt }, heroSpeed: CONFIG.ninja.heroSpeed };
 
+/** How hard survival is, chosen apart from the monsters and changeable at any time in the Bag:
+   how fast the bars fall, what hunger, thirst and cold take from health, how fast you lose warmth,
+   the size of the green in timing games, how sharp animals' senses are, and how strong a cure must be. */
+const SDIFF = {
+  gentle: { name: 'Gentle', drain: 0.7, harm: 0.6, cold: 0.7, mini: 1.15, sense: 0.9, cure: 0.88, say: 'Bars fall slowly, hunger and cold hurt less, timing games are wider, animals are easier to reach and cures need less.' },
+  normal: { name: 'Normal', drain: 1, harm: 1, cold: 1, mini: 1, sense: 1, cure: 1, say: 'The journey as it is meant to be.' },
+  harsh: { name: 'Harsh', drain: 1.25, harm: 1.3, cold: 1.2, mini: 0.88, sense: 1.1, cure: 1.18, say: 'Bars fall fast, hunger and cold hurt more, timing games are tighter, animals are warier and cures must be full strength.' },
+};
+
 const Survival = {
+  /** The survival difficulty in play: chosen in the Bag, else it follows the journey's difficulty. */
+  diffKey(world) { const S = this.S(world); return (S && SDIFF[S.diff] && S.diff) || ({ easy: 'gentle', hard: 'harsh' }[world && world.setup && world.setup.difficulty] || 'normal'); },
+  D(world) { return SDIFF[this.diffKey(world)]; },
   /** True when this journey plays by the survival rules. */
   on(world) { return !!(world && world.quest && world.quest.surv && world.quest.surv.on); },
   S(world) { return world && world.quest && world.quest.surv; },
@@ -41,13 +53,14 @@ const Survival = {
   },
   init(world) {
     world.quest.surv = this.fresh();
+    world.quest.surv.diff = this.diffKey(world);
     world.quest.time = SCFG.clock.startAt;
     this.clock(true);
   },
   save(world, d) {
     const S = this.S(world);
     if (!S) return;
-    d.surv = S.on ? { on: true, hunger: +S.hunger.toFixed(1), thirst: +S.thirst.toFixed(1), sleep: +S.sleep.toFixed(1), warmth: +S.warmth.toFixed(1), stamina: Math.round(S.stamina), morale: +S.morale.toFixed(1), bag: S.bag, fallen: S.fallen, tips: S.tips, camp: S.camp, hunt: S.hunt, med: S.med, stews: S.stews, world: S.world } : { on: false };
+    d.surv = S.on ? { on: true, hunger: +S.hunger.toFixed(1), thirst: +S.thirst.toFixed(1), sleep: +S.sleep.toFixed(1), warmth: +S.warmth.toFixed(1), stamina: Math.round(S.stamina), morale: +S.morale.toFixed(1), bag: S.bag, fallen: S.fallen, tips: S.tips, diff: S.diff, camp: S.camp, hunt: S.hunt, med: S.med, stews: S.stews, world: S.world } : { on: false };
   },
   apply(world, d) {
     const S = this.S(world);
@@ -84,12 +97,13 @@ const Survival = {
     // sprinting: only while moving and with breath left
     const sprint = !!I.sprint && moving && S.stamina > 0 && !S.sleeping && !h.ride;
     if (I.sprint && S.stamina <= 0) I.sprint = false;
-    const sleepK = S.sleeping ? 0.6 : 1;
+    const Dk = this.D(world), sleepK = (S.sleeping ? 0.6 : 1) * Dk.drain;
     S.hunger -= (100 / SCFG.empty.hunger) * DT * sleepK * (sprint ? 1.5 : 1);
     S.thirst -= (100 / SCFG.empty.thirst) * DT * sleepK * (sprint ? 1.6 : 1) * (W.land === 2 && !sky.night ? 1.5 : 1);
     if (S.sleeping) S.sleep += (100 / SCFG.sleepFill) * DT;
-    else S.sleep -= (100 / SCFG.empty.sleep) * DT * (sprint ? 1.3 : 1);
-    S.warmth += (home ? SCFG.warm.home : (sky.night ? SCFG.warm.night : SCFG.warm.day)[W.land] || 0) * DT - (S.sleeping && !home ? 0.1 * DT : 0);
+    else S.sleep -= (100 / SCFG.empty.sleep) * DT * (sprint ? 1.3 : 1) * Dk.drain;
+    const wr = (home ? SCFG.warm.home : (sky.night ? SCFG.warm.night : SCFG.warm.day)[W.land] || 0) - (S.sleeping && !home ? 0.1 : 0);
+    S.warmth += wr * DT * (wr < 0 ? Dk.cold : 1);
     S.stamina += sprint ? -(100 / SCFG.stamina.use) * DT : (100 / SCFG.stamina.back) * DT * (S.hunger < 25 || S.thirst < 25 ? 0.5 : 1) * (S.warmth < 25 ? 0.5 : 1);
     // morale drifts: high at home, lower alone in the wild, lowest out in the dark
     const want = (home ? 90 : sky.night ? 35 : 62) - (S.hunger < 25 ? 15 : 0) - (S.thirst < 25 ? 15 : 0) - (S.warmth < 25 ? 15 : 0);
@@ -102,7 +116,7 @@ const Survival = {
     h.regenK = S.hunger > 40 && S.thirst > 40 ? 0.35 : 0;
     h.moraleK = S.morale < 20 ? 0.85 : 1;
     if (low) N.ki = Math.max(0, N.ki - CONFIG.ninja.kiRegen * DT * (h.kiBoost > 0 ? 2 : 1));     // no Ki comes back on an empty stomach
-    const bleed = (S.hunger <= 0 ? SCFG.starve : 0) + (S.thirst <= 0 ? SCFG.parched : 0) + (S.warmth <= 0 ? SCFG.freeze : 0);
+    const bleed = ((S.hunger <= 0 ? SCFG.starve : 0) + (S.thirst <= 0 ? SCFG.parched : 0) + (S.warmth <= 0 ? SCFG.freeze : 0)) * Dk.harm;
     if (bleed > 0) {
       for (const u of [h, ...Party.partners(world)]) {
         if (!u.alive || u.down > 0) continue;

@@ -122,7 +122,7 @@ const Medicine = {
     const got = {}; for (const n in sum) got[n] = n === 'Toxic' ? sum[n] : sum[n] * f;
     const tox = (got.Toxic || 0) >= 2 + (I[3].Toxic || 0);
     const bad = I[4].find((n) => (got[n] || 0) >= 0.5) || null;
-    const ok = !tox && !bad && Object.entries(I[3]).every(([n, v]) => (got[n] || 0) + 1e-6 >= v * MCFG.need);
+    const ok = !tox && !bad && Object.entries(I[3]).every(([n, v]) => (got[n] || 0) + 1e-6 >= v * MCFG.need * Survival.D(world).cure);
     return { ok, got, tox, bad, anti };
   },
   /** Mix and use: returns a message, or true if it cured. */
@@ -265,7 +265,7 @@ const Medicine = {
     if (shake && Math.random() < DT * 2) N.shake = Math.max(N.shake, shake);
     h.blur = blur;
     if (bleed > 0 && !S.sleeping) {
-      h.hp -= h.maxHp * bleed * DT; h.hurtAt = world.tick;
+      h.hp -= h.maxHp * bleed * DT * Survival.D(world).harm; h.hurtAt = world.tick;
       if (h.hp <= 0) { h.hp = 0; Ninja.heroDown(world, h); }
     }
     if (drip && (world.tick + h.id) % 12 === 0) (world.blood || (world.blood = [])).push({ x: h.x + (Math.random() - 0.5) * 0.3, y: h.y + (Math.random() - 0.5) * 0.3, t: 90, r: 0.5 + Math.random() * 0.5 });

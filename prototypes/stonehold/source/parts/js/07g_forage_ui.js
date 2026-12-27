@@ -20,7 +20,8 @@ const MINI_EASE = { zone: 1.3, speed: 0.85, miss: 1, ramp: 0.05, grace: 0.015, m
   /* ---------------------------------------------------------------- the timing game */
   UIx.mini = function (kind, name, cb) {
     const M0 = MINI[kind], E = MINI_EASE, el = $('sMini'), bar = $('sMiniBar'), mk = $('sMiniMk'), zone = $('sMiniZone'), perf = $('sMiniPerf');
-    const M = Object.assign({}, M0, { zone: Math.min(E.maxZone, M0.zone * E.zone), speed: M0.speed * E.speed, miss: M0.miss + E.miss });
+    const gw = Game.world, DK = gw && gw.quest && Survival.on(gw) ? Survival.D(gw).mini : 1;
+    const M = Object.assign({}, M0, { zone: Math.min(E.maxZone, M0.zone * E.zone * DK), speed: M0.speed * E.speed, miss: M0.miss + E.miss });
     const st = { hits: 0, miss: 0, x: 0, dir: 1, z: 0.5, last: performance.now(), done: false, perfect: 0 };
     const place = () => { st.z = 0.15 + Math.random() * 0.7; const w = M.zone; zone.style.left = `${(st.z - w / 2) * 100}%`; zone.style.width = `${w * 100}%`; perf.style.left = `${(st.z - w / 6) * 100}%`; perf.style.width = `${(w / 3) * 100}%`; };
     $('sMiniT').textContent = `${M.icon} ${M.title}: ${name}`; $('sMiniHow').textContent = M.how;
