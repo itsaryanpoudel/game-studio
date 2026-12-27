@@ -680,3 +680,31 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #sDiveEndList p.warn{color:#8a2a1a}
 #sDiveOk{margin-top:12px}
 #sDiveUp[hidden]{display:none}
+
+/* combo arts */
+#nPicker .pbtns{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+#nCombo{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(8,5,2,.62);padding:calc(var(--sat) + 12px) calc(var(--sar) + 12px) calc(var(--sab) + 12px) calc(var(--sal) + 12px)}
+#nCombo[hidden]{display:none}
+#nCombo .panel{width:min(1060px,100%);max-height:100%;display:flex;flex-direction:column}
+#nCombo .phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#nCombo h2{margin:0}
+#nComboSub{margin:4px 0 10px;font-size:15px}
+#nComboList{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.cCard{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:12px;border:2px dashed #8a6a3e;background:rgba(230,220,200,.45);color:#2b1806}
+.cCard.got{border:2px solid var(--cc,#c58d2a);background:linear-gradient(135deg,rgba(255,248,230,.85),rgba(255,236,190,.6));box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.cCard .pair{display:flex;align-items:center;gap:3px;flex:0 0 auto}
+.cCard .ic{width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid #23150a;background:#14100c}
+.cCard .ic canvas{width:46px;height:46px;display:block}
+.cCard .ic.q{display:flex;align-items:center;justify-content:center;font:bold 26px Georgia,serif;color:#e8d6a8}
+.cCard .ar{font:bold 20px system-ui,sans-serif;color:#5a3a1a}
+.cCard .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cCard b{font-size:16px}
+.cCard .kj{font-size:12px;color:#5a3a1a;font-weight:bold}
+.cCard .desc{font-size:13px;line-height:1.3}
+.cCard:not(.got) .desc{font-style:italic}
+.nSk.combo{border-color:#ffd84a;animation:nComboGlow .55s ease-in-out infinite alternate}
+@keyframes nComboGlow{from{box-shadow:0 0 0 3px rgba(255,216,74,.95),0 0 14px 4px rgba(110,190,255,.85)}to{box-shadow:0 0 0 6px rgba(255,216,74,.55),0 0 28px 12px rgba(110,190,255,.95)}}
+#nCut.combo .band{background:linear-gradient(90deg,#02040e,#132a80 45%,#1e3ea8 55%,#02040e);border-color:#8fe0ff}
+#nCut.combo #nCutK{text-shadow:0 0 18px rgba(90,200,255,.95),0 4px 0 #02040e}
+#nCut.combo .band::after{content:'COMBO';position:absolute;right:9%;top:14px;font:900 30px/1 Georgia,serif;letter-spacing:6px;color:#ffd84a;-webkit-text-stroke:1.5px #1a0a04;text-shadow:0 3px 0 #1a0a04;transform:skewY(6deg) rotate(-4deg)}
+#nCut.combo.new .band::after{content:'NEW COMBO!'}

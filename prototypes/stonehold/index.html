@@ -693,6 +693,34 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #sDiveEndList p.warn{color:#8a2a1a}
 #sDiveOk{margin-top:12px}
 #sDiveUp[hidden]{display:none}
+
+/* combo arts */
+#nPicker .pbtns{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+#nCombo{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(8,5,2,.62);padding:calc(var(--sat) + 12px) calc(var(--sar) + 12px) calc(var(--sab) + 12px) calc(var(--sal) + 12px)}
+#nCombo[hidden]{display:none}
+#nCombo .panel{width:min(1060px,100%);max-height:100%;display:flex;flex-direction:column}
+#nCombo .phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#nCombo h2{margin:0}
+#nComboSub{margin:4px 0 10px;font-size:15px}
+#nComboList{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.cCard{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:12px;border:2px dashed #8a6a3e;background:rgba(230,220,200,.45);color:#2b1806}
+.cCard.got{border:2px solid var(--cc,#c58d2a);background:linear-gradient(135deg,rgba(255,248,230,.85),rgba(255,236,190,.6));box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.cCard .pair{display:flex;align-items:center;gap:3px;flex:0 0 auto}
+.cCard .ic{width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid #23150a;background:#14100c}
+.cCard .ic canvas{width:46px;height:46px;display:block}
+.cCard .ic.q{display:flex;align-items:center;justify-content:center;font:bold 26px Georgia,serif;color:#e8d6a8}
+.cCard .ar{font:bold 20px system-ui,sans-serif;color:#5a3a1a}
+.cCard .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cCard b{font-size:16px}
+.cCard .kj{font-size:12px;color:#5a3a1a;font-weight:bold}
+.cCard .desc{font-size:13px;line-height:1.3}
+.cCard:not(.got) .desc{font-style:italic}
+.nSk.combo{border-color:#ffd84a;animation:nComboGlow .55s ease-in-out infinite alternate}
+@keyframes nComboGlow{from{box-shadow:0 0 0 3px rgba(255,216,74,.95),0 0 14px 4px rgba(110,190,255,.85)}to{box-shadow:0 0 0 6px rgba(255,216,74,.55),0 0 28px 12px rgba(110,190,255,.95)}}
+#nCut.combo .band{background:linear-gradient(90deg,#02040e,#132a80 45%,#1e3ea8 55%,#02040e);border-color:#8fe0ff}
+#nCut.combo #nCutK{text-shadow:0 0 18px rgba(90,200,255,.95),0 4px 0 #02040e}
+#nCut.combo .band::after{content:'COMBO';position:absolute;right:9%;top:14px;font:900 30px/1 Georgia,serif;letter-spacing:6px;color:#ffd84a;-webkit-text-stroke:1.5px #1a0a04;text-shadow:0 3px 0 #1a0a04;transform:skewY(6deg) rotate(-4deg)}
+#nCut.combo.new .band::after{content:'NEW COMBO!'}
 </style>
 </head>
 <body>
@@ -874,8 +902,14 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
     <div id="nDown" class="parch" hidden><span id="nDownName">Ren</span> is down. Back in <b id="nDownT">8</b></div>
     <div id="nPicker" hidden>
       <div class="panel parch">
-        <div class="phead"><div><h2 id="nPickTitle">Choose an art</h2><p id="nPickSub"></p></div><button class="btn big" id="nPickClose">Close</button></div>
+        <div class="phead"><div><h2 id="nPickTitle">Choose an art</h2><p id="nPickSub"></p></div><div class="pbtns"><button class="btn gold" id="nComboBtn">📖 Combo Book</button><button class="btn big" id="nPickClose">Close</button></div></div>
         <div id="nPickList"></div>
+      </div>
+    </div>
+    <div id="nCombo" hidden>
+      <div class="panel parch">
+        <div class="phead"><div><h2>Combo Book</h2><p id="nComboSub"></p></div><button class="btn big" id="nComboClose">Close</button></div>
+        <div id="nComboList"></div>
       </div>
     </div>
     <div id="qScroll" hidden>
@@ -12738,6 +12772,8 @@ const NinjaSkills = (() => {
   S.list = L;
   S.byId = Object.fromEntries(L.map((s) => [s.id, s]));
   S.push = push;
+  /** The art toolkit, for the combo arts (03z) to build on. */
+  S.kit = { foes, hit, give, push, fx, add, shake, cluster, aim, face, isBoss, slide };
 
   /* ---------------------------------------------------------------- using an art */
   /** Tries the art on skill button `slot`. */
@@ -12914,7 +12950,9 @@ const NinjaSkills = (() => {
   S.toggleRide = function (w, h) {
     if (h.ride === 'kitsune') { S.dismount(w, h); return; }
     const f = S.fox(w);
-    if (!f || f.rise > 0 || h.down > 0 || h.act || Math.hypot(f.x - h.x, f.y - h.y) > 4) return;
+    // a sword swing does not stop Ren climbing on (the tap is never lost); an art being cast does
+    if (!f || f.rise > 0 || h.down > 0 || (h.act && h.act.kind !== 'strike') || Math.hypot(f.x - h.x, f.y - h.y) > 4) return;
+    h.act = null;
     h.ride = 'kitsune'; f.carried = true; f.act = null; f.vx = f.vy = 0;
     h.x = h.px = f.x; h.y = h.py = f.y; h.ang = f.ang;
     fx(w, { kind: 'ring', x: f.x, y: f.y, life: 0.4, r: 1.6, color: '#ffe0a0' }); sfx('poof');
@@ -17360,6 +17398,372 @@ const Dive = {
     return true;
   };
 }
+/* ============================== NINJA · COMBO ARTS ============================== */
+/* Two arts used one after the other, in the right order and within a few seconds, make a
+   secret third art: a fire whirl, a storm tide, a shattering of ice... Fifteen of them wait
+   to be found. Each one found is kept in the Combo Book for good (in every mode), and its
+   second art's button glows while the first one is still fresh. */
+
+const COMBO_WINDOW = 3.5;      // seconds from the first art to the second
+const COMBOS = [
+  { id: 'fireWhirl', a: 'blazingSun', b: 'galeSphere', name: 'Fire Whirl', call: ['炎旋風', 'えんせんぷう', 'Ensenpū'], color: '#ff8a2a',
+    hint: 'Blazing Sun, then something that sets the flames spinning.',
+    desc: 'The flames catch in the wind and become a roaring fire whirl. It wanders after monsters for five seconds, sucking them in and setting them alight.' },
+  { id: 'stormTide', a: 'waterDragon', b: 'chainLightning', name: 'Storm Tide', call: ['雷潮', 'らいちょう', 'Raichō'], color: '#6ad8ff',
+    hint: 'Water Dragon, then send lightning through the water.',
+    desc: 'Lightning runs through the water the dragon left behind. Every monster standing in it is shocked and stunned again and again.' },
+  { id: 'iceShatter', a: 'icePrison', b: 'thunderPalm', name: 'Ice Shatter', call: ['氷砕', 'ひょうさい', 'Hyōsai'], color: '#cff4ff',
+    hint: 'Ice Prison, then strike what is frozen, hard.',
+    desc: 'Every frozen monster near you bursts apart with its ice: a huge blow to each one, and sharp shards fly into the monsters around them.' },
+  { id: 'tarBlaze', a: 'swampPit', b: 'blazingSun', name: 'Tar Blaze', call: ['泥炎', 'でいえん', 'Deien'], color: '#ff6a1a',
+    hint: 'Swamp Pit, then set the mud alight.',
+    desc: 'The swamp catches fire. Monsters stuck in the burning mud keep burning for six seconds.' },
+  { id: 'thousandNeedles', a: 'shadowBind', b: 'shurikenFan', name: 'Thousand Needles', call: ['影縫千本', 'かげぬいせんぼん', 'Kagenui Senbon'], color: '#d8dcff',
+    hint: 'Shadow Bind, then throw at those your shadow holds.',
+    desc: 'A rain of steel needles falls on every monster your shadow is holding, and pins them down a little longer.' },
+  { id: 'phantomCut', a: 'smokeBomb', b: 'shadowStep', name: 'Phantom Cut', call: ['霞斬り', 'かすみぎり', 'Kasumigiri'], color: '#e8f0ff',
+    hint: 'Smoke Bomb, then dash out of your own smoke.',
+    desc: 'You come out of the smoke as a blur: a cut through every monster around you, and each one is stunned.' },
+  { id: 'razorGale', a: 'windBlades', b: 'bladeStorm', name: 'Razor Gale', call: ['烈風刃', 'れっぷうじん', 'Reppūjin'], color: '#b8ffe4',
+    hint: 'Wind Blades, then spin with your sword.',
+    desc: 'Your spinning sword throws out rings of wind blades in every direction, four times.' },
+  { id: 'tagCyclone', a: 'galeSphere', b: 'explodingTags', name: 'Tag Cyclone', call: ['爆旋', 'ばくせん', 'Bakusen'], color: '#ffd84a',
+    hint: 'Gale Sphere, then feed the wind something that explodes.',
+    desc: 'The wind whirls a ring of exploding tags around itself. They go off one after another all the way round.' },
+  { id: 'rockslide', a: 'stoneWall', b: 'fallingStar', name: 'Rockslide', call: ['岩雪崩', 'いわなだれ', 'Iwanadare'], color: '#c8b48a',
+    hint: 'Stone Wall, then bring the sky down on it.',
+    desc: 'The star breaks your wall into boulders that roll forward, knocking down every monster in their way.' },
+  { id: 'sanctuary', a: 'healingLotus', b: 'guardianDome', name: 'Sanctuary', call: ['聖域', 'せいいき', 'Seiiki'], color: '#ffe38a',
+    hint: 'Healing Lotus, then raise a shield of light.',
+    desc: 'The dome grows wide and golden for nine seconds. Everyone of yours inside keeps healing, and monsters inside are slowed and burned by the light.' },
+  { id: 'skyHammer', a: 'mindLift', b: 'fallingStar', name: 'Sky Hammer', call: ['天槌', 'てんつい', 'Tentsui'], color: '#7ff5e8',
+    hint: 'Mind Lift, then call down the sky.',
+    desc: 'A giant spirit hammer drops from the clouds onto the crowd. A huge blow, a quake and a long stun.' },
+  { id: 'mirrorMaze', a: 'dreamMist', b: 'shadowTwins', name: 'Mirror Maze', call: ['幻鏡', 'げんきょう', 'Genkyō'], color: '#ff9fe0',
+    hint: 'Dream Mist, then shadows that hide in the dream.',
+    desc: 'Twice as many shadow twins come out of the mist and stay longer, and the monsters in the mist stay dazed for longer.' },
+  { id: 'featherStorm', a: 'summonHawk', b: 'windBlades', name: 'Feather Storm', call: ['羽嵐', 'はねあらし', 'Hane Arashi'], color: '#e0c89a',
+    hint: 'Summon Hawk, then give your hawk the wind.',
+    desc: 'Your hawk beats its wings and razor feathers rain down on the monsters below it.' },
+  { id: 'thunderDrum', a: 'thunderPalm', b: 'chainLightning', name: 'Thunder Drums', call: ['雷神太鼓', 'らいじんだいこ', 'Raijin Daiko'], color: '#ffe95a',
+    hint: 'Thunder Palm, then more thunder.',
+    desc: 'The drums of the thunder spirit circle you. For three seconds, lightning falls on the monsters around you.' },
+  { id: 'glacier', a: 'waterDragon', b: 'icePrison', name: 'Glacier', call: ['氷河', 'ひょうが', 'Hyōga'], color: '#aee8ff',
+    hint: 'Water Dragon, then freeze its water.',
+    desc: 'The dragon\u2019s water freezes into a glacier. Every monster in it is frozen solid, and the ice stays slippery and slow for six seconds.' },
+];
+
+const Combos = (() => {
+  const C = {};
+  const K = () => NinjaSkills.kit;
+  C.list = COMBOS;
+  C.byId = Object.fromEntries(COMBOS.map((c) => [c.id, c]));
+  const PAIR = Object.fromEntries(COMBOS.map((c) => [`${c.a}>${c.b}`, c]));
+  C.pair = (a, b) => PAIR[`${a}>${b}`] || null;
+
+  /* ---------------------------------------------------------------- the book (kept in every mode) */
+  C.found = function () { const f = Store.get('ninjaCombos', []); return Array.isArray(f) ? f : []; };
+  C.has = (id) => C.found().includes(id);
+  function remember(id) { const f = C.found(); if (f.includes(id)) return false; f.push(id); Store.set('ninjaCombos', f); return true; }
+
+  /* ---------------------------------------------------------------- helpers */
+  function add(w, o) { const N = w.ninja; (N.csk || (N.csk = [])).push(Object.assign({ t: 0, px: o.x, py: o.y }, o)); return o; }
+  function cfx(w, o) { const N = w.ninja; (N.cfx || (N.cfx = [])).push(Object.assign({ t: 0 }, o)); }
+  /** The newest object an art left in the world (a gale, a dome, a swamp...) near the hero. */
+  function newest(w, h, kind, far = 12) {
+    const sk = w.ninja.sk || [];
+    for (let i = sk.length - 1; i >= 0; i--) { const o = sk[i]; if (o.kind === kind && !o.done && Math.hypot(o.x - h.x, o.y - h.y) < far) return o; }
+    return null;
+  }
+  const list = (w, x, y, r, test) => { const a = []; K().foes(w, x, y, r, (v) => { if (!test || test(v)) a.push(v); }); return a; };
+  const away = (v, x, y) => { const d = Math.hypot(v.x - x, v.y - y) || 1; return [(v.x - x) / d, (v.y - y) / d]; };
+  const sfx = (n, v) => Sound.play(n, v);
+  const st = (v) => v.st || (v.st = {});
+
+  /* ---------------------------------------------------------------- using arts */
+  /** An art has just been used by the hero: is it the second half of a combo? */
+  C.used = function (w, h, id) {
+    const N = w.ninja, L = N.cmb || (N.cmb = { last: null, at: -1e9 });
+    const c = L.last ? C.pair(L.last, id) : null;
+    const fresh = w.tick - L.at <= COMBO_WINDOW * TPS;
+    L.last = id; L.at = w.tick;
+    if (c && fresh) C.start(w, h, c);
+  };
+  /** The combo is made: a shout, a close-up, and (once the second art lands) the combo itself. */
+  C.start = function (w, h, c) {
+    const N = w.ninja, def = NinjaSkills.byId[c.b];
+    const wait = c.id === 'phantomCut' ? 0.28 : (def.at || 0) + 0.06;
+    add(w, { kind: 'wait', id: c.id, x: h.x, y: h.y, life: wait });
+    N.combos = (N.combos || 0) + 1;
+    const isNew = remember(c.id);
+    if (typeof ComboUI !== 'undefined') ComboUI.made(w, c, isNew);
+    if (isNew && w.quest && typeof Party !== 'undefined' && Party.gainXp) Party.gainXp(w, 80, h);
+  };
+
+  /* ---------------------------------------------------------------- what each combo does when it lands */
+  const FIRE = {
+    fireWhirl(w, h) {
+      const g = newest(w, h, 'gale');
+      let x = h.x + Math.cos(h.ang) * 1.2, y = h.y + Math.sin(h.ang) * 1.2, dx = Math.cos(h.ang), dy = Math.sin(h.ang);
+      if (g) { x = g.x; y = g.y; dx = g.dx; dy = g.dy; g.ended = true; g.done = true; }
+      add(w, { kind: 'whirl', x, y, dx, dy, sp: 1.6, r: 1.9, life: 5.5, next: 0 });
+      K().fx(w, { kind: 'flare', x, y, life: 0.6, r: 2.2, color: '#ffb050' });
+      sfx('fireball'); sfx('wind');
+    },
+    stormTide(w, h) {
+      const d = newest(w, h, 'dragon', 14);
+      const p = d ? { x: d.x + d.dx * d.len * 0.5, y: d.y + d.dy * d.len * 0.5 } : K().cluster(w, h, 8, 3);
+      const r = 3.4;
+      for (const v of list(w, p.x, p.y, r)) { K().hit(w, v, 70); K().give(v, 'stun', 1.4); }
+      add(w, { kind: 'tide', x: p.x, y: p.y, r, life: 3.2, next: 0.3, seed: (Math.random() * 999) | 0 });
+      K().shake(w, 4); sfx('thunder'); sfx('water');
+    },
+    iceShatter(w, h) {
+      let frozen = list(w, h.x, h.y, 9, (v) => v.st && v.st.freeze > 0);
+      if (!frozen.length) { const f = Ninja.nearestFoe(w, h, 5); if (f) frozen = [f]; }
+      for (const v of frozen) {
+        if (v.st) v.st.freeze = 0;
+        K().hit(w, v, K().isBoss(v) ? 120 : 170);
+        for (const o of list(w, v.x, v.y, 1.7, (o) => o !== v)) { K().hit(w, o, 45); const [ax, ay] = away(o, v.x, v.y); K().push(o, ax, ay, 0.4); }
+        cfx(w, { kind: 'shards', x: v.x, y: v.y, life: 0.8, seed: v.id });
+      }
+      K().shake(w, 5); sfx('ice'); sfx('stone');
+    },
+    tarBlaze(w, h) {
+      const s = newest(w, h, 'swamp');
+      const p = s ? { x: s.x, y: s.y } : K().cluster(w, h, 7, 2.6), r = s ? s.r : 2.6;
+      for (const v of list(w, p.x, p.y, r)) K().hit(w, v, 40);
+      add(w, { kind: 'tar', x: p.x, y: p.y, r, life: 6, next: 0 });
+      sfx('fireball'); sfx('mud');
+    },
+    thousandNeedles(w, h) {
+      let held = list(w, h.x, h.y, 9, (v) => v.st && v.st.bind > 0);
+      if (!held.length) held = list(w, h.x, h.y, 6).slice(0, 5);
+      for (const v of held) add(w, { kind: 'needles', id: v.id, x: v.x, y: v.y, life: 0.9, next: 0, seed: v.id });
+      sfx('whirl');
+    },
+    phantomCut(w, h) {
+      const got = list(w, h.x, h.y, 3.8).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)).slice(0, 8);
+      for (const v of got) { K().hit(w, v, 75, 'melee'); K().give(v, 'stun', 0.9); }
+      h.safe = Math.max(h.safe || 0, 0.5);
+      cfx(w, { kind: 'cuts', x: h.x, y: h.y, pts: got.map((v) => ({ x: v.x, y: v.y })), life: 0.6, seed: w.tick });
+      sfx('dash'); sfx('whirl');
+    },
+    razorGale(w, h) { add(w, { kind: 'razor', x: h.x, y: h.y, life: 2.05, next: 0, n: 0 }); },
+    tagCyclone(w, h) {
+      const g = newest(w, h, 'gale');
+      const p = g ? { x: g.x, y: g.y } : K().cluster(w, h, 7, 2.5);
+      add(w, { kind: 'cyclone', x: p.x, y: p.y, life: 1.5, next: 0.2, n: 0, a0: Math.random() * TAU });
+      sfx('wind');
+    },
+    rockslide(w, h) {
+      const wl = newest(w, h, 'wall');
+      let segs, ang;
+      if (wl) { segs = wl.segs; ang = wl.ang; wl.done = true; }
+      else { ang = h.ang; segs = []; for (let k = -2; k <= 2; k++) { const a = ang + k * 0.3; segs.push({ x: h.x + Math.cos(a) * 1.8, y: h.y + Math.sin(a) * 1.8 }); } }
+      for (const s of segs) add(w, { kind: 'boulder', x: s.x, y: s.y, dx: Math.cos(ang), dy: Math.sin(ang), sp: 6, life: 1.05, hit: new Set(), spin: Math.random() * TAU });
+      K().shake(w, 6); sfx('stone'); sfx('rumble');
+    },
+    sanctuary(w, h) {
+      const dm = newest(w, h, 'dome', 6);
+      if (dm) { dm.r = 4.2; dm.life = Math.max(dm.life, dm.t + 9); }
+      add(w, { kind: 'sanct', x: dm ? dm.x : h.x, y: dm ? dm.y : h.y, r: 4.2, life: 9, next: 0 });
+      h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.15);
+      sfx('heal'); sfx('dome');
+    },
+    skyHammer(w, h) {
+      const lf = newest(w, h, 'lift', 9);
+      let p = null;
+      if (lf && lf.items && lf.items.length) {
+        let sx = 0, sy = 0, n = 0;
+        for (const it of lf.items) { const v = w.entities[it.id]; if (v && v.alive) { sx += v.x; sy += v.y; n++; } }
+        if (n) p = { x: sx / n, y: sy / n };
+      }
+      if (!p) p = K().cluster(w, h, 9, 3);
+      add(w, { kind: 'hammer', x: p.x, y: p.y, life: 1.1, fell: false, r: 3 });
+    },
+    mirrorMaze(w, h) {
+      const m = newest(w, h, 'mist', 14);
+      for (const s of w.ninja.shades || []) if (s.type === 'shade') s.life += 6;
+      for (let k = 0; k < 3; k++) {
+        const a = h.ang + (k - 1) * 1.2, x = h.x + Math.cos(a) * 1.3, y = h.y + Math.sin(a) * 1.3;
+        const p = Nav.okAt(x, y) ? { x, y } : { x: h.x, y: h.y };
+        const s = w.addUnit('shade', 0, p.x, p.y, { d3: 'ninja', variant: Ninja.variant(w, 'shade'), ang: h.ang, act: null, combo: k, comboT: 0, runPh: (k + 0.5) / 3, life: 16, stance: 'passive' });
+        s.dir = h.dir;
+        K().fx(w, { kind: 'smoke', x: p.x, y: p.y, life: 0.5, r: 0.8 });
+      }
+      if (m) { m.life += 4; for (const v of list(w, m.x, m.y, m.r)) K().give(v, 'daze', 3); }
+      cfx(w, { kind: 'mirror', x: h.x, y: h.y, life: 0.9 });
+      sfx('poof'); sfx('mist');
+    },
+    featherStorm(w, h) {
+      const hk = newest(w, h, 'hawk', 20);
+      add(w, { kind: 'feathers', x: hk ? hk.x : h.x, y: hk ? hk.y : h.y, src: hk || null, life: 1.8, next: 0, n: 0 });
+      sfx('hawk'); sfx('wind');
+    },
+    thunderDrum(w, h) { add(w, { kind: 'drum', x: h.x, y: h.y, life: 3.2, next: 0.15, n: 0 }); sfx('thunder'); },
+    glacier(w, h) {
+      const d = newest(w, h, 'dragon', 14);
+      const p = d ? { x: d.x + d.dx * d.len * 0.5, y: d.y + d.dy * d.len * 0.5 } : K().cluster(w, h, 8, 3);
+      const r = 4.2;
+      for (const v of list(w, p.x, p.y, r)) { K().hit(w, v, 60); K().give(v, 'freeze', 4.5); }
+      add(w, { kind: 'glacier', x: p.x, y: p.y, r, life: 6, next: 0, seed: (Math.random() * 999) | 0 });
+      K().fx(w, { kind: 'ice', x: p.x, y: p.y, life: 0.9, r });
+      K().shake(w, 3); sfx('ice'); sfx('water');
+    },
+  };
+  C.FIRE = FIRE;
+
+  /* ---------------------------------------------------------------- the combos that last a while */
+  const UPD = {
+    wait(w, o, h) { if (o.t >= o.life && h && h.alive) { o.done = true; const f = FIRE[o.id]; if (f) f(w, h); } },
+    whirl(w, o) {
+      // drifts after the nearest monster, pulling the crowd in
+      const f = Ninja.nearestFoe(w, o, 5);
+      if (f) { const a = Math.atan2(o.dy, o.dx), b = Math.atan2(f.y - o.y, f.x - o.x); let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const na = a + clamp(d, -1.8 * DT, 1.8 * DT); o.dx = Math.cos(na); o.dy = Math.sin(na); }
+      const nx = o.x + o.dx * o.sp * DT, ny = o.y + o.dy * o.sp * DT;
+      if (Nav.okAt(nx, ny) || w.map.heightAt(nx, ny) <= 3) { o.x = nx; o.y = ny; }
+      if ((o.next -= DT) > 0) return;
+      o.next = 0.25;
+      K().foes(w, o.x, o.y, 3.4, (v) => {
+        const d = Math.hypot(v.x - o.x, v.y - o.y);
+        if (d > 0.5) K().push(v, (o.x - v.x) / d, (o.y - v.y) / d, 0.22);
+        if (d <= o.r) { K().hit(w, v, 22); K().give(v, 'burn', 2); v.st.burnDps = 18; }
+      });
+    },
+    tide(w, o) {
+      if ((o.next -= DT) > 0) return;
+      o.next = 0.3;
+      const got = list(w, o.x, o.y, o.r);
+      for (const v of got) { K().hit(w, v, 20); K().give(v, 'stun', 0.45); }
+      if (got.length && w.tick % 2 === 0) { const v = got[(w.tick >> 1) % got.length]; K().fx(w, { kind: 'bolt', x: v.x, y: v.y, life: 0.3, r: 0.8 }); }
+    },
+    tar(w, o) {
+      if ((o.next -= DT) > 0) return;
+      o.next = 0.3;
+      for (const v of list(w, o.x, o.y, o.r)) { K().give(v, 'burn', 2.2); v.st.burnDps = 24; v.st.mud = Math.max(v.st.mud || 0, 0.4); K().hit(w, v, 6); }
+    },
+    needles(w, o) {
+      const v = w.entities[o.id];
+      if (!v || !v.alive) { o.done = true; return; }
+      o.x = v.x; o.y = v.y;
+      if ((o.next -= DT) > 0) return;
+      o.next = 0.1;
+      K().hit(w, v, 16);
+      if (o.t > 0.75) K().give(v, 'root', 1.5);
+    },
+    razor(w, o, h) {
+      if (!h) return;
+      o.x = h.x; o.y = h.y;
+      if ((o.next -= DT) > 0 || o.n >= 4) return;
+      o.next = 0.5; o.n++;
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * TAU + o.n * 0.39;
+        K().add(w, { kind: 'blade', x: h.x, y: h.y, dx: Math.cos(a), dy: Math.sin(a), life: 0.6, sp: 11, hit: new Set(), delay: 0 });
+      }
+      sfx('wind', 0.7);
+    },
+    cyclone(w, o) {
+      if ((o.next -= DT) > 0 || o.n >= 8) return;
+      o.next = 0.12;
+      const a = o.a0 + (o.n / 8) * TAU, bx = o.x + Math.cos(a) * 2, by = o.y + Math.sin(a) * 2;
+      o.n++;
+      for (const v of list(w, bx, by, 1.5)) { K().hit(w, v, 70); const [ax, ay] = away(v, o.x, o.y); K().push(v, ax, ay, 0.35); }
+      K().fx(w, { kind: 'boom', x: bx, y: by, life: 0.5, r: 1.2 });
+      K().shake(w, 2); sfx('explode', 0.6);
+    },
+    boulder(w, o) {
+      const s = o.sp * DT, nx = o.x + o.dx * s, ny = o.y + o.dy * s;
+      if (!Nav.okAt(nx, ny) && w.map.heightAt(nx, ny) > 3) { o.done = true; K().fx(w, { kind: 'dust', x: o.x, y: o.y, life: 0.5, r: 1 }); return; }
+      o.x = nx; o.y = ny; o.spin += s * 2.2;
+      K().foes(w, o.x, o.y, 0.85, (v) => { if (o.hit.has(v.id)) return; o.hit.add(v.id); K().hit(w, v, 95); K().give(v, 'stun', 0.9); K().push(v, o.dx, o.dy, 0.5); });
+      if (w.tick % 3 === 0) K().fx(w, { kind: 'dust', x: o.x, y: o.y, life: 0.4, r: 0.5 });
+    },
+    sanct(w, o, h) {
+      if ((o.next -= DT) > 0) return;
+      o.next = 0.5;
+      const N = w.ninja, inR = (u) => Math.hypot(u.x - o.x, u.y - o.y) <= o.r;
+      if (h && h.alive && inR(h)) h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.03);
+      for (const id of N.party || []) { const p = w.entities[id]; if (p && p.alive && !(p.down > 0) && inR(p)) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.03); }
+      for (const v of N.vills || []) if (inR(v)) v.hp = Math.min(v.maxHp, v.hp + 8);
+      for (const v of list(w, o.x, o.y, o.r)) { st(v).slowT = 0.6; v.st.slowK = 0.5; K().hit(w, v, 10); }
+    },
+    hammer(w, o) {
+      if (o.fell || o.t < 0.55) return;
+      o.fell = true;
+      for (const v of list(w, o.x, o.y, o.r)) { K().hit(w, v, 170); K().give(v, 'stun', 1.6); const [ax, ay] = away(v, o.x, o.y); K().push(v, ax, ay, 0.45); }
+      K().fx(w, { kind: 'quake', x: o.x, y: o.y, life: 0.9, r: o.r });
+      K().fx(w, { kind: 'dust', x: o.x, y: o.y, life: 0.7, r: 2 });
+      K().shake(w, 9); sfx('pound'); sfx('stone');
+    },
+    feathers(w, o) {
+      if (o.src && !o.src.done) { o.x = o.src.x; o.y = o.src.y; }
+      if ((o.next -= DT) > 0) return;
+      o.next = 0.12;
+      const got = list(w, o.x, o.y, 4.2);
+      if (!got.length) return;
+      const v = got[o.n++ % got.length];
+      K().hit(w, v, 34); const [ax, ay] = away(v, o.x, o.y); K().push(v, ax, ay, 0.2);
+      K().fx(w, { kind: 'feathers', x: v.x, y: v.y, life: 0.5 });
+    },
+    drum(w, o, h) {
+      if (h) { o.x = h.x; o.y = h.y; }
+      if ((o.next -= DT) > 0) return;
+      o.next = 0.28; o.n++;
+      const got = list(w, o.x, o.y, 6.5);
+      let x, y;
+      if (got.length) {
+        const v = got[Math.floor(hash2(o.n, w.tick, 5) * got.length) % got.length];
+        x = v.x; y = v.y;
+        K().hit(w, v, 65); K().give(v, 'stun', 0.8);
+        for (const q of list(w, x, y, 1.2, (q) => q !== v)) K().hit(w, q, 25);
+      } else { const a = hash2(o.n, 3, 9) * TAU, r = 1.5 + hash2(o.n, 4, 9) * 3; x = o.x + Math.cos(a) * r; y = o.y + Math.sin(a) * r; }
+      K().fx(w, { kind: 'bolt', x, y, life: 0.35, r: 1.1 });
+      K().shake(w, 2); if (o.n % 2) sfx('thunder', 0.7);
+    },
+    glacier(w, o) {
+      if ((o.next -= DT) > 0) return;
+      o.next = 0.4;
+      for (const v of list(w, o.x, o.y, o.r, (v) => !(v.st && v.st.freeze > 0))) { st(v).slowT = 0.5; v.st.slowK = 0.4; }
+    },
+  };
+  C.UPD = UPD;
+
+  C.step = function (w) {
+    const N = w.ninja;
+    if (!N) return;
+    const h = Ninja.hero(w);
+    if (N.csk) for (let q = N.csk.length - 1; q >= 0; q--) {
+      const o = N.csk[q];
+      o.t += DT; o.px = o.x; o.py = o.y;
+      const f = UPD[o.kind];
+      if (f) f(w, o, h);
+      if (o.t >= o.life || o.done) N.csk.splice(q, 1);
+    }
+    if (N.cfx) for (let q = N.cfx.length - 1; q >= 0; q--) { const f = N.cfx[q]; f.t += DT; if (f.t >= f.life) N.cfx.splice(q, 1); }
+  };
+
+  /* ---------------------------------------------------------------- hooks */
+  const cast = NinjaSkills.cast;
+  NinjaSkills.cast = function (w, u, slot) {
+    const id = w.ninja && w.ninja.slots[slot];
+    const r = cast.call(this, w, u, slot);
+    if (r === true && w.ninja && u === Ninja.hero(w) && !(id === 'foxSummon' && u.ride === 'kitsune')) C.used(w, u, id);
+    return r;
+  };
+  const step = NinjaSkills.step;
+  NinjaSkills.step = function (w) { const r = step.call(this, w); C.step(w); return r; };
+
+  /** The second art of a found combo whose first art is still fresh (for the glowing button). */
+  C.ready = function (w) {
+    const N = w.ninja, L = N && N.cmb;
+    if (!L || !L.last || w.tick - L.at > COMBO_WINDOW * TPS) return null;
+    const found = C.found(), out = [];
+    for (const c of COMBOS) if (c.a === L.last && found.includes(c.id)) out.push(c);
+    return out.length ? out : null;
+  };
+  return C;
+})();
 /* ========================== RENDERER · ART =========================== */
 /* Everything is drawn in code once, at start-up, onto offscreen canvases.
    Sprites are drawn at 2x so they stay sharp on Retina screens.
@@ -27133,6 +27537,234 @@ const RaftDraw = {
     return r;
   };
 }
+/* ============================== NINJA · COMBO ARTS, DRAWN ============================== */
+const ComboDraw = (() => {
+  const D = {};
+  const scr = (w, x, y, h = 0) => [(x - y) * 32, (x + y) * 16 - (w.map.heightAt(x, y) + h) * 16];
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function glow(ctx, x, y, r, c, a = 1) {
+    if (r <= 0) return;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = clamp(a, 0, 1); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  function ell(ctx, x, y, rx, fill, stroke, lw = 1) {
+    ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, rx * 0.5), 0, 0, TAU);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  function zig(ctx, x0, y0, x1, y1, n, amp, seed) {
+    ctx.beginPath(); ctx.moveTo(x0, y0);
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1;
+    for (let k = 1; k < n; k++) { const t = k / n, off = (hash2(seed, k, 3) - 0.5) * amp; ctx.lineTo(lerp(x0, x1, t) - ((y1 - y0) / L) * off, lerp(y0, y1, t) + ((x1 - x0) / L) * off); }
+    ctx.lineTo(x1, y1);
+  }
+  const fadeOf = (o) => Math.max(0, Math.min(1, o.t / 0.3, (o.life - o.t) / 0.5));
+
+  /* ---------------------------------------------------------------- on the ground, under the figures */
+  D.ground = function (ctx, w, alpha) {
+    const N = w.ninja; if (!N || !N.csk) return;
+    const t = Game.visTime;
+    for (const o of N.csk) {
+      const x = lerp(o.px ?? o.x, o.x, alpha), y = lerp(o.py ?? o.y, o.y, alpha), [X, Y] = scr(w, x, y), fade = fadeOf(o);
+      switch (o.kind) {
+        case 'whirl': glow(ctx, X, Y, 70, 'rgba(255,120,30,0.55)', fade); ell(ctx, X, Y, o.r * 34, 'rgba(60,20,0,0.25)', `rgba(255,160,60,${0.6 * fade})`, 2); break;
+        case 'tide': {
+          ctx.globalAlpha = fade;
+          ell(ctx, X, Y, o.r * 40, 'rgba(40,120,220,0.35)', 'rgba(150,230,255,0.9)', 2);
+          for (let q = 0; q < 3; q++) { const k = ((t * 0.9 + q / 3) % 1); ell(ctx, X, Y, o.r * 40 * k, null, `rgba(200,245,255,${0.6 * (1 - k)})`, 1.5); }
+          // crackling lightning across the water
+          ctx.lineCap = 'round';
+          for (let q = 0; q < 5; q++) {
+            const a0 = hash2(o.seed, q, Math.floor(t * 12)) * TAU, a1 = a0 + 1.2 + hash2(q, o.seed, Math.floor(t * 12)) * 2;
+            const r0 = o.r * 40 * 0.85, x0 = X + Math.cos(a0) * r0, y0 = Y + Math.sin(a0) * r0 * 0.5, x1 = X + Math.cos(a1) * r0 * 0.6, y1 = Y + Math.sin(a1) * r0 * 0.3;
+            ctx.strokeStyle = 'rgba(255,255,190,0.9)'; ctx.lineWidth = 2; zig(ctx, x0, y0, x1, y1, 6, 16, q + Math.floor(t * 12)); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 0.8; ctx.stroke();
+          }
+          ctx.globalAlpha = 1; break;
+        }
+        case 'tar': {
+          ctx.globalAlpha = fade;
+          ell(ctx, X, Y, o.r * 40, 'rgba(30,18,8,0.75)', 'rgba(255,120,30,0.85)', 2.5);
+          glow(ctx, X, Y, o.r * 36, 'rgba(255,110,20,0.5)', fade * (0.7 + 0.3 * Math.sin(t * 9)));
+          ctx.globalAlpha = 1; break;
+        }
+        case 'sanct': {
+          ctx.globalAlpha = fade;
+          ell(ctx, X, Y, o.r * 40, 'rgba(255,225,120,0.16)', 'rgba(255,214,90,0.95)', 3);
+          ell(ctx, X, Y, o.r * 34, null, 'rgba(255,240,180,0.7)', 1.2);
+          // a slowly turning ring of runes
+          ctx.fillStyle = 'rgba(255,236,150,0.95)';
+          for (let q = 0; q < 12; q++) { const a = t * 0.6 + (q / 12) * TAU, rx = o.r * 37; ctx.save(); ctx.translate(X + Math.cos(a) * rx, Y + Math.sin(a) * rx * 0.5); ctx.rotate(a); ctx.fillRect(-4, -1.5, 8, 3); ctx.fillRect(-1.5, -4, 3, 8); ctx.restore(); }
+          ctx.globalAlpha = 1; break;
+        }
+        case 'glacier': {
+          ctx.globalAlpha = fade;
+          ell(ctx, X, Y, o.r * 40, 'rgba(210,245,255,0.55)', 'rgba(255,255,255,0.95)', 2);
+          ctx.strokeStyle = 'rgba(120,190,230,0.8)'; ctx.lineWidth = 1.2;
+          for (let q = 0; q < 9; q++) { const a = hash2(o.seed, q, 1) * TAU, r = o.r * 38 * (0.4 + hash2(q, o.seed, 2) * 0.6); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * r * 0.5, Y + Math.sin(a) * r * 0.25 + 3); ctx.lineTo(X + Math.cos(a + 0.2) * r, Y + Math.sin(a + 0.2) * r * 0.5); ctx.stroke(); }
+          ctx.globalAlpha = 1; break;
+        }
+        case 'cyclone': ell(ctx, X, Y, 2 * 40, null, `rgba(255,220,90,${0.7 * fade})`, 2); ell(ctx, X, Y, 2 * 40 * (0.5 + 0.5 * Math.sin(t * 8)), null, `rgba(220,255,240,${0.4 * fade})`, 1.5); break;
+        case 'razor': for (let q = 0; q < 3; q++) { const k = ((t * 2.2 + q / 3) % 1); ell(ctx, X, Y, 20 + k * 70, null, `rgba(190,255,225,${0.7 * (1 - k) * fade})`, 2); } break;
+        case 'drum': ell(ctx, X, Y, 3.5 * 32, null, `rgba(255,236,110,${0.45 * fade})`, 2); break;
+      }
+    }
+  };
+
+  /* ---------------------------------------------------------------- above the figures */
+  D.over = function (ctx, w, alpha) {
+    const N = w.ninja; if (!N) return;
+    const t = Game.visTime;
+    if (N.csk) for (const o of N.csk) {
+      const x = lerp(o.px ?? o.x, o.x, alpha), y = lerp(o.py ?? o.y, o.y, alpha), [X, Y] = scr(w, x, y), fade = fadeOf(o);
+      switch (o.kind) {
+        case 'whirl': D.whirl(ctx, X, Y, t, fade); break;
+        case 'tar':
+          for (let q = 0; q < 14; q++) {
+            const a = hash2(q, 7, 3) * TAU, r = Math.sqrt(hash2(q, 9, 3)) * o.r * 34, fx = X + Math.cos(a) * r, fy = Y + Math.sin(a) * r * 0.5;
+            const hgt = 14 + 10 * Math.sin(t * 11 + q * 1.7);
+            D.flame(ctx, fx, fy, 6, hgt, fade);
+          }
+          break;
+        case 'needles': {
+          const k = o.t / o.life;
+          ctx.strokeStyle = `rgba(230,236,255,${1 - k * 0.6})`; ctx.lineWidth = 1.6;
+          for (let q = 0; q < 9; q++) {
+            const ph = (o.t * 3 + q / 9) % 1, a = hash2(o.seed, q, 4) * TAU, ox = Math.cos(a) * 16, oy = Math.sin(a) * 6;
+            const sx = X + ox + 40 * (1 - ph), sy = Y - 20 + oy - 120 * (1 - ph);
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 10, sy + 24); ctx.stroke();
+          }
+          glow(ctx, X, Y - 20, 18, 'rgba(210,220,255,0.8)', 0.6 * (1 - k));
+          break;
+        }
+        case 'boulder': {
+          const R = 15;
+          ctx.save(); ctx.translate(X, Y - R + 2);
+          ell(ctx, 0, R - 2, R * 0.95, 'rgba(0,0,0,0.25)');
+          ctx.rotate(o.spin);
+          const g = ctx.createRadialGradient(-4, -5, 2, 0, 0, R); g.addColorStop(0, '#d8ccb4'); g.addColorStop(0.6, '#9a8c74'); g.addColorStop(1, '#5e5242');
+          ctx.fillStyle = g; ctx.beginPath();
+          for (let q = 0; q < 9; q++) { const a = (q / 9) * TAU, r = R * (0.85 + hash2(q, 5, 1) * 0.2); q ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+          ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#3e3428'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-6, -3); ctx.lineTo(2, 1); ctx.lineTo(5, 8); ctx.stroke();
+          ctx.restore();
+          break;
+        }
+        case 'hammer': D.hammer(ctx, X, Y, o, t); break;
+        case 'feathers':
+          ctx.lineWidth = 2;
+          for (let q = 0; q < 16; q++) {
+            const a = t * 3 + (q / 16) * TAU, r = 30 + 60 * hash2(q, 2, 8) + 10 * Math.sin(t * 4 + q), fx = X + Math.cos(a) * r, fy = Y - 30 + Math.sin(a) * r * 0.5 + ((o.t * 60 + q * 9) % 50);
+            ctx.globalAlpha = fade * 0.9; ctx.strokeStyle = q % 3 ? '#e4cfa4' : '#8a6a44';
+            ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + 5, fy - 4, fx + 11 * Math.cos(a + 1.2), fy + 5 * Math.sin(a + 1.2)); ctx.stroke();
+          }
+          ctx.globalAlpha = 1; break;
+        case 'drum': D.drums(ctx, X, Y, t, fade); break;
+        case 'cyclone':
+          for (let q = o.n; q < 8; q++) {
+            const a = o.a0 + (q / 8) * TAU + o.t * 2.5, tx = X + Math.cos(a) * 64, ty = Y - 18 + Math.sin(a) * 32;
+            ctx.save(); ctx.translate(tx, ty); ctx.rotate(a * 2);
+            ctx.fillStyle = '#f4e2b0'; ctx.fillRect(-5, -8, 10, 16); ctx.strokeStyle = '#a01e10'; ctx.lineWidth = 1.2; ctx.strokeRect(-5, -8, 10, 16);
+            ctx.fillStyle = '#c0281e'; ctx.fillRect(-1.5, -5, 3, 10);
+            ctx.restore(); glow(ctx, tx, ty, 10, 'rgba(255,220,90,0.8)', 0.6);
+          }
+          break;
+      }
+    }
+    if (N.cfx) for (const f of N.cfx) {
+      const [X, Y] = scr(w, f.x, f.y), k = f.t / f.life;
+      switch (f.kind) {
+        case 'shards':
+          for (let q = 0; q < 12; q++) {
+            const a = hash2(f.seed, q, 2) * TAU, sp = 40 + hash2(q, f.seed, 3) * 50, sx = X + Math.cos(a) * sp * k, sy = Y - 26 + Math.sin(a) * sp * 0.5 * k - 40 * k + 70 * k * k;
+            ctx.save(); ctx.translate(sx, sy); ctx.rotate(a + k * 6); ctx.globalAlpha = 1 - k;
+            ctx.fillStyle = q % 2 ? '#e8fbff' : '#9fdcff'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(3.5, 0); ctx.lineTo(0, 7); ctx.lineTo(-3.5, 0); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1; glow(ctx, X, Y - 24, 44, 'rgba(220,250,255,0.9)', 1 - k);
+          break;
+        case 'cuts': {
+          ctx.lineCap = 'round';
+          f.pts.forEach((p, i) => {
+            const [px, py] = scr(w, p.x, p.y), a = hash2(f.seed, i, 6) * Math.PI - Math.PI / 2, L = 46, kk = clamp(k * 3 - i * 0.12, 0, 1);
+            if (kk <= 0) return;
+            const dx = Math.cos(a) * L, dy = Math.sin(a) * L * 0.6;
+            ctx.globalAlpha = 1 - k;
+            ctx.strokeStyle = 'rgba(170,200,255,0.7)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(px - dx, py - 22 - dy); ctx.lineTo(px - dx + 2 * dx * kk, py - 22 - dy + 2 * dy * kk); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.stroke();
+          });
+          ctx.globalAlpha = 1; break;
+        }
+        case 'mirror':
+          for (let q = 0; q < 6; q++) { const a = (q / 6) * TAU + k * 2; ctx.globalAlpha = (1 - k) * 0.8; ctx.strokeStyle = q % 2 ? '#ffb8ec' : '#c8a8ff'; ctx.lineWidth = 2; ctx.strokeRect(X + Math.cos(a) * 40 * (0.4 + k) - 7, Y - 40 + Math.sin(a) * 20 * (0.4 + k) - 12, 14, 24); }
+          ctx.globalAlpha = 1; break;
+      }
+    }
+  };
+
+  /* ---------------------------------------------------------------- the bigger pictures */
+  D.flame = function (ctx, x, y, r, h, a) {
+    const g = ctx.createLinearGradient(x, y, x, y - h);
+    g.addColorStop(0, 'rgba(255,90,10,0.95)'); g.addColorStop(0.55, 'rgba(255,190,40,0.85)'); g.addColorStop(1, 'rgba(255,250,200,0)');
+    ctx.globalAlpha = a; ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x - r, y); ctx.quadraticCurveTo(x - r * 0.8, y - h * 0.5, x, y - h); ctx.quadraticCurveTo(x + r * 0.8, y - h * 0.5, x + r, y); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+  };
+  /** A spinning column of fire, wider at the top. */
+  D.whirl = function (ctx, X, Y, t, fade) {
+    const H = 150;
+    for (let k = 0; k <= 14; k++) {
+      const f = k / 14, y = Y - f * H, rx = 14 + f * 46 + Math.sin(t * 6 + k) * 3, sway = Math.sin(t * 2.5 + f * 3) * 10 * f;
+      ctx.globalAlpha = fade * (0.85 - f * 0.4);
+      ctx.strokeStyle = k % 2 ? 'rgba(255,140,30,0.9)' : 'rgba(255,210,90,0.9)'; ctx.lineWidth = 4 - f * 2;
+      ctx.beginPath(); ctx.ellipse(X + sway, y, rx, rx * 0.32, 0, t * 9 + k, t * 9 + k + Math.PI * 1.3); ctx.stroke();
+    }
+    for (let q = 0; q < 10; q++) {
+      const a = t * 7 + q * 0.63, f = ((t * 0.8 + q / 10) % 1), y = Y - f * H, rx = 14 + f * 46;
+      const fx = X + Math.cos(a) * rx + Math.sin(t * 2.5 + f * 3) * 10 * f, fy = y + Math.sin(a) * rx * 0.32;
+      glow(ctx, fx, fy, 10, 'rgba(255,230,120,0.95)', fade * (1 - f));
+    }
+    glow(ctx, X, Y - 50, 60, 'rgba(255,150,40,0.5)', fade * 0.8);
+    ctx.globalAlpha = 1;
+  };
+  /** The spirit hammer falls from the sky. */
+  D.hammer = function (ctx, X, Y, o, t) {
+    const drop = clamp(o.t / 0.55, 0, 1), after = Math.max(0, o.t - 0.55) / 0.55;
+    const hy = Y - 30 - (1 - drop * drop) * 420, a = after > 0 ? 1 - after : 0.35 + 0.65 * drop;
+    ctx.save(); ctx.globalAlpha = clamp(a, 0, 1);
+    // handle and head, translucent teal light
+    ctx.fillStyle = 'rgba(120,245,230,0.55)'; ctx.strokeStyle = 'rgba(220,255,250,0.95)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.rect(X - 6, hy - 150, 12, 120); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.rect(X - 52, hy - 36, 104, 50); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.rect(X - 58, hy - 40, 10, 58); ctx.rect(X + 48, hy - 40, 10, 58); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    glow(ctx, X, hy - 10, 80, 'rgba(120,255,235,0.6)', a * 0.7);
+    if (drop < 1) ell(ctx, X, Y, 30 + drop * 70, `rgba(0,40,40,${0.25 * drop})`, `rgba(140,255,240,${0.7 * drop})`, 2);
+    if (after > 0) for (let q = 0; q < 3; q++) ell(ctx, X, Y, (o.r * 40) * Math.min(1, after * 1.6 + q * 0.15), null, `rgba(180,255,245,${(1 - after) * (1 - q * 0.25)})`, 3 - q);
+  };
+  /** The thunder spirit's ring of drums, turning round the hero. */
+  D.drums = function (ctx, X, Y, t, fade) {
+    const R = 56;
+    for (let q = 0; q < 8; q++) {
+      const a = t * 1.6 + (q / 8) * TAU, dx = X + Math.cos(a) * R, dy = Y - 70 + Math.sin(a) * R * 0.45;
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = '#7a2a12'; ctx.beginPath(); ctx.ellipse(dx, dy, 10, 7, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#f2e2b8'; ctx.beginPath(); ctx.ellipse(dx, dy - 2, 8, 5, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#2a1206'; ctx.lineWidth = 1; ctx.stroke();
+      // the three-comma mark on the drum skin
+      ctx.fillStyle = '#c0281e';
+      for (let m = 0; m < 3; m++) { const b = (m / 3) * TAU + t * 4; ctx.beginPath(); ctx.arc(dx + Math.cos(b) * 3, dy - 2 + Math.sin(b) * 2, 1.6, 0, TAU); ctx.fill(); }
+      glow(ctx, dx, dy, 14, 'rgba(255,240,120,0.7)', fade * 0.5);
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  const ground = NinjaDraw.ground, over = NinjaDraw.over;
+  NinjaDraw.ground = function (ctx, w, alpha) { const r = ground.call(this, ctx, w, alpha); if (w.ninja) D.ground(ctx, w, alpha); return r; };
+  NinjaDraw.over = function (ctx, w, alpha) { if (w.ninja) D.over(ctx, w, alpha); return over.call(this, ctx, w, alpha); };
+  return D;
+})();
 /* ================================ INPUT ================================ */
 /* Fingers only. One finger: tap to select or command, drag to pan (with a little glide).
    Two fingers: pinch to zoom around the pinch centre, move together to pan.
@@ -31587,6 +32219,115 @@ SLIB.push(
   { ch: 'Water', t: 'Diving and spear fishing', p: 'By a river or lake, or on your raft, tap Dive. You need a fishing spear (Camp: 2 wood, 1 rope; a hunting spear works too). Under the water, tap where to throw: the spear flies there on its cord and comes back, so aim ahead of moving fish. Each throw wears the spear a little. Watch the breath bar and come up any time with Surface. You can catch up to five fish a dive, then the fish are scared for a while.', tip: 'Deep water holds more big fish and the rare Sunscale. Icy water (winter, Snowy Peaks) shortens your breath and chills you. The blacksmith sells an iron fishing spear: faster, surer, longer-lasting.' },
   { ch: 'Water', t: 'The fish of the rivers', p: 'Silverfin: small, quick, in schools. Mudcarp: big and slow along the bottom, two raw fish. Stonebass: hides behind rocks and darts out; throw when it shows itself; two raw fish and bones. Ribbon eel: long and wriggling, a thin target; raw fish and rich fat. Sunscale: rare and golden, zig-zags fast; its golden scale sells for 30 coins. Snapjaw: a toothy pike in the Swamp and Shadow Lands that charges divers: spear it first, or it bites and steals your breath. Every kind you catch goes into the fish book in your Bag.', tip: 'The Green Valley has Silverfin, Mudcarp and Stonebass; the Swamp has Mudcarp and eels; the Red Canyon Stonebass and eels; the Snowy Peaks Silverfin and Stonebass; the Shadow Lands eels, Stonebass and Snapjaws.' },
 );
+'use strict';
+/* =====================================================================
+   Combo arts, on screen: the shout and the blue close-up when a combo lands, the glowing
+   button of a known combo's second art, and the Combo Book (opened from the list of arts).
+   ===================================================================== */
+const ComboUI = {
+  ready: false,
+  init() {
+    if (this.ready || !$('nCombo')) return;
+    this.ready = true;
+    onTap($('nComboBtn'), () => this.open());
+    onTap($('nComboClose'), () => this.close());
+  },
+  /** A combo has just been made. */
+  made(w, c, isNew) {
+    const N = w.ninja;
+    N.say = { k: c.call[0], r: c.call[2], at: performance.now(), seed: (Math.random() * 1000) | 0 };
+    if (!Game.isPaused()) this.cut(c, isNew);
+    Sound.play('combo');
+    const n = Combos.found().length;
+    NinjaUI.tip(isNew ? `New combo art: ${c.name}! ${n} of ${COMBOS.length} in your Combo Book.` : `Combo art: ${c.name}!`, isNew ? 3400 : 1800);
+  },
+  /** The close-up, in the colours of a combo. */
+  cut(c, isNew) {
+    NinjaCall.endCut();
+    const now = performance.now();
+    NinjaCall.lastCut = now; NinjaCall.cutUntil = now + 1300;
+    const el = $('nCut');
+    el.classList.add('combo'); el.classList.toggle('new', !!isNew);
+    $('nCutK').textContent = c.call[0]; $('nCutR').textContent = c.call[2];
+    $('nCutE').textContent = `${isNew ? 'New combo art!' : 'Combo art'} \u00b7 ${c.name}`;
+    const fc = $('nCutFace'), g = fc.getContext('2d');
+    g.clearRect(0, 0, fc.width, fc.height);
+    if (NinjaUI.cutFace) g.drawImage(NinjaUI.cutFace, 0, 0, fc.width, fc.height);
+    el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+    Game.slowMo = 0.18;
+  },
+  /** Every few frames: the second art of a known combo glows while the first is fresh. */
+  glow(w) {
+    const N = w.ninja; if (!N || !NinjaUI.slotsEl) return;
+    const r = Combos.ready(w), want = new Set(r ? r.map((c) => c.b) : []);
+    N.slots.forEach((id, k) => { const b = NinjaUI.slotsEl[k]; if (b) b.classList.toggle('combo', want.has(id)); });
+  },
+
+  /* ---------------------------------------------------------------- the Combo Book */
+  open() {
+    this.init();
+    const found = Combos.found();
+    Game.pause('combo');
+    Sound.play('open');
+    $('nComboSub').textContent = `${found.length} of ${COMBOS.length} found. Use the first art, then the second within ${COMBO_WINDOW} seconds. Combos you have found make the second art's button glow.`;
+    const box = $('nComboList'); box.innerHTML = '';
+    for (const c of COMBOS) {
+      const has = found.includes(c.id), A = NinjaSkills.byId[c.a], B = NinjaSkills.byId[c.b];
+      const card = document.createElement('div');
+      card.className = `cCard${has ? ' got' : ''}`;
+      const pair = document.createElement('div'); pair.className = 'pair';
+      const ia = document.createElement('div'); ia.className = 'ic'; ia.appendChild(skillIcon(c.a, 96));
+      const ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = '\u2192';
+      const ib = document.createElement('div'); ib.className = 'ic'; if (has) ib.appendChild(skillIcon(c.b, 96)); else { ib.classList.add('q'); ib.textContent = '?'; }
+      pair.append(ia, ar, ib);
+      const tx = document.createElement('div'); tx.className = 'tx';
+      const b = document.createElement('b'), k = document.createElement('span'), d = document.createElement('span');
+      k.className = 'kj'; d.className = 'desc';
+      if (has) { b.textContent = c.name; k.textContent = `${c.call[0]} \u00b7 ${c.call[2]} \u00b7 ${A.name} \u2192 ${B.name}`; d.textContent = c.desc; }
+      else { b.textContent = '???'; k.textContent = 'Not found yet'; d.textContent = `Hint: ${c.hint}`; }
+      tx.append(b, k, d);
+      card.append(pair, tx);
+      card.style.setProperty('--cc', c.color);
+      box.appendChild(card);
+    }
+    $('nCombo').hidden = false;
+  },
+  close() { if ($('nCombo').hidden) return; $('nCombo').hidden = true; Game.resume('combo'); Sound.play('select'); },
+};
+
+(() => {
+  // the close-up goes back to its own colours for the ordinary arts
+  const endCut = NinjaCall.endCut, cut = NinjaCall.cut;
+  NinjaCall.endCut = function () { const r = endCut.apply(this, arguments); const el = $('nCut'); if (el) el.classList.remove('combo', 'new'); return r; };
+  NinjaCall.cut = function () { const el = $('nCut'); if (el) el.classList.remove('combo', 'new'); return cut.apply(this, arguments); };
+  // the glowing buttons, and how many combos the art list says you have found
+  const update = NinjaUI.update;
+  NinjaUI.update = function (w, h) { const r = update.apply(this, arguments); ComboUI.init(); ComboUI.glow(w); return r; };
+  const openPicker = NinjaUI.openPicker;
+  NinjaUI.openPicker = function () {
+    const r = openPicker.apply(this, arguments);
+    ComboUI.init();
+    const b = $('nComboBtn'); if (b) b.textContent = `\ud83d\udcd6 Combo Book ${Combos.found().length}/${COMBOS.length}`;
+    return r;
+  };
+  // the end of a game of Ninja Survival counts the combos too
+  const showEnd = NinjaUI.showEnd;
+  NinjaUI.showEnd = function (win) {
+    const r = showEnd.apply(this, arguments);
+    const N = Game.world && Game.world.ninja, t = $('nEndTable');
+    if (N && t) { const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'); a.textContent = 'Combo arts'; b.textContent = N.combos || 0; tr.append(a, b); t.appendChild(tr); }
+    return r;
+  };
+  // a leaving game closes the book
+  const enter = NinjaUI.enter;
+  if (enter) NinjaUI.enter = function () { if ($('nCombo') && !$('nCombo').hidden) ComboUI.close(); return enter.apply(this, arguments); };
+
+})();
+
+// How to Play (Ninja Quest's library)
+if (typeof SLIB !== 'undefined') SLIB.push(
+  { ch: 'Learning', t: 'Combo arts', p: `Some pairs of arts make a secret third art when you use them one after the other, in the right order, within ${COMBO_WINDOW} seconds: Blazing Sun then Gale Sphere makes a Fire Whirl, for example. There are ${COMBOS.length} to find. Each one you find goes into the Combo Book for good (in every mode, and the first time in Ninja Quest it gives XP). To open the book, hold any art button for the list of arts and tap Combo Book. Once you know a combo, the second art's button glows while the first is still fresh.` },
+);
 /* ================================= AUDIO ================================= */
 /* All sounds are made with Web Audio when they play. iPad Safari only allows sound
    after a tap, so the audio system starts on the first touch, and is resumed after
@@ -32936,6 +33677,23 @@ const Ambience = {
     } else { note(t, base * 1.3, base * 0.9, 0.06); note(t + 0.09, base * 1.35, base * 0.95, 0.06, 0.8); }
   },
 };
+'use strict';
+/* The sound of a combo art (Sound is made in 08_audio_save.js, so this comes after it). */
+(() => {
+  // the sound of a combo: a rushing rise into a bright double strike
+  const play = Sound.play;
+  Sound.play = function (name, vol) {
+    if (name !== 'combo') return play.apply(this, arguments);
+    if (!this.ready()) return;
+    const t = this.ctx.currentTime + 0.005;
+    this.k = clamp(vol ?? 1, 0.05, 1); this.pv = 1;
+    this.hiss(t, 0.28, 0.08, 'bandpass', 600, 6000, 2);
+    for (const [f, d] of [[523, 0], [784, 0.02], [1046, 0.04]]) this.tone('triangle', f, f, t + 0.26 + d, 0.7, 0.06);
+    this.tone('sine', 196, 98, t + 0.26, 0.5, 0.16);
+    for (const [f, d] of [[659, 0], [988, 0.02], [1318, 0.04]]) this.tone('triangle', f, f, t + 0.44 + d, 0.8, 0.05);
+    this.hiss(t + 0.26, 0.4, 0.05, 'highpass', 5000, 3000, 1);
+  };
+})();
 /* ================================== MAIN ================================== */
 function isStandalone() {
   try { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches; } catch (err) { return false; }

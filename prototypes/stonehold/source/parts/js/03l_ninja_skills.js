@@ -256,6 +256,8 @@ const NinjaSkills = (() => {
   S.list = L;
   S.byId = Object.fromEntries(L.map((s) => [s.id, s]));
   S.push = push;
+  /** The art toolkit, for the combo arts (03z) to build on. */
+  S.kit = { foes, hit, give, push, fx, add, shake, cluster, aim, face, isBoss, slide };
 
   /* ---------------------------------------------------------------- using an art */
   /** Tries the art on skill button `slot`. */
@@ -432,7 +434,9 @@ const NinjaSkills = (() => {
   S.toggleRide = function (w, h) {
     if (h.ride === 'kitsune') { S.dismount(w, h); return; }
     const f = S.fox(w);
-    if (!f || f.rise > 0 || h.down > 0 || h.act || Math.hypot(f.x - h.x, f.y - h.y) > 4) return;
+    // a sword swing does not stop Ren climbing on (the tap is never lost); an art being cast does
+    if (!f || f.rise > 0 || h.down > 0 || (h.act && h.act.kind !== 'strike') || Math.hypot(f.x - h.x, f.y - h.y) > 4) return;
+    h.act = null;
     h.ride = 'kitsune'; f.carried = true; f.act = null; f.vx = f.vy = 0;
     h.x = h.px = f.x; h.y = h.py = f.y; h.ang = f.ang;
     fx(w, { kind: 'ring', x: f.x, y: f.y, life: 0.4, r: 1.6, color: '#ffe0a0' }); sfx('poof');
