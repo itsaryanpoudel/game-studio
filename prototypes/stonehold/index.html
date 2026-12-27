@@ -17124,6 +17124,113 @@ const Sites = {
   const item = Forage.item;
   Forage.item = function (key) { if (key && key.startsWith('r_') && REMEDIES[key.slice(2)]) return { name: REMEDIES[key.slice(2)][0], days: 99 }; return item.call(this, key); };
 }
+/* ============================== NINJA QUEST · RAFTS ============================== */
+/* Lash logs into a raft at the shore of a river or lake, climb on with your team and paddle across
+   deep water that no one can wade. Tap Land at the far side: the raft stays where you left it, ready
+   for the way back. Monsters on the bank cannot follow you onto the water. */
+CAMP.raft = ['Raft', [['m_wood', 8], ['m_rope', 2]], 'Logs lashed together. Launch it from a shore, climb on, and paddle across deep rivers and lakes.'];
+const RCFG = { speed: 0.72, near: 1.8, launchR: 2.6, landR: 1.9 };
+const Raft = {
+  water(world, x, y) {
+    const N = world.map.N, i = Math.floor(x), j = Math.floor(y);
+    if (i < 0 || j < 0 || i >= N || j >= N) return false;
+    const k = j * N + i; return world.map.terrain[k] <= T.SHALLOW && world.map.blocker[k] < 0;
+  },
+  byId(world, id) { return Camp.C(world).list.find((c) => c.id === id && c.type === 'raft'); },
+  /** The raft you are on, if any. */
+  on(world) { const h = Ninja.hero(world); return h && h.raft ? this.byId(world, h.raft) || null : null; },
+  near(world, h) {
+    let best = null, bd = RCFG.near;
+    for (const c of Camp.C(world).list) if (c.type === 'raft' && !c.on) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (d < bd) { bd = d; best = c; } }
+    return best;
+  },
+  /** Where a new raft goes in: the nearest open water by the ninja, deep water first. */
+  launchSpot(world, h) {
+    const N = world.map.N, R = Math.ceil(RCFG.launchR); let best = null, bd = 1e9;
+    for (let j = Math.floor(h.y) - R; j <= Math.floor(h.y) + R; j++) for (let i = Math.floor(h.x) - R; i <= Math.floor(h.x) + R; i++) {
+      if (!this.water(world, i + 0.5, j + 0.5)) continue;
+      const d = Math.hypot(i + 0.5 - h.x, j + 0.5 - h.y); if (d > RCFG.launchR) continue;
+      const s = d - (world.map.terrain[j * N + i] === T.DEEP ? 0.6 : 0);
+      if (s < bd) { bd = s; best = { x: i + 0.5, y: j + 0.5 }; }
+    }
+    return best;
+  },
+  /** Dry ground close enough to step onto from the raft. */
+  landSpot(world, h) {
+    const N = world.map.N, L = Nav.land; let best = null, bd = RCFG.landR;
+    for (let j = Math.floor(h.y) - 2; j <= Math.floor(h.y) + 2; j++) for (let i = Math.floor(h.x) - 2; i <= Math.floor(h.x) + 2; i++) {
+      if (i < 0 || j < 0 || i >= N || j >= N) continue;
+      const k = j * N + i; if (world.map.terrain[k] <= T.SHALLOW || !(L.walk[k] > 0) || L.gate[k]) continue;
+      const cx = clamp(h.x, i + 0.2, i + 0.8), cy = clamp(h.y, j + 0.2, j + 0.8), d = Math.hypot(cx - h.x, cy - h.y);
+      if (d < bd) { bd = d; best = { x: cx, y: cy }; }
+    }
+    return best;
+  },
+  board(world, c) {
+    const h = Ninja.hero(world); if (!h || !c || c.on) return 'There is no raft here.';
+    h.raft = c.id; h.naval = true; c.on = true;
+    h.x = h.px = c.x; h.y = h.py = c.y; h.vx = h.vy = 0;
+    Sound.play('water');
+    const S = Survival.S(world);
+    if (!S.tips.raft) { S.tips.raft = 1; NinjaUI.tip('All aboard! Paddle with the stick like walking, a little slower. Tap Land when you reach the far shore.', 3800); }
+    return true;
+  },
+  land(world) {
+    const h = Ninja.hero(world), c = this.on(world); if (!c) return 'You are not on a raft.';
+    const s = this.landSpot(world, h); if (!s) return 'Paddle closer to the shore.';
+    c.x = +h.x.toFixed(2); c.y = +h.y.toFixed(2); c.on = false;
+    h.raft = 0; h.naval = false; h.x = h.px = s.x; h.y = h.py = s.y; h.vx = h.vy = 0;
+    const was = Nav.use(Nav.land);
+    for (const p of Party.partners(world)) { if (!p.naval) continue; p.naval = false; const q = Ninja.spotNear(s.x, s.y, 3) || s; p.x = p.px = q.x; p.y = p.py = q.y; p.vx = p.vy = 0; }
+    Nav.use(was);
+    Camp.refresh(world); Sound.play('water'); Quest.save(world);
+    return true;
+  },
+  step(world, h) {
+    if (!h || !Survival.on(world)) return;
+    let c = this.on(world);
+    if (!c && h.raft) { h.raft = 0; h.naval = false; }
+    // after loading a journey saved on the water, climb back on
+    if (!c) { c = Camp.C(world).list.find((r) => r.type === 'raft' && r.on); if (c) { h.raft = c.id; h.naval = true; h.x = h.px = c.x; h.y = h.py = c.y; } else return; }
+    h.naval = true;
+    h.survSpd = (h.survSpd ?? 1) * RCFG.speed;
+    c.x = h.x; c.y = h.y;   // the raft goes wherever you paddle
+  },
+};
+{
+  Quest.ext.push({ step: (w, h) => Raft.step(w, h) });
+  // the raft goes into the water; nothing is built on a raft
+  const build = Camp.build;
+  Camp.build = function (world, type) {
+    const h = Ninja.hero(world);
+    if (Raft.on(world)) return 'Land first: you cannot build on a raft.';
+    let spot = null;
+    if (type === 'raft') { spot = Raft.launchSpot(world, h); if (!spot) return 'Stand at the shore of a river or lake to launch a raft.'; }
+    const r = build.call(this, world, type);
+    if (r === true && spot) {
+      const C = this.C(world), c = C.list[C.list.length - 1]; c.x = spot.x; c.y = spot.y; this.refresh(world);
+      NinjaUI.tip('Raft launched! Walk to it and tap Board raft to cross the water.', 3200);
+    }
+    return r;
+  };
+  // partners sit on the raft behind you
+  const think = Party.think;
+  Party.think = function (world, u) {
+    const lead = Ninja.hero(world);
+    if (!u.npc && lead && lead.raft && lead.down <= 0 && !(u.down > 0)) {
+      const q = Party.partners(world).indexOf(u), a = (lead.ang || 0) + Math.PI + (q === 0 ? 0.75 : -0.75);
+      const lx = lead.x + (lead.vx || 0), ly = lead.y + (lead.vy || 0);   // where the raft will be after this step
+      let x = lx + Math.cos(a) * 0.42, y = ly + Math.sin(a) * 0.42;
+      if (!Raft.water(world, x, y)) { x = lx; y = ly; }
+      u.naval = true; u.x = x; u.y = y; u.vx = u.vy = 0; u.ang = lead.ang; u.act = null; Sim.setAnim(u, 'idle');
+      u.dir = ((Math.round(u.ang / (Math.PI / 4)) % 8) + 8) % 8;
+      return true;
+    }
+    if (u.naval && !u.npc) { u.naval = false; if (lead) { const was = Nav.use(Nav.land), p = Ninja.spotNear(lead.x, lead.y, 4); Nav.use(was); if (p) { u.x = u.px = p.x; u.y = u.py = p.y; } } }
+    Nav.L = u.naval ? Nav.sea : Nav.land;
+    return think.call(this, world, u);
+  };
+}
 /* ========================== RENDERER · ART =========================== */
 /* Everything is drawn in code once, at start-up, onto offscreen canvases.
    Sprites are drawn at 2x so they stay sharp on Retina screens.
@@ -26843,6 +26950,60 @@ const SiteDraw = (() => {
   const draw = CampDraw.draw;
   CampDraw.draw = function (ctx, e, world, t) { if (e.c && e.c.type === 'site') return SiteDraw.draw(ctx, e, world, t); return draw.call(this, ctx, e, world, t); };
 }
+/* ============================== NINJA QUEST · RAFT PICTURE ============================== */
+/* Five lashed logs with rope bindings and a pole, rings spreading on the water, and a wake behind
+   while you paddle. Drawn under the ninja while you ride it. */
+const RaftDraw = {
+  draw(ctx, x, y, t, wake) {
+    const line = (a, b, c, d) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.25, 1.25); x = 0; y = 0;   // roomy enough for three
+    const bob = Math.sin(t * 2.2) * 1.2; y += bob;
+    // rings on the water
+    const ph = (t * 0.6) % 1;
+    ctx.strokeStyle = `rgba(225,242,255,${(0.4 * (1 - ph)).toFixed(2)})`; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(x, y + 3 - bob, 30 + ph * 14, 15 + ph * 7, 0, 0, TAU); ctx.stroke();
+    if (wake) {
+      const [dx, dy] = wake, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, px = -uy, py = ux;
+      ctx.strokeStyle = 'rgba(235,248,255,.5)'; ctx.lineWidth = 1.6;
+      for (const s of [-1, 1]) line(x - ux * 22 + px * s * 14, y - uy * 22 + py * s * 8, x - ux * 46 + px * s * 30, y - uy * 46 + py * s * 18);
+    }
+    ctx.fillStyle = 'rgba(8,26,44,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 28, 13, 0, 0, TAU); ctx.fill();
+    // the logs run along one side of the tile
+    const ax = [19, 9.5], ay = [-6.6, 3.3];
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 5; k++) {
+      const o = k - 2, cx = x + ay[0] * o, cy = y + ay[1] * o - 3;
+      ctx.strokeStyle = '#3e2610'; ctx.lineWidth = 8.5; line(cx - ax[0], cy - ax[1], cx + ax[0], cy + ax[1]);
+      ctx.strokeStyle = k % 2 ? '#9c6c3a' : '#86582a'; ctx.lineWidth = 6.4; line(cx - ax[0], cy - ax[1], cx + ax[0], cy + ax[1]);
+      ctx.strokeStyle = 'rgba(255,224,170,.35)'; ctx.lineWidth = 1.4; line(cx - ax[0] + 1, cy - ax[1] - 2, cx + ax[0] - 1, cy + ax[1] - 2);
+      ctx.fillStyle = '#c89a5a'; ctx.beginPath(); ctx.ellipse(cx + ax[0], cy + ax[1], 2.6, 3, 0, 0, TAU); ctx.fill();
+    }
+    // rope bindings across the logs
+    ctx.strokeStyle = '#e0c890'; ctx.lineWidth = 2;
+    for (const s of [-0.62, 0.62]) { const bx = x + ax[0] * s, by = y + ax[1] * s - 4; line(bx + ay[0] * 2.4, by + ay[1] * 2.4, bx - ay[0] * 2.4, by - ay[1] * 2.4); }
+    // the pole
+    ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2.2; line(x + ay[0] * 1.6 - ax[0] * 1.1, y + ay[1] * 1.6 - ax[1] * 1.1 - 5, x + ay[0] * 1.6 + ax[0] * 0.9, y + ay[1] * 1.6 + ax[1] * 0.9 - 5);
+    ctx.lineCap = 'butt';
+    ctx.restore();
+  },
+};
+{
+  const draw = CampDraw.draw;
+  CampDraw.draw = function (ctx, e, world, t) {
+    if (e.c && e.c.type === 'raft') { if (!e.c.on) RaftDraw.draw(ctx, e.sx, e.sy, performance.now() / 1000 + e.c.id, null); return; }
+    return draw.call(this, ctx, e, world, t);
+  };
+  const ground = NinjaDraw.ground;
+  NinjaDraw.ground = function (ctx, w, alpha) {
+    const r = ground.call(this, ctx, w, alpha);
+    const h = w.quest && Ninja.hero(w);
+    if (h && h.raft && h.sx !== undefined) {
+      const mx = h.x - h.px, my = h.y - h.py, mv = Math.hypot(mx, my) > 0.004;
+      RaftDraw.draw(ctx, h.sx, h.sy, performance.now() / 1000, mv ? [(mx - my) * 32, (mx + my) * 16] : null);
+    }
+    return r;
+  };
+}
 /* ================================ INPUT ================================ */
 /* Fingers only. One finger: tap to select or command, drag to pan (with a little glide).
    Two fingers: pinch to zoom around the pinch centre, move together to pan.
@@ -30906,6 +31067,48 @@ SLIB.push(
   { ch: 'World', t: 'Inns', p: 'Every village has an inn, and more stand along the roads. Pay for a room to sleep in a warm, safe bed: you wake rested, warm and fully healed, with your partners healed too. Buy a hot meal (very filling and good for every nutrient), take a hot bath (spirits, warmth, clears a rash), and fill your gourd with clean water for free.', tip: 'A roadside inn is the safest place to spend the night far from a village.' },
   { ch: 'Body', t: 'Remedies', p: 'Herbalists sell ready-made remedies. Use them from the Bag: each cures every problem it treats. Clean bandage: cuts and deep wounds. Antidote: venom, spider bites, food poisoning. Willow-bark tea: fever, cough, chills, heatstroke, sore head. Soothing salve: burns, frostbite, rash. Bitter tonic: worms, infected wounds, stomach ache. Eye drops: a hurt eye. Splint kit: sets a broken bone and heals a sprain.', tip: 'Remedies are the easy way; mixing your own cures from plants and animal parts is free.' },
 );
+/* ============================== NINJA QUEST · RAFT BUTTONS ============================== */
+/* Board raft by a raft at the shore; Land when the raft touches dry ground. Rafts you left show on
+   your maps so you can find them again. */
+{
+  const UIx = SurvivalUI;
+  const up = UIx.update;
+  UIx.update = function (w, h) {
+    up.call(this, w, h);
+    if (!Survival.on(w) || !h || h.down > 0) return;
+    const S = Survival.S(w); if (S && S.sleeping) return;
+    const btn = (label, fn) => { this.act = fn; this.set('sGather', 'hidden', false); this.set('sGatherTxt', 'text', label); };
+    if (Raft.on(w)) {
+      if (Raft.landSpot(w, h)) btn('\ud83c\udfdd\ufe0f Land', () => Raft.land(w));
+      return;
+    }
+    const c = Raft.near(w, h);
+    if (c) btn('\ud83d\udef6 Board raft', () => Raft.board(w, c));
+  };
+  const mini = QuestUI.drawMini;
+  QuestUI.drawMini = function (w, h) {
+    mini.call(this, w, h);
+    const cv = $('qMini'); if (cv.hidden || !h || !Survival.on(w)) return;
+    const g = cv.getContext('2d'), S = cv.width, [hx, hy] = this.toPic(h.x, h.y), k = S / 130;
+    for (const c of Camp.C(w).list) {
+      if (c.type !== 'raft' || c.on) continue;
+      const [X, Y] = this.toPic(c.x, c.y), p = [(X - hx) * k + S / 2, (Y - hy) * k + S / 2];
+      if (Math.hypot(p[0] - S / 2, p[1] - S / 2) > S / 2 - 8) continue;
+      g.fillStyle = '#8a5a2a'; g.strokeStyle = '#fff4d8'; g.lineWidth = 1.5; g.fillRect(p[0] - 5, p[1] - 3, 10, 6); g.strokeRect(p[0] - 5, p[1] - 3, 10, 6);
+    }
+  };
+  const mapIcons = QuestUI2.mapIcons;
+  QuestUI2.mapIcons = function (g, w, S, s) {
+    mapIcons.call(this, g, w, S, s);
+    if (!Survival.on(w)) return;
+    for (const c of Camp.C(w).list) {
+      if (c.type !== 'raft' || c.on) continue;
+      const p = QuestUI.mapAt(c.x, c.y, S), r = Math.max(5, 5 * s);
+      g.fillStyle = '#8a5a2a'; g.strokeStyle = '#fff4d8'; g.lineWidth = 1.5; g.fillRect(p[0] - r, p[1] - r * 0.6, r * 2, r * 1.2); g.strokeRect(p[0] - r, p[1] - r * 0.6, r * 2, r * 1.2);
+    }
+  };
+}
+SLIB.push({ ch: 'Camp', t: 'Rafts', p: 'Deep water cannot be waded. Build a raft (8 wood, 2 rope) from the Camp menu while standing at the shore of a river or lake: it goes into the water beside you. Walk to it and tap Board raft. Your partners climb on too. Paddle with the stick as if walking, a little slower, then tap Land when you touch the far shore. The raft stays where you left it, shown on your maps, ready for the way back.', tip: 'Monsters on the bank cannot follow you onto the water, and you can drink and fish from the raft.' });
 /* ================================= AUDIO ================================= */
 /* All sounds are made with Web Audio when they play. iPad Safari only allows sound
    after a tap, so the audio system starts on the first touch, and is resumed after
