@@ -140,6 +140,7 @@
     <button id="sSprint" hidden aria-label="Sprint">Sprint</button>
     <button id="sDrink" hidden aria-label="Drink">Drink</button>
     <button id="sGather" hidden aria-label="Gather"><span id="sGatherTxt">Gather</span></button>
+    <button id="sDiveBtn" hidden aria-label="Dive">🤿 Dive</button>
     <div id="sChips"><b id="sWind" hidden title="Wind: your scent drifts this way">🌬 <i id="sWindA">➜</i></b><b id="sSick" hidden></b><b id="sFed" hidden>Well fed</b><b id="sSeason" hidden></b><b id="sWeather" hidden></b><b id="sHeavy" hidden></b><b id="sPet" hidden>🐾 <i id="sPetA">➜</i> <span id="sPetT"></span></b></div>
     <div id="sLesson" class="parch" hidden><small id="sLessonH"></small><span id="sLessonT"></span><button class="btn plain" id="sLessonSkip">Skip</button></div>
     <div id="sMini" hidden>
@@ -147,6 +148,11 @@
         <div id="sMiniBar"><i id="sMiniZone"></i><i id="sMiniPerf"></i><i id="sMiniMk"></i></div>
         <div id="sMiniDots"></div>
         <button id="sMiniTap">TAP</button><button class="btn" id="sMiniQuit">Give up</button></div>
+    </div>
+    <div id="sDive" hidden><canvas id="sDiveCv"></canvas>
+      <div id="sDiveTop"><b id="sDiveT">Diving</b><div id="sDiveAir"><i id="sDiveAirFill"></i></div><span id="sDiveN"></span></div>
+      <button class="btn" id="sDiveUp">Surface</button>
+      <div id="sDiveEnd" class="parch" hidden><b id="sDiveEndT"></b><div id="sDiveEndList"></div><button class="btn big" id="sDiveOk">Back to shore</button></div>
     </div>
     <div id="sSleepy" hidden><b id="sSleepTxt">Sleeping…</b><button class="btn big" id="sWake">Wake up</button></div>
     <div id="nJoy"><div id="nJoyBase"><div id="nJoyKnob"></div></div><span class="hint">Run</span></div>

@@ -662,3 +662,21 @@ button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:poin
 #sLesson{padding-right:70px}#sLessonSkip{position:absolute;right:8px;bottom:8px;min-height:0!important;min-width:0!important;height:auto;padding:3px 10px!important;font-size:12px!important}
 
 #sWeather[hidden]{display:none}#sWeather{background:#2a3a5a!important;color:#e0ecff!important}
+
+#sDiveBtn{position:absolute;right:calc(var(--sar) + 380px);bottom:calc(var(--sab) + 110px);height:48px;padding:0 16px;border-radius:24px;border:3px solid #0a2a4a;background:radial-gradient(circle at 40% 30%,#dff4ff,#3a92d2 60%,#14507a);color:#04121e;font:bold 15px system-ui,sans-serif;box-shadow:0 4px 10px rgba(0,0,0,.6);pointer-events:auto;z-index:3}
+#sDiveBtn[hidden],#sDive[hidden],#sDiveEnd[hidden]{display:none}
+#sDive{position:absolute;inset:0;z-index:9;pointer-events:auto;touch-action:none;background:#0a3050;overflow:hidden}
+#sDiveCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#sDiveTop{position:absolute;top:calc(var(--sat) + 12px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(4,20,36,.62);padding:8px 16px;border-radius:20px;color:#e8f6ff;font:bold 15px system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+#sDiveAir{width:220px;height:14px;border-radius:7px;background:rgba(255,255,255,.15);overflow:hidden;border:2px solid rgba(200,235,255,.6)}
+#sDiveAirFill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7fe0ff,#e8fbff)}
+#sDiveAirFill.low{background:linear-gradient(90deg,#ff6a4a,#ffc0a0)}
+#sDiveUp{position:absolute;right:calc(var(--sar) + 16px);top:calc(var(--sat) + 10px)}
+#sDiveEnd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:320px;max-width:88%;padding:18px 24px;text-align:center;z-index:2}
+#sDiveEnd b{display:block;font:bold 24px Georgia,serif;margin-bottom:8px}
+#sDiveEndList p{margin:4px 0;font:15px Georgia,serif}
+#sDiveEndList p.why{font-style:italic;opacity:.8}
+#sDiveEndList p.bag{font-weight:bold}
+#sDiveEndList p.warn{color:#8a2a1a}
+#sDiveOk{margin-top:12px}
+#sDiveUp[hidden]{display:none}
